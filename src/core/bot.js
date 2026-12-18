@@ -65,6 +65,7 @@
         left: retreat, right: !retreat, up: false, down: false, run: true,
         jump: press || (p.vy < 0 && (holdUntil == null || p.y + p.h > holdUntil)),
         pressed: { jump: press },
+        bot: true, // 乗り物などが「ボットが動かしている」と分かるように
       };
     };
   }

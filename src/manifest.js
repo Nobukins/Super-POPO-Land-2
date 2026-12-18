@@ -3,9 +3,12 @@
 window.Popo.manifest = [
   "src/themes/grass.js",
   "src/sprites/gumi.js",
+  "src/sprites/popo-ufo.js",
   "src/sprites/popo.js",
   "src/sprites/toge.js",
   "src/actors/gumi.js",
+  "src/actors/popo-ufo.js",
+  "src/actors/sora-teki.js",
   "src/actors/toge.js",
   "src/audio/engine.js",
   "src/audio/tune-hill.js",

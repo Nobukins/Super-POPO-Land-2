@@ -155,6 +155,8 @@
       dt,
       world,
       get player() { return world.player; },
+      // このフレームの操作 (読むだけ)。乗り物などがポポの代わりに動くとき用
+      get input() { return world.input || NO_INPUT; },
       TILE: T,
       emit: (name) => emit(world, name),
       tileAt: (px, py) => tileAt(world, Math.floor(px / T), Math.floor(py / T)),
@@ -212,6 +214,7 @@
 
   // ---------------------------------------------------------------- 1 フレーム進める
   function step(world, input = NO_INPUT, dt = 1 / 60) {
+    world.input = input || NO_INPUT;
     world.t += dt;
     world.stateT += dt;
     const fx = world.effects;
