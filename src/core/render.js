@@ -225,7 +225,7 @@
     }
 
     const PLAYER_FRAMES = {
-      idle: ["idle"], jump: ["jump", "idle"], dead: ["dead", "jump", "idle"],
+      idle: ["idle"], jump: ["jump", "idle"], dead: ["dead", "jump", "idle"], wall: ["wall", "crouch", "jump", "idle"],
       run: [], // 下で決める
     };
     function player(world) {
@@ -249,6 +249,11 @@
       for (const e of world.effects) {
         if (e.kind === "coin") {
           ctx.drawImage(tileArt(world.stage.theme, "o", ""), e.x - cam, Math.round(e.y - e.t * 60));
+        } else if (e.kind === "dust") {
+          // かべキック・かべずりのけむり
+          const k = e.t / (e.life || 0.3);
+          const s = Math.max(1, Math.round(4 - k * 3));
+          d.rect(Math.round(e.x - cam + e.side * (2 + k * 6) - s / 2), Math.round(e.y - k * 6), s, s, k < 0.5 ? "#ffffff" : "#d8d0e8");
         } else if (e.kind === "score") {
           d.text(e.text, e.x - cam, e.y - e.t * 30, "#ffffff");
         }

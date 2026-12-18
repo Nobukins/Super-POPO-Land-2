@@ -15,8 +15,14 @@
     let bestX = 0;
     let stuckT = 0;
     let holdUntil = null; // この高さ (足もと) まで上がったらジャンプボタンを離す
+    let moveBots = null;  // 新しい動き (stage.moves) 用のボット。あればそちらを先に聞く
 
     return function decide(world, dt = 1 / 60) {
+      if (!moveBots) moveBots = world.moves.filter((m) => m.bot).map((m) => m.bot());
+      for (const mb of moveBots) {
+        const out = mb(world, dt);
+        if (out) return out;
+      }
       const p = world.player;
       const tile = (tx, ty) => P.world.tileAt(world, tx, ty);
       const standable = (ch) => C.SOLID.has(ch) || C.ONE_WAY.has(ch);
