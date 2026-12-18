@@ -1,0 +1,4 @@
+node_modules/
+playtest/
+dist/
+.DS_Store
