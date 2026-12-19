@@ -12,9 +12,11 @@
     MULTI: 15, COIN: 16, NISE: 17,
     // ポチッとスイッチで 出たり消えたりする ブロック (ゆか = 橋、かべ)
     YUKA: 18, YUKA_OFF: 19, KABE: 20, KABE_OFF: 21,
+    // つるつる すべる 氷の ブロック (ワールド 3)
+    ICE: 22,
   };
   const SOLID = new Set([T.GROUND, T.BRICK, T.QCOIN, T.QPOWER, T.QSTAR, T.USED, T.HARD,
-    T.PIPE_TL, T.PIPE_TR, T.PIPE_L, T.PIPE_R, T.MULTI, T.NISE, T.YUKA, T.KABE]);
+    T.PIPE_TL, T.PIPE_TR, T.PIPE_L, T.PIPE_R, T.MULTI, T.NISE, T.YUKA, T.KABE, T.ICE]);
 
   // ---------------------------------------------------------------- helpers
   function canvasOf(w, h) {
@@ -115,6 +117,16 @@
       pipe: "#5ac8c0", pipeDark: "#1a6a6a", pipeLight: "#b0f0e8",
       lift: "#ffffff", liftDark: "#c08a70",
       liquid: { base: "#2a6ac0", spot: "#4a8ad8", fill: "#3a8ad8", crest: "#ffffff" },
+    },
+    // ポポゆきやま (ワールド 3): 雪ぐもりの 空、雪の つもった 地面
+    snow: {
+      bands: ["#9ab8e0", "#a8c4e8", "#b8d0ee", "#c8dcf4", "#d8e8fa"],
+      ground: "#7a8ab8", groundDark: "#4a5a88", groundLight: "#a8b8e0",
+      top: "#ffffff", topDark: "#b8d0e8", topLight: "#ffffff",
+      brick: "#6a9ad8", brickDark: "#2a4a88", brickLight: "#b8d8ff",
+      hard: "#a8b8d0", hardDark: "#5a6a88", hardLight: "#e8f0ff",
+      pipe: "#5ac8c0", pipeDark: "#1a6a6a", pipeLight: "#b0f0e8",
+      lift: "#ffffff", liftDark: "#8aa8d0",
     },
     // ひみつの池 (水の中)
     pond: {
@@ -228,6 +240,18 @@
       r(3, 3, 10, 10, th.hardLight);
       r(4, 4, 9, 9, th.hardDark);
       r(4, 4, 8, 8, th.hard);
+    });
+  }
+
+  // 氷の ブロック: 水色で すきとおった 感じ。ななめの 光の すじ
+  function iceTile() {
+    return paint(TILE, TILE, (g, p, r) => {
+      r(0, 0, 16, 16, "#3a6aa8");
+      r(0, 0, 15, 15, "#e8f8ff");
+      r(1, 1, 14, 14, "#9ad8f8");
+      r(1, 1, 14, 3, "#c8ecff");
+      for (let k = 0; k < 6; k++) { p(4 + k, 10 - k, "#ffffff"); p(9 + k, 13 - k, "#e0f6ff"); }
+      p(3, 3, "#ffffff"); p(4, 3, "#ffffff");
     });
   }
 
@@ -352,6 +376,7 @@
       lavaTop: [0, 1, 2, 3].map((f) => lavaTile(f, true, th.liquid)),
       coin: [0, 1, 2, 1].map(coinTile),
       lift: (w) => liftCanvas(th, w),
+      ice: iceTile(),
     };
   }
 
@@ -560,6 +585,27 @@
     });
   }
 
+  // 雪山: とがった 山に 白い 雪の ぼうし、ふもとに もみの木の かげ
+  function snowPeaksLayer() {
+    return paint(512, 152, (g, p, r) => {
+      const peaks = [[60, 40, 70, "#7a92c0"], [170, 20, 90, "#6a84b4"], [300, 50, 70, "#7a92c0"], [420, 26, 86, "#6a84b4"]];
+      for (const [cx, top, half, col] of peaks) {
+        for (let y = top; y < 152; y++) {
+          const w = ((y - top) / (152 - top)) * half * 1.6;
+          for (let x = -w; x <= w; x++) {
+            const xx = Math.round(cx + x + 512) % 512;
+            const snowy = y < top + 30 + Math.sin(x * 0.4) * 4;
+            p(xx, y, snowy ? (x < 0 ? "#ffffff" : "#dce8f8") : x < 0 ? col : "#5a72a0");
+          }
+        }
+      }
+      for (let i = 0; i < 40; i++) { // もみの木の かげ
+        const x = (i * 53) % 512, h = 14 + (i * 7) % 12;
+        for (let k = 0; k < h; k++) r((x - Math.floor(k / 2) + 512) % 512, 152 - k, k + 1, 1, "#4a6090");
+      }
+    });
+  }
+
   function buildBackground(themeName) {
     const th = THEMES[themeName];
     const layers = [];
@@ -575,6 +621,9 @@
     } else if (themeName === "castle") {
       layers.push({ c: castleLayer(), par: 0.4, y: 0 });
       layers.push({ c: lavaFallLayer(), par: 0.25, y: 0 });
+    } else if (themeName === "snow") {
+      layers.push({ c: snowPeaksLayer(), par: 0.12, y: 40 });
+      layers.push({ c: cloudsLayer("#ffffff", "#d8e4f4", 4, 21, 60), par: 0.2, y: 4 });
     } else if (themeName === "beach") {
       layers.push({ c: seaLayer(), par: 0.05, y: 0 });
       layers.push({ c: cloudsLayer("#ffe0e8", "#ffb0c0", 4, 11, 60), par: 0.12, y: 6 });
@@ -789,6 +838,24 @@
   };
   const topRow = (rows) => rows.findIndex((r) => r.includes("1"));
   const ENEMY_VARIANTS = {
+    // ゆきやま: 水色の ユキグミ (白い 毛糸の ぼうし) / コオリトゲ
+    snow: {
+      pal: {
+        gumi: { 2: "#6ac0f0", 3: "#d8f4ff", 7: "#ffffff", 8: "#ff5a6a" },
+        kara: { 2: "#5a9ad8", 3: "#2a4a88", 4: "#e8f4ff" },
+        toge: { 2: "#4a8ad8", 3: "#e8f8ff", 6: "#c8ecff" },
+        pata: { 2: "#8a9ac8", 3: "#d8e4ff", 4: "#ffffff" },
+      },
+      deco(kind, rows) {
+        if (kind === "gumi") {
+          const t = topRow(rows);
+          for (const x of [5, 6, 7, 8, 9, 10]) setPx(rows, x, t - 1, "7");
+          for (const x of [6, 7, 8, 9]) setPx(rows, x, t - 2, "7");
+          setPx(rows, 7, t - 3, "8"); setPx(rows, 8, t - 3, "8");
+        }
+        return rows;
+      },
+    },
     swamp: {
       pal: {
         gumi: { 2: "#9a4ad0", 3: "#d8a8ff", 7: "#8aff4a" },

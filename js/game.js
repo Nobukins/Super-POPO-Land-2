@@ -47,7 +47,7 @@
 
   // ------------------------------------------------------------ 共通アセット
   // ステージのテーマで敵の見た目が変わる (毒沼 / 溶岩城)
-  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava" };
+  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow" };
   const enemyArtSets = {};
   const enemyArtFor = (theme) => {
     const v = ENEMY_VARIANT[theme] || "normal";
@@ -75,7 +75,24 @@
     ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
     stages: Levels.world2Info.map((s, i) => ({ ...s, jp: W2_JP[i] || "" })),
+    nextOpen: () => w2Cleared || snowMap.isOpen,
   });
+  // ワールド 2 の さいごの コースを クリアすると、ゆきやまへの ふねが 出る
+  let w2Cleared = false;
+  try { w2Cleared = localStorage.getItem("popo2.w2clear") === "1"; } catch (e) { /* storage unavailable */ }
+  // ---- ワールド 3 ポポゆきやま (js/beachmap.js の kind: "snow")
+  const W3_JP = ["つるつる こおりの みち"];
+  const snowMap = window.PopoBeachMap.create({
+    kind: "snow", ctx, W, H, A, Input, Snd,
+    popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
+    stages: Levels.world3Info.map((s, i) => ({ ...s, jp: W3_JP[i] || "" })),
+  });
+  function openSnow(at, revealTo, arrive) {
+    game.mode = "snow";
+    game.modeTime = 0;
+    snowMap.open(at, revealTo, arrive);
+  }
+  const w3Local = (index) => Levels.WORLD3.indexOf(index);
   function openBeach(at, revealTo, arrive) {
     game.mode = "beach";
     game.modeTime = 0;
@@ -166,6 +183,7 @@
       pblocks: [],
       jellies: [],
       awas: [],
+      icicles: [],
       ptime: 0,
       particles: [],
       popups: [],
@@ -189,6 +207,8 @@
       else if (e.kind === "nise") {
         L.nises.push({ cx: e.x, cy: e.y, x: e.x * TILE, y: e.y * TILE, state: "sleep", t: 0, runs: 0, dir: 1, tx: 0, peekT: 2 + Math.random() * 2 });
         L.tiles[e.y * L.cols + e.x] = T.NISE;
+      } else if (e.kind === "icicle") {
+        L.icicles.push({ x: e.x * TILE + 3, y: e.y * TILE, w: 10, h: 16, state: "hang", t: 0, vy: 0 });
       } else if (e.kind === "jelly") {
         const cyc = JELLY.soft + JELLY.warn + JELLY.spike;
         L.jellies.push({ x: e.x * TILE - 2, y: e.y * TILE + 2, y0: e.y * TILE, w: 20, h: 14, t: 0, off: ((e.x * 7) % 12) * (cyc / 12), squish: 0, spiky: false });
@@ -710,6 +730,61 @@
       type, x: x + 1, y: y, w: 14, h: 14, vx: 0, vy: 0,
       emerge: 0, baseY: y - 15, t: 0,
     });
+  }
+
+  // 氷の 上の すべりかた (ふつうの 何ばいか)
+  const ICE = { accel: 0.35, friction: 0.12, skid: 0.25 };
+
+  // ------------------------------------------------------------ つらら (ワールド 3)
+  // 天井から さがっている。ポポが 下に 来ると ぷるぷる ふるえて (合図)、おちてくる。当たると いたい。地面で くだける
+  function updateIcicles(dt) {
+    const p = player;
+    for (const c of L.icicles) {
+      if (c.state === "gone") continue;
+      c.t += dt;
+      if (c.state === "hang") {
+        const dx = p.x + p.w / 2 - (c.x + c.w / 2);
+        if (p.y > c.y && dx > -40 && dx < 24) { c.state = "shake"; c.t = 0; Snd.play("crack"); }
+      } else if (c.state === "shake") {
+        if (c.t > 0.45) { c.state = "fall"; c.t = 0; c.vy = 0; }
+      } else if (c.state === "fall") {
+        c.vy = Math.min(c.vy + 1400 * dt, 520);
+        c.y += c.vy * dt;
+        const ty = Math.floor((c.y + c.h) / TILE);
+        if (isSolid(tileAt(Math.floor((c.x + c.w / 2) / TILE), ty)) || c.y > H) {
+          c.state = "gone";
+          Snd.play("shatter");
+          for (let i = 0; i < 8; i++) L.particles.push({ x: c.x + c.w / 2, y: ty * TILE - 2, vx: (Math.random() - 0.5) * 140, vy: -80 - Math.random() * 120, g: 700, life: 0.6, t: 0, color: i % 2 ? "#ffffff" : "#9ad8f8", size: 2 });
+        }
+      }
+      if (c.state !== "gone" && game.mode === "play" && overlap(p, { x: c.x + 2, y: c.y + 2, w: c.w - 4, h: c.h - 4 })) {
+        if (c.state === "fall") { c.state = "gone"; for (let i = 0; i < 6; i++) sparkle(c.x + 5, c.y + 10, "#ffffff"); }
+        hurt();
+      }
+    }
+  }
+  function drawIcicles() {
+    const O = A.OUTLINE;
+    for (const c of L.icicles) {
+      if (c.state === "gone") continue;
+      const shake = c.state === "shake" ? (Math.floor(c.t * 30) % 2 ? 1 : -1) : 0;
+      const x = Math.round(c.x - L.cam) + shake, y = Math.round(c.y);
+      if (x < -16 || x > W + 4) continue;
+      ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(x - 1, y); ctx.lineTo(x + c.w + 1, y); ctx.lineTo(x + c.w / 2, y + c.h + 1); ctx.fill();
+      ctx.fillStyle = "#9ad8f8"; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + c.w, y); ctx.lineTo(x + c.w / 2, y + c.h); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(x + 2, y + 1, 2, Math.round(c.h * 0.5));
+    }
+  }
+  // ふりつづける 雪 (ゆきやまの ステージ)
+  function drawSnowfall() {
+    ctx.fillStyle = "#ffffff";
+    const t = game.frame / 60;
+    for (let i = 0; i < 50; i++) {
+      const sp = 18 + (i % 4) * 8;
+      const x = ((i * 97.3 + Math.sin(t + i) * 8 + t * 10 - L.cam * (0.3 + (i % 3) * 0.2)) % W + W) % W;
+      const y = (i * 41.7 + t * sp) % H;
+      ctx.fillRect(Math.round(x), Math.round(y), i % 5 ? 1 : 2, i % 5 ? 1 : 2);
+    }
   }
 
   // ------------------------------------------------------------ かべキック (1-3 かべキックの とう だけ)
@@ -1487,24 +1562,29 @@
     if (p.crouch && p.onGround) maxSpeed = PHYS.crawl;
     if (L.swim) maxSpeed *= 0.75; // 水の中は ゆっくり
 
+    // 氷の 上は つるつる (止まりにくく、走り出しも おそい)
+    const fx = Math.floor((p.x + p.w / 2) / TILE), fy = Math.floor((p.y + p.h + 1) / TILE);
+    p.onIce = p.onGround && (tileAt(fx, fy) === T.ICE || (tileAt(Math.floor((p.x + 2) / TILE), fy) === T.ICE && tileAt(Math.floor((p.x + p.w - 2) / TILE), fy) === T.ICE));
+    const ice = p.onIce ? ICE : null;
     if (p.crouch && p.onGround && Math.abs(p.vx) > PHYS.crawl) {
       // スライディング
       p.vx -= Math.sign(p.vx) * PHYS.slideFriction * dt;
     } else if (dir !== 0) {
-      const accel = p.onGround ? (run ? PHYS.runAccel : PHYS.accel) : PHYS.airAccel;
+      const accel = (p.onGround ? (run ? PHYS.runAccel : PHYS.accel) : PHYS.airAccel) * (ice ? ice.accel : 1);
       if (p.onGround && Math.sign(p.vx) === -dir && Math.abs(p.vx) > 30) {
-        p.vx += dir * PHYS.skid * dt;
-        if (game.frame % 6 === 0) puff(p.x + p.w / 2, p.y + p.h, 1);
+        p.vx += dir * PHYS.skid * (ice ? ice.skid : 1) * dt;
+        if (game.frame % 6 === 0) puff(p.x + p.w / 2, p.y + p.h, 1, ice ? "#c8f0ff" : "#ffffff");
       } else if (Math.abs(p.vx) < maxSpeed || Math.sign(p.vx) !== dir) {
         p.vx += dir * accel * dt;
         if (Math.abs(p.vx) > maxSpeed && Math.sign(p.vx) === dir) p.vx = dir * maxSpeed;
       } else if (p.onGround) {
         // 走りボタンを離したときはゆるやかに減速
-        p.vx -= Math.sign(p.vx) * PHYS.friction * dt;
+        p.vx -= Math.sign(p.vx) * PHYS.friction * (ice ? ice.friction : 1) * dt;
         if (Math.abs(p.vx) < maxSpeed) p.vx = dir * maxSpeed;
       }
     } else if (p.onGround) {
-      const f = PHYS.friction * dt;
+      const f = PHYS.friction * (ice ? ice.friction : 1) * dt;
+      if (ice && Math.abs(p.vx) > 40 && game.frame % 5 === 0) sparkle(p.x + p.w / 2, p.y + p.h - 1, "#e8f8ff");
       p.vx = Math.abs(p.vx) <= f ? 0 : p.vx - Math.sign(p.vx) * f;
     }
 
@@ -2183,7 +2263,15 @@
         } else if (L.world === 2) {
           game.checkpoint = null;
           const k = w2Local(game.levelIndex);
+          if (k === Levels.WORLD2.length - 1 && !w2Cleared) {
+            w2Cleared = true;
+            try { localStorage.setItem("popo2.w2clear", "1"); } catch (e) { /* storage unavailable */ }
+          }
           openBeach(k, k + 1);
+        } else if (L.world === 3) {
+          game.checkpoint = null;
+          const k = w3Local(game.levelIndex);
+          openSnow(k, k + 1);
         } else if (L.secret) {
           // ひみつの池から もどる: 池の そばの 1-3 に
           game.checkpoint = null;
@@ -2268,6 +2356,7 @@
           if (L.king) updateKing(dt);
           if (L.jellies.length) updateJellies(dt);
           if (L.awas.length) updateAwas(dt);
+          if (L.icicles.length) updateIcicles(dt);
           updateItems(dt);
           updateTimer(dt);
         }
@@ -2310,6 +2399,7 @@
           game.coins = 0;
           game.checkpoint = null;
           if (w2Local(game.levelIndex) >= 0) openBeach(w2Local(game.levelIndex));
+          else if (w3Local(game.levelIndex) >= 0) openSnow(w3Local(game.levelIndex));
           else openMap(game.levelIndex === Levels.SECRET_POND ? 2 : game.levelIndex);
         }
         break;
@@ -2335,6 +2425,17 @@
       case "beach": {
         const pick = beachMap.update(dt, tap);
         if (pick === -2) openMap(Levels.count - 1, undefined, true); // ふねで はらっぱへ
+        else if (pick === -4) openSnow(-1, undefined, true); // ふねで ゆきやまへ
+        else if (pick >= 0) {
+          game.levelIndex = pick;
+          game.checkpoint = null;
+          startIntro();
+        }
+        break;
+      }
+      case "snow": {
+        const pick = snowMap.update(dt, tap);
+        if (pick === -2) openBeach(Levels.WORLD2.length - 1); // ふねで ビーチへ
         else if (pick >= 0) {
           game.levelIndex = pick;
           game.checkpoint = null;
@@ -2474,6 +2575,7 @@
           }
           case T.COIN: img = ts.coin[anim % 4]; break;
           case T.YUKA: case T.YUKA_OFF: case T.KABE: case T.KABE_OFF: drawPblock(t, x, y, cx, cy); break;
+          case T.ICE: img = ts.ice; break;
         }
         if (img) ctx.drawImage(img, x, y);
       }
@@ -2720,10 +2822,12 @@
     if (L.ride) drawRide();
     if (L.king) drawKing();
     if (L.jellies.length) drawJellies();
+    if (L.icicles.length) drawIcicles();
     for (const a of L.awas) if (!a.ride) drawAwa(a);
     drawPlayer();
     for (const a of L.awas) if (a.ride) drawAwa(a);
     drawParticles();
+    if (L.theme === "snow") drawSnowfall();
     ctx.restore();
   }
 
@@ -3389,6 +3493,7 @@
       case "ending": drawEnding(); return;
       case "map": worldMap.draw(); return;
       case "beach": beachMap.draw(); return;
+      case "snow": snowMap.draw(); return;
       case "village": village.draw(); return;
     }
     drawWorld();

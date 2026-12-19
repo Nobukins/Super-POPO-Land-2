@@ -204,6 +204,15 @@
     },
     // おおあわが われる: パチン
     pop() { tone("square", 1600, ac.currentTime, 0.05, 0.18, sfxGain, 400); },
+    // つららが ぴしっ (ふるえる 合図)
+    crack() { tone("square", 2400, ac.currentTime, 0.04, 0.12, sfxGain, 1800); tone("square", 2000, ac.currentTime + 0.06, 0.04, 0.1, sfxGain, 1500); },
+    // つららが くだける: パリーン
+    shatter() {
+      const t = ac.currentTime;
+      noise(t, 0.2, 0.25, sfxGain, 3000);
+      tone("triangle", 2600, t, 0.15, 0.12, sfxGain, 3400);
+      tone("triangle", 3200, t + 0.05, 0.12, 0.08, sfxGain, 2200);
+    },
     // タネはきグミ: ぷっ
     tane() { tone("triangle", 500, ac.currentTime, 0.08, 0.25, sfxGain, 200); },
     powerup() { seq(["C5", "E5", "G5", "C6", "E6", "G6", "C7"], 0.055, "square", 0.22); },
@@ -280,6 +289,24 @@
       bass: "C3 . . G2 C3 . . G2 A2 . . E2 A2 . . E2 F2 . . C3 F2 . . C3 G2 . . D3 G2 . . B2 " +
         "C3 . . G2 C3 . . G2 A2 . . E2 A2 . . E2 F2 . . C3 G2 . . D3 C3 . G2 . C3 . . .",
       drums: "k . h . s h . h",
+    },
+    // ポポゆきやまの マップ: しんしんと 雪が ふる、ベルの 音みたいな 曲
+    snowMap: {
+      bpm: 100,
+      lead: "E6 . B5 . G5 . B5 . E6 - D6 . B5 - - . C6 . A5 . E5 . A5 . C6 - B5 . G5 - - . " +
+        "A5 . C6 . E6 . D6 . C6 - B5 . A5 - - . B5 . G5 . E5 . F#5 . E5 - - - - - . .",
+      bass: "E3 . B3 . G3 . B3 . E3 . B3 . G3 . B3 . A2 . E3 . C3 . E3 . A2 . E3 . C3 . E3 . " +
+        "F2 . C3 . A2 . C3 . G2 . D3 . B2 . D3 . E3 . B2 . B2 . D#3 . E3 . B2 . E3 . . .",
+      drums: "k . . . h . . . s . . . h . . .",
+    },
+    // 3-1 つるつる こおりの みち: はずむ ように すべっていく 元気な 冬の 曲
+    snow: {
+      bpm: 138,
+      lead: "B5 . G5 . D5 . G5 . B5 . D6 . C6 - - . A5 . F#5 . D5 . F#5 . A5 . C6 . B5 - - . " +
+        "G5 . B5 . D6 . G6 . F#6 . E6 . D6 . B5 . C6 . A5 . F#5 . A5 . G5 - - - - - . .",
+      bass: "G2 . D3 . G3 . D3 . E2 . B2 . E3 . B2 . D2 . A2 . D3 . A2 . G2 . D3 . G3 . D3 . " +
+        "E2 . B2 . E3 . B2 . C3 . G3 . C3 . G3 . D3 . A3 . D2 . A2 . G2 . D3 . G2 . . .",
+      drums: "k . h . s . h h k . h k s . h .",
     },
     // ゆうやけ クラゲかいがん (ワールド 2): ゆったり ゆれる 南の 島の 曲 (ウクレレっぽく はねる)
     beach: {

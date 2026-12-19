@@ -1,27 +1,40 @@
-// ワールドマップ (ワールド 2: ポポビーチ)
-// 南の 島の 白い すなはま。ヤシの木と パラソルが ならんで、ポポたちが うきわで 泳いだり、すなの お城を 作ったりしている。
-// ワールド 1 の 1-6 を クリアすると、ふねで ここに 来られる。ふなつきば (点の 番号 -1) から ふねで ワールド 1 へ もどれる。
-// 使い方 (game.js から): const map = PopoBeachMap.create({ ctx, W, H, A, Input, Snd, stages })
+// 島の ワールドマップ (ワールド 2: ポポビーチ / ワールド 3: ポポゆきやま)
+// ポポビーチ: 南の 島の 白い すなはま。ヤシの木と パラソル、うきわで 泳ぐ ポポ、すなの お城。
+// ポポゆきやま: 北の 雪の 島。雪の つもった もみの木、かまくら、雪だるま、こおった 池で スケートする ポポ。
+// 前の ワールドを クリアすると、ふねで 来られる。ふなつきば (点の 番号 -1) から ふねで 前の ワールドへ もどれる。
+// さいごの コースの 点で → を おすと、つぎの ワールドへ ふねで 行ける (env.nextOpen() が true の とき)。
+// 使い方 (game.js から): const map = PopoBeachMap.create({ kind: "beach" | "snow", ctx, W, H, A, Input, Snd, stages, nextOpen })
 //   stages = [{ index, name, title, jp }] (index は ステージ全体の 番号)
 //   map.open(at, revealTo) / map.update(dt, tap) → 入る ステージの index、ふねで もどるなら -2、ほかは -1 / map.draw()
 (() => {
   "use strict";
 
   const JP_FONT = '12px "DotGothic16", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Meiryo", "IPAGothic", sans-serif';
-  const SAVE_KEY = "popo2.w2";      // ワールド 2 で ひらいた 点の 数 (0 = 2-1 だけ)
-  const OPEN_KEY = "popo2.world2";  // 1 = ポポビーチに 来られる
-
-  // 点の 位置。2-1 の 先は まだ 作っていない コース (「?」の かんばん)
-  const DOCK = { x: 40, y: 168 };
-  const NODES = [
-    { x: 104, y: 150, bend: -14 },
-    { x: 168, y: 112, bend: 12 },
-    { x: 238, y: 140, bend: -14 },
-    { x: 300, y: 98, bend: 10 },
-    { x: 346, y: 128, bend: 0 },
-  ];
-  // 島 (だ円を かさねた 形)
-  const ISLAND = [[96, 140, 72, 44], [178, 120, 70, 50], [262, 128, 72, 46], [326, 112, 52, 44]];
+  // 点の 位置。作っていない コースは「?」の かんばん
+  const KINDS = {
+    beach: {
+      world: 2, name: "ポポビーチ", saveKey: "popo2.w2", openKey: "popo2.world2", music: "beachMap",
+      back: { title: "TO WORLD 1", jp: "ふねで はらっぱへ" }, nextJp: "→: ゆきやまへ", label: [190, 184],
+      DOCK: { x: 40, y: 168 }, NEXT: { x: 372, y: 168 },
+      NODES: [
+        { x: 104, y: 150, bend: -14 }, { x: 168, y: 112, bend: 12 }, { x: 238, y: 140, bend: -14 },
+        { x: 300, y: 98, bend: 10 }, { x: 346, y: 128, bend: 0 },
+      ],
+      ISLAND: [[96, 140, 72, 44], [178, 120, 70, 50], [262, 128, 72, 46], [326, 112, 52, 44]],
+      col: { sea: "#2a78c8", seaHi: "#5aa6e8", seaLo: "#1e64b0", ring: ["#3aa8d8", "#4ac8d8", "#7ae0d8"], edge: "#d8b070", land: "#f6dc9a", dot: ["#e8c888", "#fff4c8"], path: ["#b08040", "#fff0c8"], wave: "rgba(255,255,255,0.7)" },
+    },
+    snow: {
+      world: 3, name: "ポポゆきやま", saveKey: "popo2.w3", openKey: "popo2.world3", music: "snowMap",
+      back: { title: "TO WORLD 2", jp: "ふねで ビーチへ" }, nextJp: "", label: [150, 186],
+      DOCK: { x: 40, y: 172 }, NEXT: null,
+      NODES: [
+        { x: 100, y: 156, bend: -12 }, { x: 150, y: 116, bend: 14 }, { x: 218, y: 150, bend: -16 },
+        { x: 276, y: 104, bend: 12 }, { x: 340, y: 86, bend: 0 },
+      ],
+      ISLAND: [[94, 146, 70, 42], [170, 124, 74, 52], [254, 130, 70, 46], [318, 100, 58, 50]],
+      col: { sea: "#1e4a8a", seaHi: "#4a7ac0", seaLo: "#163a70", ring: ["#2e5e9e", "#5a8ac8", "#a8cce8"], edge: "#8aa8c8", land: "#f4f8ff", dot: ["#d8e6f4", "#ffffff"], path: ["#7a9ac0", "#ffffff"], wave: "rgba(220,240,255,0.8)" },
+    },
+  };
   // ヤシの木 (x, y, 向き)
   const PALMS = [[70, 118, 1], [140, 88, 1], [206, 86, -1], [282, 92, 1], [330, 78, -1], [360, 150, -1], [198, 168, 1]];
   // パラソル (x, y, 色)
@@ -35,12 +48,18 @@
 
   function create(env) {
     const { ctx, W, H, A, Input, Snd, stages } = env;
+    const kind = env.kind || "beach";
+    const K = KINDS[kind];
+    const { DOCK, NODES, ISLAND, NEXT } = K;
+    const SAVE_KEY = K.saveKey, OPEN_KEY = K.openKey;
+    const C = K.col;
+    const nextOpen = () => !!(NEXT && env.nextOpen && env.nextOpen());
     let unlocked = 0;
     try { unlocked = Math.min(stages.length - 1, Number(localStorage.getItem(SAVE_KEY)) || 0); } catch (e) { /* storage unavailable */ }
     let isOpen = false;
     try { isOpen = localStorage.getItem(OPEN_KEY) === "1"; } catch (e) { /* storage unavailable */ }
 
-    const st = { at: -1, walk: null, reveal: null, t: 0, enterT: -1, boat: null };
+    const st = { at: -1, walk: null, reveal: null, t: 0, enterT: -1, boat: null, sail: null };
     let ground = null;
 
     function save() {
@@ -66,17 +85,22 @@
       st.t = 0;
       st.enterT = -1;
       st.boat = arrive ? { t: 0, dir: 1 } : null;
+      st.sail = null;
       if (!isOpen) { isOpen = true; try { localStorage.setItem(OPEN_KEY, "1"); } catch (e) { /* storage unavailable */ } }
       if (revealTo !== undefined && revealTo < stages.length && revealTo > unlocked) {
         unlocked = revealTo;
         save();
         st.reveal = { seg: revealTo - 1, t: 0 };
       }
-      Snd.playMusic("beachMap");
+      Snd.playMusic(K.music);
     }
 
     function update(dt, tap) {
       st.t += dt;
+      if (st.sail) { // つぎの ワールドへ
+        st.sail.t += dt;
+        return st.sail.t > 1.6 ? -4 : -1;
+      }
       if (st.boat) {
         st.boat.t += dt;
         if (st.boat.dir > 0 && st.boat.t > 1.6) st.boat = null; // ついた
@@ -103,6 +127,9 @@
       }
       if ((Input.pressed("right") || Input.pressed("up")) && st.at < unlocked) {
         st.walk = { from: st.at, to: st.at + 1, t: 0 };
+      } else if (Input.pressed("right") && st.at === stages.length - 1 && st.at <= unlocked && nextOpen()) {
+        st.sail = { t: 0 };
+        Snd.play("ufo");
       } else if ((Input.pressed("left") || Input.pressed("down")) && st.at > -1) {
         st.walk = { from: st.at, to: st.at - 1, t: 0 };
       } else if (st.t > 0.3 && (Input.pressed("jump") || Input.pressed("start") || tap)) {
@@ -129,32 +156,49 @@
       c.width = W; c.height = H;
       const g = c.getContext("2d");
       // 海 (とおくは こい 青)
-      g.fillStyle = "#2a78c8";
+      g.fillStyle = C.sea;
       g.fillRect(0, 0, W, H);
-      // 島の まわりの あさせ (エメラルド)
-      blobs(g, ISLAND, 16, "#3aa8d8");
-      blobs(g, ISLAND, 9, "#4ac8d8");
-      blobs(g, ISLAND, 4, "#7ae0d8");
-      // すなはま
-      blobs(g, ISLAND, 1, "#d8b070");
-      blobs(g, ISLAND, 0, "#f6dc9a");
-      // すなの つぶつぶ
+      // 島の まわりの あさせ
+      blobs(g, ISLAND, 16, C.ring[0]);
+      blobs(g, ISLAND, 9, C.ring[1]);
+      blobs(g, ISLAND, 4, C.ring[2]);
+      // すなはま / 雪原
+      blobs(g, ISLAND, 1, C.edge);
+      blobs(g, ISLAND, 0, C.land);
       const img = g.getImageData(0, 0, W, H).data;
-      const isSand = (x, y) => { const k = (y * W + x) * 4; return img[k] === 0xf6 && img[k + 1] === 0xdc && img[k + 2] === 0x9a; };
+      const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+      const L0 = rgb(C.land), S0 = rgb(C.sea);
+      const isLand = (x, y) => { const k = (y * W + x) * 4; return img[k] === L0[0] && img[k + 1] === L0[1] && img[k + 2] === L0[2]; };
       for (let i = 0; i < 500; i++) {
         const x = Math.floor(hash(i, 31) * W), y = Math.floor(hash(i, 32) * H);
-        if (!isSand(x, y)) continue;
-        g.fillStyle = i % 3 ? "#e8c888" : "#fff4c8";
-        g.fillRect(x, y, 1, 1);
-        if (i % 37 === 0) { g.fillStyle = "#ffb0c0"; g.fillRect(x, y, 2, 1); g.fillRect(x, y - 1, 1, 1); } // かいがら
+        if (!isLand(x, y)) continue;
+        g.fillStyle = i % 3 ? C.dot[0] : C.dot[1];
+        g.fillRect(x, y, kind === "snow" ? 2 : 1, 1);
+        if (kind === "beach" && i % 37 === 0) { g.fillStyle = "#ffb0c0"; g.fillRect(x, y, 2, 1); g.fillRect(x, y - 1, 1, 1); } // かいがら
       }
-      // 海の きらきら
+      // 海の きらきら (雪の 海には 小さい 流氷)
       for (let i = 0; i < 70; i++) {
         const x = Math.floor(hash(i, 41) * W), y = Math.floor(hash(i, 42) * H);
         const k = (y * W + x) * 4;
-        if (img[k] !== 0x2a) continue;
-        g.fillStyle = i % 2 ? "#5aa6e8" : "#1e64b0";
+        if (img[k] !== S0[0] || img[k + 1] !== S0[1]) continue;
+        if (kind === "snow" && i % 5 === 0) {
+          g.fillStyle = "#8ab0d8"; g.fillRect(x - 1, y + 1, 9, 3);
+          g.fillStyle = "#ffffff"; g.fillRect(x, y, 7, 3);
+          continue;
+        }
+        g.fillStyle = i % 2 ? C.seaHi : C.seaLo;
         g.fillRect(x, y, 4, 1);
+      }
+      if (kind === "snow") {
+        // こおった 池 (スケート場)
+        g.fillStyle = "#8aa8c8"; g.beginPath(); g.ellipse(214, 188, 26, 9, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#c8e8ff"; g.beginPath(); g.ellipse(214, 188, 25, 8, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#ffffff"; g.fillRect(200, 185, 8, 1); g.fillRect(222, 190, 6, 1);
+        // 雪山 (おくの 高い 山)
+        for (const [mx, my, mw, mh] of [[176, 92, 34, 30], [214, 96, 26, 22], [302, 76, 30, 26]]) {
+          g.fillStyle = "#5a7aa8"; g.beginPath(); g.moveTo(mx - mw, my); g.lineTo(mx, my - mh); g.lineTo(mx + mw, my); g.fill();
+          g.fillStyle = "#ffffff"; g.beginPath(); g.moveTo(mx - mw * 0.4, my - mh * 0.6); g.lineTo(mx, my - mh); g.lineTo(mx + mw * 0.4, my - mh * 0.6); g.lineTo(mx + mw * 0.15, my - mh * 0.5); g.lineTo(mx, my - mh * 0.62); g.lineTo(mx - mw * 0.15, my - mh * 0.5); g.fill();
+        }
       }
       // ふなつきば (木の さんばし)
       g.fillStyle = "#5a3418";
@@ -249,13 +293,13 @@
         const p = pathPoint(seg, u);
         if (locked) {
           if (Math.floor(u / 0.07) % 2) continue;
-          ctx.fillStyle = "rgba(160,120,70,0.6)";
+          ctx.fillStyle = kind === "snow" ? "rgba(90,120,170,0.6)" : "rgba(160,120,70,0.6)";
           ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y), 2, 2);
           continue;
         }
-        ctx.fillStyle = "#b08040";
+        ctx.fillStyle = C.path[0];
         ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 1, 5, 4);
-        ctx.fillStyle = "#fff0c8";
+        ctx.fillStyle = C.path[1];
         ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 3, 3);
       }
     }
@@ -280,6 +324,61 @@
       }
     }
 
+    // ---- ポポゆきやまの かざり
+    const PINES = [[64, 124], [122, 104], [136, 172], [244, 110], [262, 172], [330, 132], [358, 112], [292, 150]];
+    function pine(x, y) {
+      ctx.fillStyle = "#3a2410"; ctx.fillRect(x - 1, y - 4, 3, 5);
+      for (let k = 0; k < 3; k++) {
+        const w = 9 - k * 2, ty = y - 4 - k * 6;
+        ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.moveTo(x - w - 1, ty + 1); ctx.lineTo(x + 0.5, ty - 9); ctx.lineTo(x + w + 2, ty + 1); ctx.fill();
+        ctx.fillStyle = "#2a7a5a"; ctx.beginPath(); ctx.moveTo(x - w, ty); ctx.lineTo(x + 0.5, ty - 8); ctx.lineTo(x + w + 1, ty); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(x - w + 1, ty - 1, w * 2 - 1, 1); ctx.fillRect(x - 1, ty - 7, 3, 2);
+      }
+    }
+    function kamakura(x, y) { // かまくら (雪の おうち)
+      ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(x, y, 13, 11, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(x, y, 12, 10, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#c8dcf0"; ctx.fillRect(x - 11, y - 2, 22, 2);
+      ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(x, y, 5, 6, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#ffb050"; ctx.beginPath(); ctx.ellipse(x, y, 3, 4, 0, Math.PI, 0); ctx.fill(); // 中の あかり
+    }
+    function snowman(x, y, t) {
+      ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.arc(x, y - 4, 6, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(x, y - 13, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y - 4, 5, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(x, y - 13, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#1a1030"; ctx.fillRect(x - 2, y - 14, 1, 1); ctx.fillRect(x + 1, y - 14, 1, 1);
+      ctx.fillStyle = "#ff8a2a"; ctx.fillRect(x, y - 13, 3, 1);
+      ctx.fillStyle = "#ff5a6a"; ctx.fillRect(x - 4, y - 10, 8, 2); ctx.fillRect(x + 2, y - 9, 2, 3 + Math.round(Math.sin(t * 3)));
+      ctx.fillStyle = "#3a2410"; ctx.fillRect(x - 9, y - 8, 4, 1); ctx.fillRect(x + 6, y - 8, 4, 1);
+    }
+    function skater(x, y, pal, key, t, ph) {
+      const dx = Math.sin(t * 1.2 + ph) * 18;
+      const dir = Math.cos(t * 1.2 + ph) > 0 ? "right" : "left";
+      ctx.drawImage(A.popoFrame("walk_" + dir + "1", key + dir, pal || null), Math.round(x + dx - 8), Math.round(y - 15), 16, 16);
+      ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.fillRect(Math.round(x + dx - (dir === "right" ? 12 : -6)), y, 6, 1);
+    }
+    function snowfall(t) {
+      ctx.fillStyle = "#ffffff";
+      for (let i = 0; i < 60; i++) {
+        const x = (hash(i, 51) * W + Math.sin(t + i) * 6 + t * 6) % W;
+        const y = (hash(i, 52) * H + t * (14 + (i % 4) * 5)) % H;
+        ctx.fillRect(Math.round(x), Math.round(y), i % 5 ? 1 : 2, i % 5 ? 1 : 2);
+      }
+    }
+    // 3-1 の 目じるし: つららの さがった 氷の ブロック
+    function iceMark(x, y, t) {
+      const O = "#1a1030";
+      ctx.fillStyle = O; ctx.fillRect(x - 13, y - 17, 26, 12);
+      ctx.fillStyle = "#a8e0ff"; ctx.fillRect(x - 12, y - 16, 24, 10);
+      ctx.fillStyle = "#e8f8ff"; ctx.fillRect(x - 11, y - 15, 10, 2); ctx.fillRect(x + 4, y - 12, 5, 1);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 13, y - 19, 26, 3);
+      for (const [dx, h] of [[-9, 7], [-3, 10], [3, 6], [8, 9]]) {
+        const drip = Math.floor(t * 2 + dx) % 4 === 0 ? 1 : 0;
+        ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(dx + x - 2, y - 6); ctx.lineTo(dx + x + 2, y - 6); ctx.lineTo(dx + x, y - 6 + h + 1); ctx.fill();
+        ctx.fillStyle = "#c8f0ff"; ctx.beginPath(); ctx.moveTo(dx + x - 1, y - 6); ctx.lineTo(dx + x + 1, y - 6); ctx.lineTo(dx + x, y - 6 + h); ctx.fill();
+        if (drip) { ctx.fillStyle = "#8ad0ff"; ctx.fillRect(dx + x, y - 4 + h, 1, 2); }
+      }
+    }
+
     function drawNode(i) {
       const n = NODES[i];
       const real = i < stages.length;
@@ -287,7 +386,7 @@
       // 土台
       ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(n.x, n.y + 1, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = open ? "#ff69b4" : "#a89a8a"; ctx.beginPath(); ctx.ellipse(n.x, n.y, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
-      if (real && i === 0) jellyMark(n.x, n.y - 2, st.t);
+      if (real && i === 0) (kind === "snow" ? iceMark : jellyMark)(n.x, n.y - 2, st.t);
       else if (!real) {
         // まだ ない コース: 「?」の かんばん
         ctx.fillStyle = "#5a3418"; ctx.fillRect(n.x - 1, n.y - 12, 2, 10);
@@ -295,7 +394,7 @@
         ctx.fillStyle = "#c8a878"; ctx.fillRect(n.x - 6, n.y - 20, 12, 9);
         A.drawText(ctx, "?", n.x - 2, n.y - 19, "#5a3418");
       }
-      const label = real ? stages[i].name : "2-" + (i + 1);
+      const label = real ? stages[i].name : K.world + "-" + (i + 1);
       A.drawText(ctx, label, n.x, n.y + 6, open ? "#ffffff" : "#d8d0c0", { align: "center", outline: "#1a1030" });
     }
 
@@ -304,7 +403,7 @@
       ctx.drawImage(ground, 0, 0);
       const t = st.t;
       // なみうちぎわの しろい なみ (ゆらゆら)
-      ctx.fillStyle = "rgba(255,255,255,0.7)";
+      ctx.fillStyle = C.wave;
       for (let i = 0; i < 24; i++) {
         const a = (i / 24) * Math.PI * 2;
         const isl = ISLAND[i % ISLAND.length];
@@ -312,13 +411,23 @@
         const y = isl[1] + Math.sin(a) * (isl[3] + 6 + Math.sin(t * 2 + i) * 1.5);
         ctx.fillRect(Math.round(x), Math.round(y), 4, 1);
       }
-      // ポポたち: うきわで 泳ぐ、すなの お城
       const pals = env.popoPals || [];
-      swimmer(300, 200, pals[0], "bswim0", t, 0);
-      swimmer(328, 192, pals[1], "bswim1", t, 2);
-      swimmer(54, 108, pals[0], "bswim2", t, 4);
-      sandCastle(172, 176);
-      ctx.drawImage(A.popoFrame(Math.floor(t * 2) % 2 ? "idle" : "jump", "bcastle", pals[1] || null), 182, 158, 16, 16);
+      if (kind === "beach") {
+        // ポポたち: うきわで 泳ぐ、すなの お城
+        swimmer(300, 200, pals[0], "bswim0", t, 0);
+        swimmer(328, 192, pals[1], "bswim1", t, 2);
+        swimmer(54, 108, pals[0], "bswim2", t, 4);
+        sandCastle(172, 176);
+        ctx.drawImage(A.popoFrame(Math.floor(t * 2) % 2 ? "idle" : "jump", "bcastle", pals[1] || null), 182, 158, 16, 16);
+      } else {
+        // ポポたち: こおった 池で スケート、かまくら、雪だるま
+        skater(214, 188, pals[0], "sskate0", t, 0);
+        skater(214, 186, pals[1], "sskate1", t, 2.5);
+        kamakura(70, 160);
+        kamakura(316, 176);
+        snowman(186, 176, t);
+        snowman(352, 150, t + 1);
+      }
       // 道
       drawPath(-1, 1, false);
       for (let s = 0; s < NODES.length - 1; s++) {
@@ -328,7 +437,8 @@
         else drawPath(s, 1, true);
       }
       // ヤシの木と パラソル (うしろから)
-      const props = [...PALMS.map((p) => ({ y: p[1], f: () => palm(p[0], p[1], p[2], t) })), ...PARASOLS.map((p) => ({ y: p[1], f: () => parasol(p[0], p[1], p[2]) }))];
+      const props = kind === "snow" ? PINES.map((p) => ({ y: p[1], f: () => pine(p[0], p[1]) }))
+        : [...PALMS.map((p) => ({ y: p[1], f: () => palm(p[0], p[1], p[2], t) })), ...PARASOLS.map((p) => ({ y: p[1], f: () => parasol(p[0], p[1], p[2]) }))];
       props.sort((a, b) => a.y - b.y).forEach((p) => p.f());
       for (let i = 0; i < NODES.length; i++) drawNode(i);
       // ふね
@@ -341,8 +451,13 @@
         by += Math.sin(t * 6) * 1;
       }
       boat(Math.round(bx), Math.round(by), !docked);
+      // つぎの ワールドへの ふね
+      if (nextOpen()) {
+        const sx = st.sail ? Math.max(0, st.sail.t - 0.5) * 60 : 0;
+        boat(Math.round(NEXT.x + sx), Math.round(NEXT.y + Math.sin(t * 3)), !!st.sail && st.sail.t > 0.5);
+      }
       // ポポ
-      if (docked) {
+      if (docked && !(st.sail && st.sail.t > 0.5)) {
         const here = st.at < 0 ? DOCK : NODES[st.at];
         let px = here.x, py = here.y, frame = "idle";
         if (st.walk) {
@@ -355,29 +470,42 @@
           frame = "jump";
           py -= Math.sin(Math.min(1, st.enterT / 0.5) * Math.PI) * 14;
         }
+        if (st.sail) { const k = Math.min(1, st.sail.t / 0.5); px += (NEXT.x - 8 - px) * k; py += (NEXT.y - 4 - py) * k; }
         const hop = st.walk || st.enterT >= 0 ? 0 : Math.abs(Math.sin(t * 3)) * 2;
         ctx.drawImage(A.popoFrame(frame, "normal", null), Math.round(px - 16), Math.round(py - 30 - hop), 32, 32);
       }
-      // 「ポポビーチ」の 文字
+      if (kind === "snow") snowfall(t);
+      // ワールドの 名前
       ctx.font = JP_FONT; ctx.textBaseline = "top"; ctx.textAlign = "left";
-      ctx.fillStyle = "#1a1030"; ctx.fillText("ポポビーチ", 191, 185);
-      ctx.fillStyle = "#ffffff"; ctx.fillText("ポポビーチ", 190, 184);
+      ctx.fillStyle = "#1a1030"; ctx.fillText(K.name, K.label[0] + 1, K.label[1] + 1);
+      ctx.fillStyle = "#ffffff"; ctx.fillText(K.name, K.label[0], K.label[1]);
       // 上の 看板
       ctx.fillStyle = "rgba(26,16,48,0.85)";
       ctx.fillRect(0, 0, W, 18);
-      A.drawText(ctx, "WORLD 2", 8, 5, "#ffd23a", { outline: A.OUTLINE });
+      A.drawText(ctx, "WORLD " + K.world, 8, 5, "#ffd23a", { outline: A.OUTLINE });
       ctx.fillStyle = "#ffffff";
-      ctx.fillText("ポポビーチ", 70, 3);
+      ctx.fillText(K.name, 70, 3);
       // 下の 看板
       const curI = st.walk ? st.walk.to : st.at;
-      const cur = curI < 0 ? { name: "", title: "TO WORLD 1", jp: "ふねで はらっぱへ" } : stages[curI];
+      const cur = curI < 0 ? { name: "", title: K.back.title, jp: K.back.jp } : stages[curI];
       ctx.fillStyle = "rgba(26,16,48,0.85)";
       ctx.fillRect(0, H - 20, W, 20);
       A.drawText(ctx, (cur.name ? cur.name + " " : "") + cur.title, 8, H - 14, "#ffffff", { outline: A.OUTLINE });
       ctx.font = JP_FONT;
       ctx.fillStyle = "#ffd0e8";
       ctx.fillText(cur.jp, 166, H - 17);
-      if (!st.walk && !st.reveal && !st.boat && Math.floor(t * 2) % 2 === 0) {
+      if (!st.walk && !st.reveal && !st.boat && !st.sail && st.at === stages.length - 1 && nextOpen()) {
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#1a1030";
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(K.nextJp, W - 6 + dx, H - 36 + dy);
+        ctx.fillStyle = "#ffe08a"; ctx.fillText(K.nextJp, W - 6, H - 36);
+        ctx.textAlign = "left";
+      }
+      if (st.sail) {
+        ctx.fillStyle = `rgba(255,255,255,${Math.max(0, (st.sail.t - 0.9) / 0.7)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (!st.walk && !st.reveal && !st.boat && !st.sail && Math.floor(t * 2) % 2 === 0) {
         A.drawText(ctx, curI < 0 ? "A: BOAT" : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
       }
       if (st.enterT >= 0) {
