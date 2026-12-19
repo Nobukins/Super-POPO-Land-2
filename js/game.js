@@ -58,7 +58,7 @@
   const berryArt = A.berry();
 
   // ---- ワールドマップ (js/worldmap.js)。点の上の小さい目じるしと、日本語の名前
-  const MAP_JP = ["ポポの丘", "ポチッと はしれ!", "かべキックの とう", "毒沼", "溶岩城", "UFOアタック"];
+  const MAP_JP = ["ポポの丘", "ポチッと はしれ!", "かべキックの とう", "ポポUFO そらの たび", "溶岩城", "UFOアタック"];
   const worldMap = window.PopoWorldMap.create({
     ctx, W, H, A, Input, Snd, berry: berryArt,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
@@ -205,6 +205,8 @@
     player = makePlayer(sx + 2, (lv.start.y + 2) * TILE - PLAYER_H);
     if (fromCheckpoint && game.checkpoint !== null) player.y = 12 * TILE - PLAYER_H;
     L.cam = clampCam(player.x - W * 0.4);
+    if (lv.cave) tilesetFor("cave");
+    if (lv.ride) rideInit(lv, fromCheckpoint && game.checkpoint !== null);
     if (L.kind === "shooter") {
       // シューティングではポポは UFO に乗るので、通常のプレイヤーは使わない
       player.hidden = true;
@@ -717,7 +719,7 @@
       p.kickLock = KABE.lock;
       p.kickFrom = wall;
       p.jumping = true;
-      Snd.play("kick");
+      Snd.play("wallkick");
       puff(wx(wall), p.y + p.h * 0.5, 4);
       return;
     }
@@ -730,9 +732,339 @@
     }
   }
 
+  // ------------------------------------------------------------ ポポUFO (1-4 そらの たび)
+  // UFO に さわると のりこむ。画面が 自動で 右へ 流れ、十字キーで とぶ。星の弾は 自動で 出る。
+  // ↓の かんばんを こえると とびおりて、ふつうの アクションに もどる
+  const RIDE = { scroll: 56, speed: 125, fireEvery: 0.17, shot: 300, leftPad: 2, rightPad: 120, top: 14 };
+  const FOE = {
+    s: { hp: 1, score: 100 }, // そらグミ: なみの形に とんでくる
+    m: { hp: 4, score: 300 }, // トゲきらい: かたい。こわすと コイン 3 まい
+    h: { hp: 2, score: 200 }, // タネはきグミ: すわって ポポを ねらう
+  };
+  const rideBox = (p) => ({ x: p.x - 6, y: p.y, w: p.w + 12, h: p.h + 3 });
+
+  function rideInit(lv, fromCp) {
+    const R = lv.ride;
+    L.ride = {
+      on: false, mode: "park", modeT: 0, scrollX: 0, vx: 0, vy: 0, fireT: 0.3, power: 1, shotN: 0, liftFrom: 0,
+      ufo: { x: R.ufo.x * TILE + 8 - 14, y: (R.ufo.y + 1) * TILE - 10, w: 28, h: 10, homeY: (R.ufo.y + 1) * TILE - 10, t: 0, vx: 0, vy: 0 },
+      landX: R.land * TILE,
+      foes: R.foes.map((f) => ({
+        type: f.type, x: f.x * TILE + 1, y0: f.y * TILE + 1, y: f.y * TILE + 1, w: 14, h: 14, t: 0,
+        hp: FOE[f.type].hp, active: false, alive: true, cool: 1, hitT: 0,
+      })),
+      powers: R.powers.map((q) => ({ x: q.x * TILE + 1, y0: q.y * TILE + 1, y: q.y * TILE + 1, w: 14, h: 14, t: 0, active: false, alive: true })),
+      shots: [],
+      tanes: [],
+    };
+    const u = L.ride.ufo;
+    // 空の中の 中間フラッグから やりなおす時は、UFO が そこで まっていて すぐ のれる
+    if (fromCp && player.x > u.x + 32 && player.x < L.ride.landX) {
+      u.x = player.x + player.w / 2 - u.w / 2;
+      rideBoard(true);
+      L.ride.power = 2; // やりなおしは 2 本から (ほらあなの レンガを こわせるように)
+      L.ride.scrollX = clampCam(player.x - 80);
+      L.cam = L.ride.scrollX;
+    }
+  }
+
+  function rideBoard(quick) {
+    const R = L.ride, p = player, u = R.ufo;
+    R.on = true;
+    R.mode = quick ? "fly" : "takeoff";
+    R.modeT = 0;
+    R.vx = R.vy = 0;
+    R.fireT = 0.3;
+    R.scrollX = L.cam;
+    if (p.crouch) { p.y += p.h - PLAYER_H; p.h = PLAYER_H; p.crouch = false; }
+    p.x = u.x + u.w / 2 - p.w / 2;
+    p.y = u.y + u.h - 9 - p.h;
+    R.liftFrom = p.y;
+    p.vx = p.vy = 0;
+    Snd.play("ufo");
+  }
+
+  function rideMove(p, dx, dy) {
+    for (const ax of ["x", "y"]) {
+      const amount = ax === "x" ? dx : dy;
+      if (!amount) continue;
+      const steps = Math.ceil(Math.abs(amount));
+      const unit = amount / steps;
+      for (let i = 0; i < steps; i++) {
+        p[ax] += unit;
+        const b = rideBox(p);
+        if (overlapsSolid(b.x, b.y, b.w, b.h)) { p[ax] -= unit; break; }
+      }
+    }
+  }
+
+  function rideFire() {
+    const R = L.ride, p = player;
+    const x = p.x + p.w + 2;
+    // 弾の 高さを 3 だん (頭・まん中・UFO) で じゅんばんに かえる → UFO が 通れる 高さの 穴が あく
+    const rows = [p.y + 1, p.y + 13, p.y + 25];
+    const n = ++R.shotN;
+    const list = R.power >= 3
+      ? [[rows[1], 0], [rows[n % 3], 0], [rows[1], -0.28], [rows[1], 0.28]]
+      : R.power === 2 ? [[rows[n % 3], 0], [rows[(n + 1) % 3], 0]] : [[rows[n % 3], 0]];
+    for (const [y, slope] of list) R.shots.push({ x, y: y - 4, w: 10, h: 8, vx: RIDE.shot, vy: RIDE.shot * slope, t: 0 });
+    if (n % 2) Snd.play("shot");
+  }
+
+  // ポポが のっている 時の うごき (updatePlayer の かわり)
+  function updateRidePlayer(dt) {
+    const R = L.ride, p = player, u = R.ufo;
+    R.modeT += dt;
+    const camMax = L.cols * TILE - W;
+    if (R.mode === "takeoff") {
+      // ふわっと 2 マス うきあがってから、画面が 流れはじめる
+      const k = Math.min(1, R.modeT / 0.7);
+      p.y = R.liftFrom - 34 * (1 - (1 - k) * (1 - k));
+      if (k >= 1) R.mode = "fly";
+    } else {
+      R.scrollX = Math.min(camMax, R.scrollX + RIDE.scroll * dt);
+      const ix = (Input.held("right") ? 1 : 0) - (Input.held("left") ? 1 : 0);
+      const iy = (Input.held("down") ? 1 : 0) - (Input.held("up") ? 1 : 0);
+      const ease = Math.min(1, dt * 14);
+      R.vx += (ix * RIDE.speed - R.vx) * ease;
+      R.vy += (iy * RIDE.speed - R.vy) * ease;
+      rideMove(p, ((R.scrollX < camMax ? RIDE.scroll : 0) + R.vx) * dt, R.vy * dt);
+      const minX = R.scrollX + RIDE.leftPad, maxX = R.scrollX + W - RIDE.rightPad;
+      if (p.x > maxX) p.x = maxX;
+      if (p.x < minX) {
+        rideMove(p, minX - p.x, 0);
+        if (p.x < minX - 0.5) { die(); return; } // かべと 画面の はしに はさまれた
+      }
+      if (p.y < RIDE.top) p.y = RIDE.top;
+      if (p.y > H - p.h - 8) p.y = H - p.h - 8;
+      const box = rideBox(p);
+      if (touchesTile(box, T.SPIKE, 8)) hurt();
+      collectCoins(box);
+      R.fireT -= dt;
+      if (R.fireT <= 0) { R.fireT = RIDE.fireEvery; rideFire(); }
+      // おりる かんばんを こえたら、とびおりる
+      if (p.x + p.w / 2 >= R.landX) {
+        R.on = false;
+        R.mode = "leave";
+        p.vx = 60;
+        p.vy = -200;
+        p.facing = 1;
+        p.jumping = false;
+        u.vx = 40;
+        u.vy = -30;
+        Snd.play("jump");
+      }
+    }
+    if (R.on) {
+      p.vx = 0;
+      p.vy = 0;
+      p.onGround = false;
+      p.facing = 1;
+      u.x = p.x + p.w / 2 - u.w / 2;
+      u.y = p.y + p.h + 7 - u.h + Math.round(Math.sin(u.t * 8) * 0.6);
+    }
+    p.animT += dt * 0.5;
+    if (p.invuln > 0) p.invuln -= dt;
+    if (p.star > 0) p.star -= dt;
+    for (const cp of L.checkpoints) {
+      if (!cp.on && p.x + p.w / 2 > cp.x * TILE + 8) {
+        cp.on = true;
+        game.checkpoint = cp.x;
+        Snd.play("check");
+        L.popups.push({ x: cp.x * TILE, y: p.y - 12, text: "CHECK!", t: 0 });
+      }
+    }
+  }
+
+  // UFO・空の 敵・弾 (のっていない 時も 動く)
+  function updateRide(dt) {
+    const R = L.ride, p = player, u = R.ufo;
+    u.t += dt;
+    if (R.mode === "park") {
+      u.y = u.homeY + Math.round(Math.sin(u.t * 3) * 1.5);
+      if (overlap(p, u) || overlap(p, { x: u.x, y: u.y - 4, w: u.w, h: 6 })) rideBoard(false);
+    } else if (R.mode === "leave") {
+      u.vx += 260 * dt;
+      u.vy -= 120 * dt;
+      u.x += u.vx * dt;
+      u.y += u.vy * dt;
+    }
+    const me = R.on ? rideBox(p) : p;
+    // 星の弾
+    for (const s of R.shots) {
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.t += dt;
+      if (s.x > L.cam + W + 8 || s.y < -16 || s.y > H + 16) { s.dead = true; continue; }
+      const cx = Math.floor((s.x + s.w / 2) / TILE), cy = Math.floor((s.y + s.h / 2) / TILE);
+      const t = tileAt(cx, cy);
+      if (isSolid(t)) {
+        s.dead = true;
+        if (t === T.QCOIN || t === T.QPOWER || t === T.QSTAR) {
+          setTile(cx, cy, T.USED);
+          L.bumps.set(cy * L.cols + cx, 0);
+          addCoin(cx * TILE, cy * TILE - 16);
+          spawnCoinPop(cx * TILE, cy * TILE);
+        } else if (t === T.BRICK) {
+          setTile(cx, cy, T.EMPTY);
+          debris(cx, cy);
+          game.score += 50;
+          Snd.play("brick");
+        }
+        continue;
+      }
+      for (const f of R.foes) {
+        if (!f.alive || !f.active || !overlap(s, f)) continue;
+        s.dead = true;
+        f.hp--;
+        f.hitT = 0.1;
+        if (f.hp <= 0) rideKill(f);
+        else Snd.play("bump");
+        break;
+      }
+    }
+    R.shots = R.shots.filter((s) => !s.dead);
+    // 空の 敵
+    for (const f of R.foes) {
+      if (!f.alive) continue;
+      if (!f.active) { if (f.x < L.cam + W + 16) f.active = true; else continue; }
+      f.t += dt;
+      if (f.hitT > 0) f.hitT -= dt;
+      if (f.type === "s") { f.x -= 52 * dt; f.y = f.y0 + Math.sin(f.t * 3.2) * 18; }
+      else if (f.type === "m") { f.x -= 8 * dt; f.y = f.y0 + Math.sin(f.t * 2) * 5; }
+      else if (f.type === "h") {
+        // 下の 地面まで おちて すわる
+        while (f.y + f.h < 12 * TILE && !isSolid(tileAt(Math.floor((f.x + 7) / TILE), Math.floor((f.y + f.h) / TILE)))) f.y += 1;
+        const onScreen = f.x < L.cam + W - 12 && f.x > L.cam + 8;
+        if (onScreen && p.x < f.x - 24) {
+          f.cool -= dt;
+          if (f.cool <= 0) {
+            f.cool = 2.2;
+            const sx = f.x + 3, sy = f.y - 2;
+            const dx = p.x + p.w / 2 - (sx + 4), dy = p.y + p.h / 2 - (sy + 4);
+            const len = Math.hypot(dx, dy) || 1;
+            R.tanes.push({ x: sx, y: sy, w: 8, h: 8, vx: (dx / len) * 95, vy: (dy / len) * 95, t: 0 });
+            Snd.play("tane");
+          }
+        }
+      }
+      if (f.x + f.w < L.cam - 48) { f.alive = false; continue; }
+      if (game.mode === "play" && overlap(me, f)) {
+        if (!R.on && f.type === "h" && p.vy > 0 && p.y + p.h - f.y < 10) { rideKill(f); stompBounce(); }
+        else if (p.star > 0) rideKill(f);
+        else hurt();
+      }
+    }
+    // タネ (星では 消せない。よける)
+    for (const s of R.tanes) {
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.t += dt;
+      if (s.t > 6 || s.x < L.cam - 16 || s.x > L.cam + W + 16 || s.y < -16 || s.y > H + 16 || isSolid(tileAt(Math.floor((s.x + 4) / TILE), Math.floor((s.y + 4) / TILE)))) { s.dead = true; continue; }
+      if (game.mode === "play" && overlap(me, s)) { s.dead = true; hurt(); }
+    }
+    R.tanes = R.tanes.filter((s) => !s.dead);
+    // パワーアップ (とるたびに 1 → 2 本 → 3 方向)
+    for (const q of R.powers) {
+      if (!q.alive) continue;
+      if (!q.active) { if (q.x < L.cam + W + 16) q.active = true; else continue; }
+      q.t += dt;
+      q.x -= 12 * dt;
+      q.y = q.y0 + Math.sin(q.t * 3) * 6;
+      if (q.x < L.cam - 32) { q.alive = false; continue; }
+      if (overlap(me, q)) {
+        q.alive = false;
+        R.power = Math.min(3, R.power + 1);
+        game.score += 500;
+        Snd.play("powerup");
+        L.popups.push({ x: q.x - 8, y: q.y - 10, text: R.power >= 3 ? "3WAY!" : "POWER UP!", t: 0 });
+      }
+    }
+  }
+
+  function rideKill(f) {
+    f.alive = false;
+    addScore(FOE[f.type].score, f.x, f.y - 8);
+    puff(f.x + 7, f.y + 7, 8, "#ffffff");
+    puff(f.x + 7, f.y + 7, 4, "#ffd23a");
+    Snd.play("kick");
+    if (f.type === "m") for (let i = 0; i < 3; i++) { addCoin(f.x - 8 + i * 8, f.y - 8); spawnCoinPop(f.x - 8 + i * 10, f.y - 4 - i * 4); }
+  }
+
+  // UFO の 絵: ぎんいろの 円ばん。ふちの ライトが ちかちか、とんでいる時は 下が 光る
+  function drawUfo(u, flying) {
+    const x = Math.round(u.x - L.cam), y = Math.round(u.y);
+    if (x < -40 || x > W + 10) return;
+    const O = A.OUTLINE;
+    if (flying) {
+      ctx.globalAlpha = 0.35 + 0.15 * Math.sin(game.frame / 3);
+      ctx.fillStyle = "#b8f0ff";
+      ctx.beginPath(); ctx.moveTo(x + 8, y + 9); ctx.lineTo(x + 20, y + 9); ctx.lineTo(x + 24, y + 18); ctx.lineTo(x + 4, y + 18); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = O; ctx.beginPath(); ctx.ellipse(x + 14, y + 5, 15, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#a8b0c8"; ctx.beginPath(); ctx.ellipse(x + 14, y + 5, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#e8ecf8"; ctx.fillRect(x + 4, y + 2, 20, 2);
+    ctx.fillStyle = "#6a7090"; ctx.fillRect(x + 3, y + 7, 22, 2);
+    for (let i = 0; i < 5; i++) {
+      const on = (Math.floor(game.frame / 6) + i) % 3 === 0;
+      ctx.fillStyle = on ? "#ffe878" : "#ff69b4";
+      ctx.fillRect(x + 4 + i * 5, y + 5, 2, 2);
+    }
+  }
+
+  function drawRide() {
+    const R = L.ride, cam = L.cam;
+    if (R.mode !== "leave" || R.ufo.y > -40) drawUfo(R.ufo, R.mode !== "park");
+    if (R.mode === "park" && Math.floor(game.frame / 20) % 2) {
+      // のれるよ の 矢じるし
+      const x = Math.round(R.ufo.x + 10 - cam), y = Math.round(R.ufo.y - 34);
+      ctx.fillStyle = A.OUTLINE; ctx.fillRect(x - 1, y - 1, 10, 8); ctx.fillRect(x + 1, y + 7, 6, 3);
+      ctx.fillStyle = "#ffe878"; ctx.fillRect(x, y, 8, 6); ctx.fillRect(x + 2, y + 6, 4, 3);
+    }
+    const art = enemyArtFor(L.theme);
+    for (const f of R.foes) {
+      if (!f.alive || !f.active) continue;
+      const x = Math.round(f.x - 1 - cam), y = Math.round(f.y + f.h - 16);
+      if (x < -20 || x > W + 4) continue;
+      const step = Math.floor(f.t * (f.type === "m" ? 3 : 8)) % 2;
+      const img = (f.type === "m" ? art.toge : art.gumi)[step][f.type === "h" && player.x > f.x ? "r" : "l"];
+      if (f.type === "s") { // そらグミ: 白い はね
+        const flap = Math.floor(f.t * 10) % 2;
+        ctx.fillStyle = A.OUTLINE; ctx.fillRect(x + 3, y + 2 - flap * 2, 6, 5); ctx.fillRect(x + 9, y + 2 - flap * 2, 6, 5);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(x + 4, y + 3 - flap * 2, 4, 3); ctx.fillRect(x + 10, y + 3 - flap * 2, 4, 3);
+      }
+      if (f.hitT > 0) ctx.globalAlpha = 0.5;
+      ctx.drawImage(img, x, y);
+      ctx.globalAlpha = 1;
+      if (f.type === "h") { // タネはきグミ: むらさきの ほっぺ
+        ctx.fillStyle = "#a04ae0"; ctx.fillRect(x + 2, y + 10, 3, 2); ctx.fillRect(x + 11, y + 10, 3, 2);
+      }
+    }
+    for (const q of R.powers) {
+      if (!q.alive || !q.active) continue;
+      const x = Math.round(q.x - cam), y = Math.round(q.y);
+      ctx.fillStyle = A.OUTLINE; ctx.beginPath(); ctx.arc(x + 7, y + 7, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = Math.floor(game.frame / 8) % 2 ? "#ff69b4" : "#ff9ad0"; ctx.beginPath(); ctx.arc(x + 7, y + 7, 7, 0, Math.PI * 2); ctx.fill();
+      A.drawText(ctx, "P", x + 5, y + 4, "#ffffff");
+    }
+    for (const s of R.shots) {
+      const x = Math.round(s.x - cam), y = Math.round(s.y);
+      ctx.fillStyle = A.OUTLINE; ctx.fillRect(x, y + 2, 10, 4); ctx.fillRect(x + 3, y, 4, 8);
+      ctx.fillStyle = Math.floor(s.t * 16) % 2 ? "#ffe878" : "#ffffff"; ctx.fillRect(x + 1, y + 3, 8, 2); ctx.fillRect(x + 4, y + 1, 2, 6);
+    }
+    for (const s of R.tanes) {
+      const x = Math.round(s.x - cam), y = Math.round(s.y);
+      ctx.fillStyle = A.OUTLINE; ctx.fillRect(x, y + 1, 8, 6); ctx.fillRect(x + 1, y, 6, 8);
+      ctx.fillStyle = "#a04ae0"; ctx.fillRect(x + 1, y + 1, 6, 6);
+      ctx.fillStyle = "#e0b0ff"; ctx.fillRect(x + 2, y + 2, 2, 2);
+    }
+  }
+
   // ------------------------------------------------------------ プレイヤー更新
   function updatePlayer(dt) {
     const p = player;
+    if (L.ride && L.ride.on) { updateRidePlayer(dt); return; }
     const left = Input.held("left");
     const right = Input.held("right");
     const down = Input.held("down");
@@ -1368,6 +1700,7 @@
     return Math.max(0, Math.min(x, L.cols * TILE - W));
   }
   function updateCamera() {
+    if (L.ride && L.ride.on) { L.cam = clampCam(L.ride.scrollX); return; }
     if (L.bossLock !== null) {
       // ボス戦中は画面を固定
       L.cam += (L.bossLock - L.cam) * 0.15;
@@ -1525,6 +1858,7 @@
           updatePochi(dt);
           updateEnemies(dt);
           updateBoss(dt);
+          if (L.ride) updateRide(dt);
           updateItems(dt);
           updateTimer(dt);
         }
@@ -1644,6 +1978,29 @@
       const off = Math.floor(L.cam * layer.par) % layer.c.width;
       for (let x = -off; x < W; x += layer.c.width) ctx.drawImage(layer.c, x, layer.y);
     }
+    if (L.cave) {
+      // ほらあなの 中だけ ほらあなの 背景に する (入り口と 出口は ぼかす)
+      const x0 = L.cave[0] * TILE - L.cam, x1 = L.cave[1] * TILE - L.cam;
+      if (x1 > 0 && x0 < W) {
+        const cb = backgrounds.cave;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, H); ctx.clip();
+        const bh = Math.ceil(H / cb.bands.length);
+        cb.bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * bh, W, bh); });
+        for (const layer of cb.layers) {
+          const off = Math.floor(L.cam * layer.par) % layer.c.width;
+          for (let x = -off; x < W; x += layer.c.width) ctx.drawImage(layer.c, x, layer.y);
+        }
+        ctx.restore();
+        for (const [ex, dir] of [[x0, -1], [x1, 1]]) {
+          const g = ctx.createLinearGradient(ex, 0, ex + dir * 24, 0);
+          g.addColorStop(0, "rgba(20,12,40,0.6)");
+          g.addColorStop(1, "rgba(20,12,40,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(Math.min(ex, ex + dir * 24), 0, 24, H);
+        }
+      }
+    }
     if (L.theme === "castle") {
       const glow = ctx.createLinearGradient(0, H - 60, 0, H);
       glow.addColorStop(0, "rgba(255,90,20,0)");
@@ -1654,7 +2011,9 @@
   }
 
   function drawTiles() {
-    const ts = tilesets[L.theme];
+    const tsMain = tilesets[L.theme];
+    const tsCave = L.cave ? tilesets.cave : null;
+    let ts = tsMain;
     const cam = Math.floor(L.cam);
     const c0 = Math.floor(cam / TILE);
     const c1 = Math.min(L.cols - 1, c0 + Math.ceil(W / TILE) + 1);
@@ -1663,6 +2022,7 @@
       for (let cx = c0; cx <= c1; cx++) {
         const t = L.tiles[cy * L.cols + cx];
         if (t === T.EMPTY) continue;
+        ts = tsCave && cx >= L.cave[0] && cx < L.cave[1] ? tsCave : tsMain;
         let x = cx * TILE - cam;
         let y = cy * TILE;
         const bt = L.bumps.get(cy * L.cols + cx);
@@ -1932,6 +2292,7 @@
     drawItems();
     drawEnemies();
     drawBoss();
+    if (L.ride) drawRide();
     drawPlayer();
     drawParticles();
   }

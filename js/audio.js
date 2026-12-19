@@ -110,7 +110,7 @@
   const SFX = {
     jump() { tone("square", 260, ac.currentTime, 0.16, 0.25, sfxGain, 720); },
     // かべキック: タッ! と けってから ぴょーん
-    kick() {
+    wallkick() {
       const t = ac.currentTime;
       tone("square", 180, t, 0.04, 0.3, sfxGain, 90);
       tone("square", 420, t + 0.04, 0.14, 0.22, sfxGain, 1000);
@@ -152,6 +152,16 @@
       tone("square", 200, t, 0.12, 0.2, sfxGain, 60);
     },
     appear() { tone("square", 300, ac.currentTime, 0.45, 0.2, sfxGain, 1200); },
+    // ポポUFO の 星の弾: ピュッ (たくさん 出るので 小さく みじかく)
+    shot() { tone("square", 1400, ac.currentTime, 0.04, 0.07, sfxGain, 2200); },
+    // ポポUFO が うきあがる: ふわわーん
+    ufo() {
+      const t = ac.currentTime;
+      tone("sine", 300, t, 0.5, 0.25, sfxGain, 900);
+      tone("triangle", 600, t + 0.1, 0.4, 0.12, sfxGain, 1500);
+    },
+    // タネはきグミ: ぷっ
+    tane() { tone("triangle", 500, ac.currentTime, 0.08, 0.25, sfxGain, 200); },
     powerup() { seq(["C5", "E5", "G5", "C6", "E6", "G6", "C7"], 0.055, "square", 0.22); },
     star() { seq(["G5", "C6", "E6", "G6", "C7", "E7"], 0.05, "square", 0.2); },
     oneup() { seq(["E6", "G6", "E7", "C7", "D7", "G7"], 0.09, "square", 0.22); },

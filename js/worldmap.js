@@ -331,7 +331,7 @@
     }
 
     // ステージの目じるし: 1 目で どんなステージか わかる 小さい たてもの・地形
-    const LANDMARKS = ["hill", "pochi", "kabe", "swamp", "castle", "ufo"];
+    const LANDMARKS = ["hill", "pochi", "kabe", "uforide", "castle", "ufo"];
 
     // まだ 行けない ステージは 灰色にする
     function shade(col, locked) {
@@ -386,6 +386,22 @@
           [[-3, -2], [3, -8], [-3, -14], [3, -20], [-1, -26]].forEach(([dx, dy], i) => {
             rect(x + dx, y + dy, 2, 2, i === hop && !locked ? "#ffffff" : k("#ffd23a"));
           });
+          break;
+        }
+        case "uforide": { // ポポUFO そらの たび: くもの 上に うかぶ 小さい UFO と、星の弾
+          ell(x - 4, y - 2, 10, 5, O); ell(x + 6, y - 3, 9, 5, O);
+          ell(x - 4, y - 2, 9, 4, k("#ffffff")); ell(x + 6, y - 3, 8, 4, k("#ffffff"));
+          rect(x - 12, y - 1, 26, 3, k("#d8e8ff"));
+          const bob = locked ? 0 : Math.round(Math.sin(t * 3) * 1.5);
+          const uy = y - 18 + bob;
+          ell(x, uy - 3, 5, 5, O, Math.PI, 0); ell(x, uy - 3, 4, 4, k("#b8f0ff"), Math.PI, 0);
+          ell(x, uy, 11, 4, O); ell(x, uy, 10, 3, k("#a8b0c8"));
+          rect(x - 8, uy - 1, 16, 1, k("#e8ecf8"));
+          for (let q = 0; q < 3; q++) rect(x - 6 + q * 5, uy + 1, 2, 1, k((Math.floor(t * 4) + q) % 3 ? "#ff69b4" : "#ffe878"));
+          if (!locked) {
+            const sx = x + 13 + Math.floor((t * 20) % 8);
+            rect(sx, uy - 1, 4, 2, "#ffe878");
+          }
           break;
         }
         case "pochi": { // ポチッと はしれ!: 大きな 赤い スイッチと、点線の 橋
