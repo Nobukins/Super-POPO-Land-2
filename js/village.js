@@ -67,7 +67,7 @@
   // 木 (x, 大きさ, しゅるい)。round = まるい木、bloom = 花の木、pine = とがった木、fruit = 実のなる木
   const TREES = [
     [268, 1.2, "bloom"], [325, 0.8, "pine"], [560, 1.1, "fruit"],
-    [745, 1.1, "bloom"], [848, 0.9, "pine"], [925, 1.1, "round"],
+    [745, 1.1, "bloom"], [848, 0.9, "pine"], [895, 1.0, "round"],
   ];
 
   // 村の まん中の ひろば: 井戸と 鐘 (↑ で さわれる)
@@ -951,6 +951,7 @@
         ctx.drawImage(tiles.groundTop, sx, GROUND);
         for (let y = GROUND + T; y < H; y += T) ctx.drawImage(tiles.ground, sx, y);
       }
+      scenery();
       // 村の入口の看板 (左はし・右はし)
       for (const [x, text] of [[32, "← マップ"], [WORLD_W - 32, "マップ →"]]) {
         const sx = Math.round(x - st.cam);
@@ -962,7 +963,6 @@
         ctx.fillStyle = "#1a1030"; ctx.fillText(text, sx, GROUND - 39);
         ctx.textAlign = "left";
       }
-      scenery();
       // 家から出てきた人
       if (st.out) {
         const h = st.out.house;
