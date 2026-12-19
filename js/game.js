@@ -3139,7 +3139,10 @@
     dim(0.25);
     const o = { outline: A.OUTLINE, align: "center" };
     A.drawText(ctx, "SUPER", W / 2, 24, "#ffd23a", { ...o, scale: 2 });
-    A.drawText(ctx, "POPO LAND", W / 2, 44, "#ff69b4", { ...o, scale: 4 });
+    // POPO LAND と、となりに 金いろの 「Ⅱ」
+    const lx = Math.round((W - (212 + 16 + 24)) / 2);
+    A.drawText(ctx, "POPO LAND", lx, 44, "#ff69b4", { outline: A.OUTLINE, scale: 4 });
+    drawTitleII(lx + 228, 44);
     // ぴょんぴょん跳ねるポポ
     const bounce = Math.abs(Math.sin(game.modeTime * 3)) * 18;
     const frame = bounce > 10 ? "jump" : "idle";
@@ -3148,7 +3151,30 @@
       A.drawText(ctx, matchMedia("(pointer: coarse)").matches ? "TAP A TO START" : "PRESS SPACE / ENTER", W / 2, 160, "#ffffff", o);
     }
     A.drawText(ctx, "HI " + pad(hiScore, 6), W / 2, 178, "#ffd23a", o);
-    A.drawText(ctx, "6 STAGES: HILLS CAVE SKY SWAMP LAVA UFO", W / 2, 204, "#ffffff", o);
+    A.drawText(ctx, "6 STAGES: HILLS POCHI KABE SKY KING UFO", W / 2, 204, "#ffffff", o);
+  }
+
+  // タイトルの 「Ⅱ」: ローマ数字の 2 (上下が つながった 形)。金いろで、ときどき キラッと 光る
+  const TITLE_II = ["######", ".#..#.", ".#..#.", ".#..#.", ".#..#.", ".#..#.", "######"];
+  function drawTitleII(x, y) {
+    const S = 4;
+    const cell = (col, ox, oy, rowCol) => {
+      TITLE_II.forEach((row, ry) => [...row].forEach((c, rx) => {
+        if (c !== "#") return;
+        ctx.fillStyle = rowCol ? rowCol(ry) : col;
+        ctx.fillRect(x + rx * S + ox, y + ry * S + oy, S, S);
+      }));
+    };
+    for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) cell(A.OUTLINE, ox * S, oy * S);
+    cell(null, 0, 0, (ry) => (ry === 0 ? "#fff2b0" : ry === 6 ? "#e0a020" : "#ffd23a"));
+    // キラッ
+    const k = (game.modeTime * 1.2) % 3;
+    if (k < 0.5) {
+      const r = Math.round(6 * Math.sin((k / 0.5) * Math.PI));
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x + 22 - r, y + 2, r * 2 + 1, 1);
+      ctx.fillRect(x + 22, y + 2 - r, 1, r * 2 + 1);
+    }
   }
 
   function drawIntro() {
