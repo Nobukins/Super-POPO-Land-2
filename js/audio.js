@@ -187,9 +187,19 @@
         "C3 . G2 . C3 . G2 . A2 . E2 . A2 . E2 . F2 . C3 . F2 . C3 . E2 . B2 . E2 . . .",
       drums: "k . h . s . h h",
     },
-    // プロローグ (紙芝居): クリスタル洞窟の曲をオルゴール調に。
-    // 音はそのままで、メロディは 1 オクターブ、伴奏は 2 オクターブ上げてオルゴールの音で鳴らす
+    // プロローグ (紙芝居): 溶岩城の曲をオルゴール調に (ポポランドII)。
+    // メロディと伴奏を 1 オクターブ上げてオルゴールの音で鳴らす。
+    // 溶岩城の伴奏は 8 分音符でずっと同じ音を刻むので、4 つに 1 つだけ鳴らしてやさしくする
     prologue: {
+      bpm: 100,
+      voice: "musicbox",
+      transpose: { lead: 12, bass: 12 },
+      bassEvery: 4,
+      from: "castle",
+      drums: ".",
+    },
+    // 1 作目の紙芝居の曲 (クリスタル洞窟のオルゴール版)。いまは使っていない
+    prologueCave: {
       bpm: 92,
       voice: "musicbox",
       transpose: { lead: 12, bass: 24 },
@@ -246,6 +256,7 @@
         const track = song[key];
         const tok = track[step % track.length];
         if (tok === "." || tok === "-") continue;
+        if (key === "bass" && song.bassEvery && step % song.bassEvery) continue;
         const f = freqOf(tok) * Math.pow(2, (song.transpose[key] || 0) / 12);
         bell(f, time, vol, musicGain, key === "lead" ? 2.2 : 1.5);
       }
@@ -274,7 +285,7 @@
     if (!raw) return;
     if (raw.from) raw = { ...SONGS[raw.from], ...raw }; // 別の曲の音符を借りる (アレンジ違い)
     const song = {
-      bpm: raw.bpm, voice: raw.voice, transpose: raw.transpose || {},
+      bpm: raw.bpm, voice: raw.voice, transpose: raw.transpose || {}, bassEvery: raw.bassEvery || 0,
       lead: parseTrack(raw.lead), bass: parseTrack(raw.bass), drums: parseTrack(raw.drums),
     };
     current = { name, song, step: 0, nextTime: ac.currentTime + 0.08 };

@@ -1659,13 +1659,15 @@
   // ============================================================ プロローグ (紙芝居)
   // タイトルで START を押すと始まる。A / タップで次のページ、START でスキップ。
   // BGM はクリスタル洞窟の曲をオルゴール調にした "prologue"。
+  // ポポランドII のお話 (湊と考えた: メカこうじょう + 王かん + タマゴ を ぜんぶまぜたもの)
   const PROLOGUE = [
-    { scene: "peace", text: "ここは ポポランド。\nピンクの 一つ目モンスター「ポポ」たちが\nのんびり くらす ちいさな ほし。" },
-    { scene: "meteor", text: "ある夜、空から 大きな いん石が\nおちてきた！" },
-    { scene: "king", text: "中から あらわれたのは、\nうちゅうの あばれもの「キングメテオ」！" },
-    { scene: "castle", text: "キングメテオの ふしぎな ちからで、\nグミや カラ、トゲ、パタたちは らんぼうに。\nようがんの お城まで のっとられてしまった！" },
-    { scene: "sleep", text: "ぶじだったのは、のんきに\nおひるねを していた ポポ だけ……。" },
-    { scene: "go", text: "「ポポランドを 取り返すポ！」\nポポの ぼうけんが いま はじまる！" },
+    { scene: "peace", text: "キングメテオを やっつけて、\nポポランドに 平和が もどった。\nポポたちは また のんびり くらしていた。" },
+    { scene: "parts", text: "でも、メカキングメテオの こわれた部品を\nこっそり 拾い集める ロボが いた。\nナゾのロボ「クレイン」だ！" },
+    { scene: "factory", text: "クレインは 大きな メカこうじょうを 作った。\nゼロワン、ロケットン、ボムが 次々に出てくる。\nレンガまで ニセブロックに されてしまった！" },
+    { scene: "crown", text: "ばくだん軍団の ボス「ドクロボム」は、\nグミの王さま グミキングの 王かんを ぬすんだ。\nおこった グミたちは 大あばれ！" },
+    { scene: "egg", text: "さらに トサカピヨの 大事なタマゴまで、\nロケットンが 工場へ 運んでいった。\nタマゴの パワーで 工場を 動かすつもりだ！" },
+    { scene: "piyo", text: "「タマゴを 返してピヨ〜！」\n泣きながら 走ってきた トサカピヨ。" },
+    { scene: "wani", text: "「まかせるポ！ 王かんも タマゴも、\nぜんぶ 取り返すポ！」 ポポは ワニカーに\n飛び乗った。新しい ぼうけんの はじまりだ！" },
   ];
   const PRO_FONT = '12px "DotGothic16", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Meiryo", "IPAGothic", sans-serif';
   const PX = 32, PY = 12, PW = 320, PH = 132; // 絵の枠
@@ -1865,6 +1867,208 @@
       if (Math.floor(t * 2) % 2 === 0) A.drawText(ctx, "GO!", PW / 2 + 34, 20, "#ff69b4", { align: "center", outline: A.OUTLINE, scale: 3 });
     },
   };
+
+  // ---- ポポランドII の場面
+  function chr(name, frame, x, y, flip = false, scale = 1) {
+    const im = window.PopoChars && PopoChars.img(name, frame, flip);
+    if (!im) return;
+    ctx.drawImage(im, Math.round(x), Math.round(y), im.width * scale, im.height * scale);
+  }
+  function drawEgg(x, y, wob = 0) {
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.rotate(wob);
+    ctx.fillStyle = A.OUTLINE;
+    ctx.beginPath(); ctx.ellipse(0, 0, 9, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff6e0";
+    ctx.beginPath(); ctx.ellipse(0, 0, 8, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffd23a";
+    for (const [ex, ey] of [[-3, -4], [3, 1], [-2, 5], [4, -6]]) ctx.fillRect(ex, ey, 2, 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-5, -6, 2, 3);
+    ctx.restore();
+  }
+  function gumiKing(x, y, t, crown, angry) {
+    const E = enemyArtFor("grass");
+    const img = E.gumi[Math.floor(t * 4) % 2].r;
+    ctx.drawImage(img, Math.round(x), Math.round(y), 48, 48);
+    if (crown) ctx.drawImage(meteorArt.crown, Math.round(x + 10), Math.round(y - 14));
+    if (angry && Math.floor(t * 4) % 2 === 0) A.drawText(ctx, "!!", x + 24, y - 10, "#ff5a3a", { align: "center", outline: A.OUTLINE });
+  }
+  function factoryShape(x, gy, t, dark) {
+    // メカこうじょう: 建物 + えんとつ + 歯車のかんばん
+    const body = dark ? "#2a2838" : "#5a5a6a", line = dark ? "#1a1828" : "#3a3a4a", win = "#ffd23a";
+    ctx.fillStyle = body;
+    ctx.fillRect(x, gy - 58, 120, 58);
+    ctx.fillRect(x + 12, gy - 92, 14, 40);
+    ctx.fillRect(x + 40, gy - 82, 14, 30);
+    // ギザギザ屋根
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath(); ctx.moveTo(x + 60 + i * 12, gy - 58); ctx.lineTo(x + 72 + i * 12, gy - 70); ctx.lineTo(x + 72 + i * 12, gy - 58); ctx.fill();
+    }
+    ctx.fillStyle = line;
+    ctx.fillRect(x, gy - 58, 120, 2);
+    ctx.fillRect(x + 12, gy - 92, 14, 2);
+    ctx.fillRect(x + 40, gy - 82, 14, 2);
+    // 窓 (ちかちか)
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = (Math.floor(t * 3) + i) % 3 ? win : "#ff7a2a";
+      ctx.fillRect(x + 8 + i * 22, gy - 44, 10, 8);
+    }
+    // 入口
+    ctx.fillStyle = "#0c0818";
+    ctx.fillRect(x + 46, gy - 26, 28, 26);
+    // 歯車のかんばん
+    const cx = x + 96, cy = gy - 80, a = t * 2;
+    ctx.fillStyle = "#c8c8d8";
+    for (let k = 0; k < 8; k++) ctx.fillRect(cx + Math.cos(a + k * Math.PI / 4) * 9 - 2, cy + Math.sin(a + k * Math.PI / 4) * 9 - 2, 4, 4);
+    ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+    // けむり
+    for (let k = 0; k < 6; k++) {
+      const q = (t * 0.5 + k / 6) % 1;
+      ctx.globalAlpha = 0.7 * (1 - q);
+      ctx.fillStyle = "#8a8a9a";
+      const r = 4 + q * 10;
+      const sx = (k % 2 ? x + 47 : x + 19) + q * 30;
+      ctx.beginPath(); ctx.arc(sx, gy - 94 - q * 50 + (k % 2 ? 10 : 0), r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  Object.assign(SCENES, {
+    parts(t) {
+      sceneBands(["#2a1a40", "#3a2250", "#4a2a5a", "#6a3a5a", "#8a4a50"]);
+      sceneStars(t, 2, "#ffd0e0");
+      sceneLayer("grass", 1, 26);
+      ctx.fillStyle = "rgba(30,14,50,0.55)";
+      ctx.fillRect(0, 26, PW, PH);
+      const gy = PH - 22;
+      sceneGround("grass", gy);
+      ctx.fillStyle = "rgba(30,14,50,0.4)";
+      ctx.fillRect(0, gy, PW, 22);
+      // ちらばった メカの部品 (ネジ・歯車・板)
+      const parts = [[40, 0], [78, 1], [118, 2], [250, 0], [282, 2], [300, 1]];
+      for (const [px, k] of parts) {
+        ctx.fillStyle = "#9aa0b0";
+        if (k === 0) { ctx.fillRect(px, gy - 6, 10, 6); ctx.fillStyle = "#5a6070"; ctx.fillRect(px + 2, gy - 4, 2, 2); ctx.fillRect(px + 6, gy - 4, 2, 2); }
+        else if (k === 1) { ctx.beginPath(); ctx.arc(px + 5, gy - 5, 5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#5a6070"; ctx.fillRect(px + 4, gy - 6, 2, 2); }
+        else { ctx.fillRect(px, gy - 3, 12, 3); ctx.fillStyle = "#ff4a4a"; ctx.fillRect(px + 4, gy - 3, 3, 1); }
+      }
+      // クレインが歩いてきて、鉄球をゆらしながら部品を拾う
+      const cx = 150 + Math.sin(t * 0.8) * 30;
+      const step = Math.floor(t * 4) % 2;
+      chr("crane", 0, cx, gy - 57 - step, Math.sin(t * 0.8 + Math.PI / 2) < 0);
+      // かかえた部品の山
+      ctx.fillStyle = "#9aa0b0";
+      ctx.fillRect(cx + 26, gy - 62 - step, 8, 5);
+      if (Math.floor(t * 2) % 2 === 0) A.drawText(ctx, "?", cx + 60, gy - 70, "#ffffff", { outline: A.OUTLINE, scale: 2 });
+    },
+    factory(t) {
+      sceneBands(["#3a2a2a", "#4a3430", "#5a3e36", "#6a4a3a", "#7a563e"]);
+      const gy = PH - 22;
+      factoryShape(170, gy, t, false);
+      sceneGround("grass", gy);
+      ctx.fillStyle = "rgba(60,40,30,0.35)";
+      ctx.fillRect(0, gy, PW, 22);
+      // レンガの列と、目をあけるニセブロック
+      const ts = tilesets.grass;
+      for (let i = 0; i < 4; i++) ctx.drawImage(ts.brick, 20 + i * 16, 24);
+      const blink = Math.floor(t * 2) % 3 !== 0;
+      chr("nise", blink ? 1 : 0, 20 + 4 * 16, 24);
+      // 工場から出てくるロボたち
+      const q = (t * 30) % 220;
+      chr("zeroone", Math.floor(t * 4) % 2, 210 - q, gy - 29, true);
+      chr("bomb", Math.floor(t * 4) % 2, 250 - ((t * 22) % 240), gy - 30, true);
+      chr("rocketon", Math.floor(t * 8) % 2, 300 - ((t * 70) % 380), 50 + Math.sin(t * 3) * 4, true);
+    },
+    crown(t) {
+      sceneBands(["#5cb8ff", "#72c4ff", "#8ad0ff", "#a4dcff", "#bfe8ff"]);
+      sceneLayer("grass", 1, 4);
+      const gy = PH - 22;
+      sceneGround("grass", gy);
+      // 王かんを持って飛んでいくドクロボム
+      const dx = 220 + Math.sin(t * 1.3) * 60; // 画面の中を行ったり来たり
+      const dy = 20 + Math.sin(t * 3) * 4;
+      chr("dokurobom", Math.floor(t * 6) % 2, dx, dy);
+      ctx.drawImage(meteorArt.crown, Math.round(dx + 2), Math.round(dy + 24));
+      if (Math.floor(t * 3) % 2 === 0) A.drawText(ctx, "HEHEH!", dx + 16, dy - 8, "#ffffff", { align: "center", outline: A.OUTLINE });
+      // 王かんのない グミキング と、おこったグミたち
+      gumiKing(40, gy - 48 - Math.abs(Math.sin(t * 5)) * 4, t, false, true);
+      const E = enemyArtFor("grass");
+      for (let i = 0; i < 3; i++) {
+        const x = 110 + i * 26;
+        const y = gy - 16 - Math.abs(Math.sin(t * 7 + i * 2)) * 10;
+        ctx.drawImage(E.gumi[Math.floor(t * 6 + i) % 2].r, x, y);
+        if (Math.floor(t * 4 + i) % 2 === 0) A.drawText(ctx, "!", x + 14, y - 8, "#ff5a3a", { outline: A.OUTLINE });
+      }
+    },
+    egg(t) {
+      sceneBands(["#ff9a6a", "#ffb07a", "#ffc88a", "#ffd89a", "#ffe8b0"]);
+      sceneLayer("grass", 0, 2, t * 8);
+      const gy = PH - 22;
+      // 遠くの工場
+      factoryShape(220, gy, t, true);
+      sceneLayer("grass", 1, 4);
+      sceneGround("grass", gy);
+      // タマゴをつかんで飛んでいくロケットン
+      const q = (t * 0.35) % 1;
+      const rx = -40 + q * 300, ry = 70 - q * 50 + Math.sin(t * 6) * 3;
+      // つり下げたタマゴ
+      ctx.fillStyle = "#5a5a6a";
+      ctx.fillRect(Math.round(rx + 20), Math.round(ry + 18), 1, 8);
+      drawEgg(rx + 20, ry + 36, Math.sin(t * 5) * 0.2);
+      chr("rocketon", Math.floor(t * 8) % 2, rx, ry);
+      // 地面で見上げる小さいトサカピヨ
+      chr("piyo_small", Math.floor(t * 6) % 2, 40, gy - 20 - Math.abs(Math.sin(t * 8)) * 6);
+      if (Math.floor(t * 4) % 2 === 0) A.drawText(ctx, "PIYO!?", 50, gy - 34, "#ff5a3a", { align: "center", outline: A.OUTLINE });
+    },
+    piyo(t) {
+      sceneBands(["#5cb8ff", "#72c4ff", "#8ad0ff", "#a4dcff", "#bfe8ff"]);
+      sceneLayer("grass", 0, 4, t * 6);
+      sceneLayer("grass", 1, 4);
+      const gy = PH - 22;
+      sceneGround("grass", gy);
+      // 泣きながら走ってくる トサカピヨ (左向き)
+      const px = 250 - Math.min(1, t / 1.5) * 90;
+      const hop = Math.abs(Math.sin(t * 10)) * 4;
+      chr("piyo_big", Math.floor(t * 8) % 2, px, gy - 31 - hop, true);
+      // なみだ
+      for (let k = 0; k < 3; k++) {
+        const q = (t * 2 + k / 3) % 1;
+        ctx.fillStyle = "#6ac8ff";
+        ctx.fillRect(Math.round(px + 6 + q * 18), Math.round(gy - 26 - hop - Math.sin(q * Math.PI) * 10 + q * 14), 2, 3);
+      }
+      // ポポ (びっくり)
+      ctx.drawImage(A.popoFrame("idle"), 80, gy - 30);
+      if (t > 1.2 && Math.floor(t * 3) % 2 === 0) A.drawText(ctx, "!", 106, gy - 44, "#ffd23a", { outline: A.OUTLINE, scale: 2 });
+    },
+    wani(t) {
+      sceneBands(["#ff9a6a", "#ffb07a", "#ffc88a", "#ffe0a0", "#fff0c0"]);
+      ctx.fillStyle = "#fff6c0"; // 朝日
+      ctx.beginPath(); ctx.arc(PW / 2, PH - 26, 34, 0, Math.PI * 2); ctx.fill();
+      sceneLayer("grass", 0, 2, t * 12);
+      sceneLayer("grass", 1, 4, t * 40);
+      const gy = PH - 22;
+      const ts = tilesets.grass;
+      const off = Math.floor(t * 90) % TILE; // ワニカーで走っている感じに地面を流す
+      for (let x = -off; x < PW; x += TILE) { ctx.drawImage(ts.groundTop, x, gy); ctx.drawImage(ts.ground, x, gy + TILE); }
+      const bump = Math.floor(t * 8) % 2;
+      const x = PW / 2 - 50;
+      // ワニカー (2 倍) の背中にポポ
+      ctx.drawImage(A.popoFrame("right1"), x + 34, gy - 54 - 22 - bump);
+      chr("wanicar", Math.floor(t * 8) % 2, x, gy - 54 - bump, false, 2);
+      for (let k = 0; k < 3; k++) puffDot(x - 6 - k * 10 - ((t * 60) % 10), gy - 6 - k * 2);
+      // うしろから ついてくる 小さいトサカピヨ
+      chr("piyo_small", Math.floor(t * 8) % 2, x - 40, gy - 20 - Math.abs(Math.sin(t * 9)) * 8);
+      if (Math.floor(t * 2) % 2 === 0) A.drawText(ctx, "GO!", PW / 2 + 70, 20, "#ff69b4", { align: "center", outline: A.OUTLINE, scale: 3 });
+    },
+  });
+  function puffDot(x, y) {
+    ctx.fillStyle = "rgba(255,255,255,0.8)";
+    ctx.fillRect(Math.round(x), Math.round(y), 4, 4);
+  }
 
   function drawPrologue() {
     const pr = game.prologue;
