@@ -48,6 +48,12 @@
   // ツツジのしげみ (x)。ポポベリーがなっている
   const BUSHES = [230, 455, 690, 880];
 
+  // 木 (x, 大きさ, しゅるい)。round = まるい木、bloom = 花の木、pine = とがった木、fruit = 実のなる木
+  const TREES = [
+    [268, 1.2, "bloom"], [325, 0.8, "pine"], [505, 1.3, "fruit"],
+    [545, 0.8, "round"], [745, 1.1, "bloom"], [848, 0.9, "pine"], [925, 1.1, "round"],
+  ];
+
   function create(env) {
     const { ctx, W, H, A, Input, Snd, berry, bg, tiles } = env;
     const p = { x: 40, y: GROUND, vy: 0, face: 1, ground: true, walkT: 0 };
@@ -221,6 +227,76 @@
       }
     }
 
+    // 木。葉っぱは風で ゆらゆら
+    function tree(sx, k, kind, seed) {
+      const cx = Math.round(sx), base = GROUND;
+      const sway = Math.round(Math.sin(st.t * 1.5 + seed * 0.05) * 1.5 * k);
+      const trunkH = Math.round(34 * k), tw = Math.max(6, Math.round(8 * k));
+      // みき
+      ctx.fillStyle = "#3a2410";
+      ctx.fillRect(cx - tw / 2 - 1, base - trunkH, tw + 2, trunkH);
+      ctx.fillStyle = "#8a5428";
+      ctx.fillRect(cx - tw / 2, base - trunkH, tw, trunkH);
+      ctx.fillStyle = "#a86a38";
+      ctx.fillRect(cx - tw / 2 + 1, base - trunkH, 2, trunkH);
+      ctx.fillStyle = "#6a3a18";
+      ctx.fillRect(cx - tw / 2 - 3, base - 3, 3, 3); ctx.fillRect(cx + tw / 2, base - 3, 3, 3); // 根っこ
+      const top = base - trunkH;
+      if (kind === "pine") {
+        // とがった木: 三角を 3 だん
+        for (let i = 0; i < 3; i++) {
+          const w = (26 - i * 6) * k, y = top + 6 - i * 16 * k, hh = 22 * k;
+          for (let r = 0; r < hh; r++) {
+            const hw = Math.round(w * (r / hh));
+            ctx.fillStyle = "#1a3a1a";
+            ctx.fillRect(cx + sway * (1 - r / hh) - hw - 1, Math.round(y - hh + r), hw * 2 + 2, 1);
+            ctx.fillStyle = r < 3 ? "#5aac4a" : "#2e7a3a";
+            ctx.fillRect(cx + sway * (1 - r / hh) - hw, Math.round(y - hh + r), hw * 2, 1);
+            ctx.fillStyle = "#4a9a4a";
+            ctx.fillRect(cx + sway * (1 - r / hh) - hw, Math.round(y - hh + r), Math.max(1, Math.round(hw * 0.6)), 1);
+          }
+        }
+        return;
+      }
+      // まるい葉っぱ (いくつかの丸を かさねる)
+      const leaf = kind === "bloom" ? ["#c84a88", "#ff8ac0", "#ffc0e0"] : ["#1e5a26", "#3a9a3a", "#6ac850"];
+      const balls = [[0, -22, 22], [-16, -12, 15], [16, -12, 15], [-8, -32, 14], [10, -30, 14]];
+      const outline = kind === "bloom" ? "#5a1a3a" : "#0e2a12";
+      for (const [dx, dy, r] of balls) {
+        ctx.fillStyle = outline;
+        ctx.beginPath(); ctx.arc(cx + dx * k + sway, top + dy * k, r * k + 1.5, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const [dx, dy, r] of balls) {
+        ctx.fillStyle = leaf[0];
+        ctx.beginPath(); ctx.arc(cx + dx * k + sway, top + dy * k, r * k, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const [dx, dy, r] of balls) {
+        ctx.fillStyle = leaf[1];
+        ctx.beginPath(); ctx.arc(cx + (dx - 2) * k + sway, top + (dy - 2) * k, r * k * 0.8, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = leaf[2];
+      for (const [dx, dy, r] of balls) ctx.fillRect(Math.round(cx + (dx - r * 0.5) * k + sway), Math.round(top + (dy - r * 0.5) * k), Math.round(3 * k), Math.round(2 * k));
+      if (kind === "bloom") {
+        // 花びらが ひらひら落ちる
+        for (let i = 0; i < 3; i++) {
+          const q = (st.t * 0.25 + i / 3 + seed * 0.01) % 1;
+          const fx = cx + Math.sin(q * 9 + i) * 14 * k + (i - 1) * 10;
+          const fy = top - 10 * k + q * (trunkH + 10 * k);
+          ctx.fillStyle = "#ffc0e0";
+          ctx.fillRect(Math.round(fx), Math.round(fy), 2, 2);
+        }
+      }
+      if (kind === "fruit") {
+        // 赤い実
+        [[-14, -10], [8, -16], [16, -6], [-4, -28], [-20, -20]].forEach(([dx, dy]) => {
+          const x = Math.round(cx + dx * k + sway), y = Math.round(top + dy * k);
+          ctx.fillStyle = "#5a0a1a"; ctx.fillRect(x - 1, y - 1, 6, 6);
+          ctx.fillStyle = "#e83a4a"; ctx.fillRect(x, y, 4, 4);
+          ctx.fillStyle = "#ffb0b0"; ctx.fillRect(x + 1, y + 1, 1, 1);
+        });
+      }
+    }
+
     function bush(x, sx) {
       const cx = Math.round(sx), base = GROUND;
       ctx.fillStyle = "#1a4a1a";
@@ -347,6 +423,10 @@
           ctx.textAlign = "left";
           [-36, 36].forEach((d) => { ctx.fillStyle = "#ff8ac0"; ctx.beginPath(); ctx.arc(sx + d, GROUND - 66, 4, 0, Math.PI * 2); ctx.fill(); });
         }
+      }
+      for (const [x, k, kind] of TREES) {
+        const sx = x - st.cam;
+        if (sx > -60 && sx < W + 60) tree(sx, k, kind, x);
       }
       for (const h of HOUSES) {
         const sx = h.x - st.cam;
