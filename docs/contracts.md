@@ -163,6 +163,13 @@ window.Popo.registerTheme("cave", {
 
 書かなかった色はふつうの色 (草原) になります。
 
+背景の形は `backdrop` で選べます (なくてよい)。
+
+| backdrop | 背景 | 使う色 |
+| --- | --- | --- |
+| `"oka"` | 前作ポポランド 1-1 と同じ、流れる雲と丸い丘。`grass` とテーマなしの面は書かなくてもこれ | `bgCloud`、`bgCloudDark`、`okaHill`、`okaHillLight`、`okaLine`、`okaStripe` |
+| `"yama"` | しま模様の山。`grass` 以外のテーマは書かなくてもこれ | `hill`、`hillDark` |
+
 ## 曲と効果音
 
 ```js
@@ -215,4 +222,5 @@ window.Popo.addTune("hill", {
 ## 変更の記録
 
 - v1: はじめの版
+- v1 のまま (足しただけ): テーマの `backdrop` (背景の形) と、その色 `bgCloud` など。草原の背景を前作 1-1 と同じにした
 - v1 のまま (足しただけ): ステージの `moves` と、動き `kabe-kick` (かべキック) を足した。書かないステージは変わらない

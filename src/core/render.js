@@ -13,6 +13,9 @@
   const DEFAULT_THEME = {
     sky: ["#5cb8ff", "#72c4ff", "#8ad0ff", "#a4dcff", "#bfe8ff"],
     hill: "#7ad06a", hillDark: "#4aa04a",
+    // 背景 "oka" の色 (前作 1-1 と同じ)
+    bgCloud: "#ffffff", bgCloudDark: "#d8ecff",
+    okaHill: "#3fae50", okaHillLight: "#4cbc5c", okaLine: "#1f6a2c", okaStripe: "#2a8a3a",
     ground: "#c8743a", groundDark: "#8a4a22", top: "#5ad04a", topDark: "#2f9a2f",
     brick: "#d0603a", brickDark: "#5a2a14", hard: "#c09a70", hardDark: "#6a5038",
     block: "#ffc030", blockDark: "#a06010", used: "#a07050",
@@ -157,10 +160,72 @@
     ctx.imageSmoothingEnabled = false;
     const d = drawHelper(ctx);
 
+    // 背景の形 (theme.backdrop)
+    //   "oka"  … 前作ポポランド 1-1 と同じ、流れる雲と丸い丘 (草原 grass とテーマなしの面はこれ)
+    //   "yama" … しま模様の山 (ポポランドII のはじめの背景。ほかのテーマはこれ)
+    const BACKDROP_HASH = (x, y) => (((x * 73856093) ^ (y * 19349663)) >>> 0) % 997;
+    const backdropCache = new Map();
+
+    function okaClouds(th) {
+      const h = 80, count = 6, seed = 1;
+      return paint(512, h, (r) => {
+        for (let i = 0; i < count; i++) {
+          const cx = (BACKDROP_HASH(i, seed) * 7) % 512;
+          const cy = 14 + (BACKDROP_HASH(seed, i) % (h - 34));
+          for (const [ox, oy, rad] of [[0, 6, 10], [12, 0, 12], [26, 4, 10], [36, 8, 7]]) {
+            for (let y = -rad; y <= rad; y++) {
+              for (let x = -rad; x <= rad; x++) {
+                if (x * x + y * y > rad * rad) continue;
+                const py = cy + oy + y;
+                if (py >= 0 && py < h) r((cx + ox + x + 512) % 512, py, 1, 1, y > rad * 0.45 ? th.bgCloudDark : th.bgCloud);
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function okaHills(th) {
+      return paint(512, 120, (r) => {
+        for (const [cx, cy, rad, col] of [[90, 120, 70, th.okaHill], [260, 120, 50, th.okaHillLight], [420, 120, 80, th.okaHill]]) {
+          for (let y = 0; y < 120; y++) {
+            for (let x = -rad; x <= rad; x++) {
+              const dd = Math.hypot(x, (y - cy) * 1.3);
+              if (dd <= rad) r((cx + x + 512) % 512, y, 1, 1, dd > rad - 2 ? th.okaLine : col);
+            }
+          }
+          for (let k = 0; k < 4; k++) {
+            r((cx - 20 + k * 13 + 512) % 512, Math.round(cy - rad * 0.55 + (k % 2) * 10), 3, 6, th.okaStripe);
+          }
+        }
+      });
+    }
+
+    function backdropOf(themeId, th) {
+      const kind = th.backdrop || (themeId === "grass" || !P.themes[themeId] ? "oka" : "yama");
+      if (kind !== "oka") return null;
+      const key = [th.bgCloud, th.bgCloudDark, th.okaHill, th.okaHillLight, th.okaLine, th.okaStripe].join("|");
+      if (!backdropCache.has(key)) {
+        backdropCache.set(key, [
+          { c: okaClouds(th), par: 0.15, y: 8 },
+          { c: okaHills(th), par: 0.35, y: 104 },
+        ]);
+      }
+      return backdropCache.get(key);
+    }
+
     function background(world, th) {
       const bands = th.sky;
       const bh = Math.ceil(C.VIEW_H / bands.length);
       bands.forEach((col, i) => d.rect(0, i * bh, C.VIEW_W, bh, col));
+      const layers = backdropOf(world.stage.theme, th);
+      if (layers) {
+        for (const L of layers) {
+          const off = Math.floor(world.camX * L.par) % L.c.width;
+          for (let x = -off; x < C.VIEW_W; x += L.c.width) ctx.drawImage(L.c, x, L.y);
+        }
+        return;
+      }
       // 遠くの丘 (ゆっくり動く)
       const off = -((world.camX * 0.3) % 128);
       for (let x = off - 128; x < C.VIEW_W + 128; x += 128) {
