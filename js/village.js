@@ -742,6 +742,50 @@
       for (let x = 8; x < 27; x += 4) P(x, 7, 1, 1, "#ffe878");
     }
 
+    // ロッキングチェア (おじいちゃんポポの家)。下の まるい足で 前後に ゆれる
+    function rockingChair(h, r, x, g, t, talking) {
+      const a = Math.sin(t * 1.8) * (talking ? 0.04 : 0.13);
+      const wood = "#8a5428", light = "#b07a40", line = "#1a1030";
+      ctx.save();
+      ctx.translate(x, g - 1);
+      ctx.rotate(a);
+      // まるい足 (ロッカー)
+      for (const [w, c] of [[5, line], [3, wood]]) {
+        ctx.strokeStyle = c; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(-25, -6); ctx.quadraticCurveTo(0, 6, 25, -6); ctx.stroke();
+      }
+      // 足
+      box(-15, -16, 3, 15, wood); box(11, -16, 3, 15, wood);
+      // せもたれ (うしろ = 右がわ)
+      ctx.save();
+      ctx.translate(14, -18);
+      ctx.rotate(0.18);
+      box(0, -38, 4, 38, wood);
+      box(-14, -38, 4, 22, wood);
+      box(-14, -42, 18, 5, light);                 // 上の 横木
+      ctx.fillStyle = line;
+      for (const sx of [-9, -5, -1]) ctx.fillRect(sx, -37, 2, 22); // たての さん
+      ctx.fillStyle = wood;
+      for (const sx of [-9, -5, -1]) ctx.fillRect(sx, -36, 1, 20);
+      ctx.restore();
+      // すわる ところと クッション
+      box(-18, -19, 34, 4, wood);
+      ctx.fillStyle = light; ctx.fillRect(-18, -19, 34, 1);
+      box(-16, -23, 28, 4, "#c84a3a");
+      ctx.fillStyle = "#e86a5a"; ctx.fillRect(-16, -23, 28, 1);
+      // おじいちゃん
+      popo(r.pal, -1, -21, r.face || -1, false, 0, "in" + r.name);
+      ctx.fillStyle = "#ffffff"; // おひげ
+      ctx.fillRect(-7, -34, 12, 4); ctx.fillRect(-5, -30, 8, 3); ctx.fillRect(-3, -27, 4, 2);
+      // ひじかけ (前)
+      box(-21, -28, 12, 3, light);
+      box(-19, -25, 3, 4, wood);
+      ctx.restore();
+      // ひざかけ毛布の 横の つえ
+      ctx.fillStyle = "#6a3a18";
+      ctx.fillRect(x - 32, g - 30, 2, 30); ctx.fillRect(x - 34, g - 32, 6, 3);
+    }
+
     function drawResident(h) {
       const r = resident(h), x = h.room.rx, g = GROUND, t = st.t;
       const talking = st.talk && st.talk.who === r;
@@ -763,11 +807,9 @@
         }
         return;
       }
-      if (h.room.beard) { // ゆりいす
-        const rock = Math.sin(t * 2) * 2;
-        box(x + 4, g - 44 + rock, 6, 30, "#8a5428");
-        box(x - 14, g - 16, 26, 5, "#8a5428");
-        ctx.fillStyle = "#5a3418"; ctx.beginPath(); ctx.ellipse(x, g - 2, 18, 3, 0, Math.PI, 0); ctx.fill();
+      if (h.room.beard) { // ロッキングチェアに すわって ゆらゆら
+        rockingChair(h, r, x, g, t, talking);
+        return;
       }
       const hop = h.room.hammer && !talking ? (t % 1.2 < 0.25 ? 3 : 0) : 0;
       popo(r.pal, x, g, r.face || -1, false, hop, "in" + r.name);
