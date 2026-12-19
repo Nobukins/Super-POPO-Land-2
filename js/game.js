@@ -1979,7 +1979,7 @@
       chr("nise", blink ? 1 : 0, 20 + 4 * 16, 24);
       // 工場から出てくるロボたち
       const q = (t * 30) % 220;
-      chr("zeroone", Math.floor(t * 4) % 2, 210 - q, gy - 29, true);
+      chr("zeroone", Math.floor(t * 4) % 2, 210 - q, gy - 29);
       chr("bomb", Math.floor(t * 4) % 2, 250 - ((t * 22) % 240), gy - 30, true);
       chr("rocketon", Math.floor(t * 8) % 2, 300 - ((t * 70) % 380), 50 + Math.sin(t * 3) * 4);
     },
@@ -2061,7 +2061,7 @@
       chr("wanicar", Math.floor(t * 8) % 2, x, gy - 54 - bump, true, 2);
       for (let k = 0; k < 3; k++) puffDot(x - 6 - k * 10 - ((t * 60) % 10), gy - 6 - k * 2);
       // うしろから ついてくる 小さいトサカピヨ
-      chr("piyo_small", Math.floor(t * 8) % 2, x - 40, gy - 20 - Math.abs(Math.sin(t * 9)) * 8);
+      chr("piyo_small", Math.floor(t * 8) % 2, x - 40, gy - 20 - Math.abs(Math.sin(t * 9)) * 8, true);
       if (Math.floor(t * 2) % 2 === 0) A.drawText(ctx, "GO!", PW / 2 + 70, 20, "#ff69b4", { align: "center", outline: A.OUTLINE, scale: 3 });
     },
   });
