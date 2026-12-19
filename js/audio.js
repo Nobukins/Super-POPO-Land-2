@@ -190,6 +190,20 @@
       tone("square", 900, t, 0.6, 0.2, sfxGain, 150);
       seq(["C5", "E5", "G5", "C6"], 0.09, "square", 0.22, t + 0.7);
     },
+    // ぷるクラゲで はねる: ぽよーん
+    jelly() {
+      const t = ac.currentTime;
+      tone("sine", 220, t, 0.25, 0.35, sfxGain, 660);
+      tone("triangle", 440, t + 0.05, 0.2, 0.15, sfxGain, 1100);
+    },
+    // おおあわに 入る: ぷわわん
+    awa() {
+      const t = ac.currentTime;
+      tone("sine", 500, t, 0.3, 0.2, sfxGain, 1000);
+      tone("sine", 750, t + 0.08, 0.3, 0.12, sfxGain, 1400);
+    },
+    // おおあわが われる: パチン
+    pop() { tone("square", 1600, ac.currentTime, 0.05, 0.18, sfxGain, 400); },
     // タネはきグミ: ぷっ
     tane() { tone("triangle", 500, ac.currentTime, 0.08, 0.25, sfxGain, 200); },
     powerup() { seq(["C5", "E5", "G5", "C6", "E6", "G6", "C7"], 0.055, "square", 0.22); },
@@ -257,6 +271,24 @@
       bass: "C3 . . . G2 . . . F2 . . . C3 . . . F2 . . . C3 . . . G2 . . . C3 . . . " +
         "D3 . . . G2 . . . C3 . . . A2 . . . F2 . . . G2 . . . C3 . G2 . C3 . . .",
       drums: "k . . h s . . h",
+    },
+    // ポポビーチの マップ: ゆったり あるきたくなる 南の 島の 曲
+    beachMap: {
+      bpm: 112,
+      lead: "G5 . E5 . C5 . E5 . G5 - A5 . G5 - - . F5 . A5 . C6 - A5 . G5 . E5 . D5 - - . " +
+        "E5 . G5 . C6 - B5 . A5 . G5 . E5 - - . F5 . E5 . D5 . G5 . C5 - - - - - . .",
+      bass: "C3 . . G2 C3 . . G2 A2 . . E2 A2 . . E2 F2 . . C3 F2 . . C3 G2 . . D3 G2 . . B2 " +
+        "C3 . . G2 C3 . . G2 A2 . . E2 A2 . . E2 F2 . . C3 G2 . . D3 C3 . G2 . C3 . . .",
+      drums: "k . h . s h . h",
+    },
+    // ゆうやけ クラゲかいがん (ワールド 2): ゆったり ゆれる 南の 島の 曲 (ウクレレっぽく はねる)
+    beach: {
+      bpm: 120,
+      lead: "E5 . G5 . A5 - G5 . E5 . D5 . C5 - - . D5 . E5 . G5 - E5 . D5 - C5 . A4 - - . " +
+        "C5 . E5 . G5 - A5 . C6 . A5 . G5 - - . A5 . G5 . E5 - D5 . E5 - D5 . C5 - - .",
+      bass: "C3 . G3 C4 G3 . C3 . A2 . E3 A3 E3 . A2 . F2 . C3 F3 C3 . F2 . G2 . D3 G3 D3 . G2 . " +
+        "C3 . G3 C4 G3 . C3 . A2 . E3 A3 E3 . A2 . F2 . C3 F3 G2 . D3 G3 C3 . G3 C4 C3 . . .",
+      drums: "k . h s . h k h",
     },
     // かべキックの とう: ぴょん ぴょん 上へ のぼっていく 元気な曲 (音が だんだん 上がる)
     tower: {

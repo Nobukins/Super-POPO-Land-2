@@ -26,6 +26,7 @@ js/audio.js         効果音と BGM (WebAudio のチップチューン。すべ
 js/input.js         キーボード / タッチ / ゲームパッド
 js/levels.js        ステージデータ (b.ground / b.row / b.enemy / b.goal …)
 js/shooter.js       UFO シューティングのステージ
+js/beachmap.js      ワールド 2 ポポビーチのマップ (1-6 クリアで ふねで 行ける)
 js/village.js       ポポむら (村の中を歩いて、村のポポとお話し)
 js/game.js          本体 (物理・敵・アイテム・画面遷移・描画)
 tools/              スプライト変換・1 ファイル版ビルド・ステージ地図の書き出し

@@ -31,6 +31,7 @@
   const ISLE = { x: 362, y: 34, rx: 20, ry: 10 }; // メカこうじょうのある はなれ島
   const VILLAGE = { x: 42, y: 140 };               // ポポむら (ここから出発)
   const VNODE = { x: 58, y: 150 };                 // ポポむらの入口 (点の番号は -1)
+  const BOAT = { x: 368, y: 156 };                 // ポポビーチへの ふね (1-6 を クリアすると 来る)
 
   // ツツジのしげみ (x, y, 大きさ, ポポベリーの数)。少なめ
   const BUSHES = [[118, 86, 10, 1], [198, 92, 9, 1], [148, 190, 10, 2], [232, 128, 8, 0], [334, 116, 9, 1], [92, 192, 8, 1]];
@@ -81,13 +82,14 @@
       try { localStorage.setItem(SAVE_KEY, String(unlocked)); } catch (e) { /* storage unavailable */ }
     }
 
-    function open(at, revealTo) {
+    function open(at, revealTo /* , byBoat */) {
       st.at = at;
       st.walk = null;
       st.reveal = null;
       st.t = 0;
       st.enterT = -1;
       st.dive = null;
+      st.sail = null;
       if (revealTo !== undefined && revealTo < stages.length && revealTo > unlocked) {
         unlocked = revealTo;
         save();
@@ -117,8 +119,13 @@
       Snd.play("jump");
     }
 
+    const w2 = () => !!(env.world2Open && env.world2Open());
     function update(dt, tap) {
       st.t += dt;
+      if (st.sail) { // ふねで ポポビーチへ
+        st.sail.t += dt;
+        return st.sail.t > 1.6 ? -4 : -1;
+      }
       if (st.dive) {
         st.dive.t += dt;
         if (st.dive.t > 0.45 && !st.dive.splash) { st.dive.splash = true; Snd.play("splash"); }
@@ -152,6 +159,9 @@
       }
       if ((Input.pressed("right") || Input.pressed("up")) && st.at < unlocked) {
         st.walk = { from: st.at, to: st.at + 1, t: 0 };
+      } else if (Input.pressed("right") && st.at === stages.length - 1 && w2()) {
+        st.sail = { t: 0 };
+        Snd.play("ufo");
       } else if (Input.pressed("down") && pond > 0 && (st.at === BRIDGE_SEG || st.at === BRIDGE_SEG + 1) && unlocked > BRIDGE_SEG) {
         // 一度 見つけたら、1-3 か 1-4 で ↓ を押すと 橋まで 歩いて とびこむ
         st.walk = { from: st.at, to: st.at === BRIDGE_SEG ? BRIDGE_SEG + 1 : BRIDGE_SEG, t: 0, dive: true };
@@ -311,6 +321,20 @@
     function inLake(x, y, m = 3) {
       const dx = (x - LAKE.x) / (LAKE.rx + m), dy = (y - LAKE.y) / (LAKE.ry + m);
       return dx * dx + dy * dy < 1;
+    }
+
+    // ポポビーチへの ふね (ほの ついた 小さい ふね)。ゆらゆら
+    function drawBoat() {
+      const sx = st.sail ? Math.max(0, st.sail.t - 0.5) * 60 : 0;
+      const x = Math.round(BOAT.x + sx), y = Math.round(BOAT.y + Math.sin(st.t * 3) * 1);
+      ctx.fillStyle = "#1a1030";
+      ctx.beginPath(); ctx.moveTo(x - 12, y - 3); ctx.lineTo(x + 12, y - 3); ctx.lineTo(x + 8, y + 3); ctx.lineTo(x - 8, y + 3); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 10, y - 2, 20, 2);
+      ctx.fillStyle = "#ff5a8a"; ctx.fillRect(x - 8, y, 16, 2);
+      ctx.fillStyle = "#3a2410"; ctx.fillRect(x - 1, y - 17, 2, 14);
+      ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.moveTo(x + 1, y - 17); ctx.lineTo(x + 10, y - 6); ctx.lineTo(x + 1, y - 6); ctx.fill();
+      ctx.fillStyle = "#fff6e0"; ctx.beginPath(); ctx.moveTo(x + 2, y - 14); ctx.lineTo(x + 8, y - 7); ctx.lineTo(x + 2, y - 7); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.fillRect(x - 15, y + 4, 4, 1); ctx.fillRect(x + 11, y + 4, 4, 1);
     }
 
     function drawPath(seg, upto) {
@@ -593,6 +617,7 @@
         else if (st.reveal && st.reveal.seg === s) drawPath(s, Math.min(1, st.reveal.t));
       }
       for (let i = 0; i < NODES.length; i++) drawNode(i);
+      if (w2()) drawBoat();
       // ポポ
       const here = st.at < 0 ? VNODE : NODES[st.at];
       let px = here.x, py = here.y, frame = "idle", flip = false;
@@ -608,6 +633,7 @@
         py -= Math.sin(Math.min(1, st.enterT / 0.5) * Math.PI) * 14;
       }
       const hop = st.walk || st.enterT >= 0 ? 0 : Math.abs(Math.sin(st.t * 3)) * 2;
+      if (st.sail) { const k = Math.min(1, st.sail.t / 0.5); px += (BOAT.x - 10 - px) * k; py += (BOAT.y - 6 - py) * k; }
       if (st.dive) drawDive();
       else ctx.drawImage(A.popoFrame(frame, "normal", null, flip), Math.round(px - 16), Math.round(py - 30 - hop), 32, 32);
 
@@ -638,7 +664,18 @@
         ctx.fillText("↓: ひみつの池", W - 6, H - 36);
         ctx.textAlign = "left";
       }
-      if (!st.walk && !st.reveal && !st.dive && Math.floor(st.t * 2) % 2 === 0) {
+      if (!st.walk && !st.reveal && !st.dive && !st.sail && st.at === stages.length - 1 && w2()) {
+        ctx.font = JP_FONT; ctx.textAlign = "right";
+        ctx.fillStyle = "#1a1030";
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText("→: ポポビーチへ", W - 6 + dx, H - 36 + dy);
+        ctx.fillStyle = "#ffe08a"; ctx.fillText("→: ポポビーチへ", W - 6, H - 36);
+        ctx.textAlign = "left";
+      }
+      if (st.sail) { // 白く なって ポポビーチへ
+        ctx.fillStyle = `rgba(255,255,255,${Math.max(0, (st.sail.t - 0.9) / 0.7)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (!st.walk && !st.reveal && !st.dive && !st.sail && Math.floor(st.t * 2) % 2 === 0) {
         A.drawText(ctx, curI < 0 ? "A: ENTER" : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
       }
       // ステージに入るときは白くなる

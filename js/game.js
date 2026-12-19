@@ -63,15 +63,30 @@
     ctx, W, H, A, Input, Snd, berry: berryArt,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
     stages: Levels.info.map((s, i) => ({ ...s, jp: MAP_JP[i] || "" })),
+    world2Open: () => beachMap.isOpen,
   });
   const village = window.PopoVillage.create({
     ctx, W, H, A, Input, Snd, berry: berryArt,
     bg: A.buildBackground("grass"), tiles: A.buildTileset("grass"),
   });
-  function openMap(at, revealTo) {
+  // ---- ワールド 2 ポポビーチ (js/beachmap.js)
+  const W2_JP = ["ゆうやけ クラゲかいがん"];
+  const beachMap = window.PopoBeachMap.create({
+    ctx, W, H, A, Input, Snd,
+    popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
+    stages: Levels.world2Info.map((s, i) => ({ ...s, jp: W2_JP[i] || "" })),
+  });
+  function openBeach(at, revealTo, arrive) {
+    game.mode = "beach";
+    game.modeTime = 0;
+    beachMap.open(at, revealTo, arrive);
+  }
+  const w2Local = (index) => Levels.WORLD2.indexOf(index); // ステージ全体の 番号 → ワールド 2 の 中の 番号
+
+  function openMap(at, revealTo, byBoat) {
     game.mode = "map";
     game.modeTime = 0;
-    worldMap.open(at, revealTo);
+    worldMap.open(at, revealTo, byBoat);
   }
   const starArt = A.stars();
   const checkpointArt = [A.checkpoint(false), A.checkpoint(true)];
@@ -149,6 +164,8 @@
       nises: [],
       switches: [],
       pblocks: [],
+      jellies: [],
+      awas: [],
       ptime: 0,
       particles: [],
       popups: [],
@@ -172,6 +189,11 @@
       else if (e.kind === "nise") {
         L.nises.push({ cx: e.x, cy: e.y, x: e.x * TILE, y: e.y * TILE, state: "sleep", t: 0, runs: 0, dir: 1, tx: 0, peekT: 2 + Math.random() * 2 });
         L.tiles[e.y * L.cols + e.x] = T.NISE;
+      } else if (e.kind === "jelly") {
+        const cyc = JELLY.soft + JELLY.warn + JELLY.spike;
+        L.jellies.push({ x: e.x * TILE - 2, y: e.y * TILE + 2, y0: e.y * TILE, w: 20, h: 14, t: 0, off: ((e.x * 7) % 12) * (cyc / 12), squish: 0, spiky: false });
+      } else if (e.kind === "ooawa") {
+        L.awas.push({ x0: e.x * TILE - 2, y0: (e.y + 1) * TILE - 26, x: e.x * TILE - 2, y: (e.y + 1) * TILE - 26, w: 20, h: 22, t: 0, ride: false, rideT: 0, gone: null });
       } else if (e.kind === "pochi") {
         L.switches.push({ cx: e.x, cy: e.y, x: e.x * TILE + 1, y: e.y * TILE + 8, mode: e.mode, on: null, armed: true, tick: null });
       } else if (e.kind === "pblock") {
@@ -731,6 +753,114 @@
       p.slideT = (p.slideT || 0) + dt;
       if (p.slideT > 0.09) { p.slideT = 0; puff(wx(side), p.y + p.h * 0.5 + (Math.random() * 8 - 4), 1); }
     }
+  }
+
+  // ------------------------------------------------------------ ぷるクラゲ と おおあわ (2-1 クラゲかいがん)
+  // クラゲ: やわらかい 時は 上から ふむと 大きく はねる (A を おしたままだと もっと 高い)。横や 下から さわっても 平気。
+  //         赤く 点めつしたら 合図。トゲを 出したら どこから さわっても アウト。トゲの 時間は クラゲごとに ずれている
+  // おおあわ: さわると 中に 入って 空へ うかぶ (左右には うごける)。3 秒で われる。少し すると また あらわれる
+  const JELLY = { soft: 3.0, warn: 0.9, spike: 0.6, bounce: 440, bounceHold: 540 };
+  const AWA = { ride: 3.0, lift: 125, top: 14 };
+  let kurageArt = null;
+
+  function updateJellies(dt) {
+    const p = player;
+    const cyc = JELLY.soft + JELLY.warn + JELLY.spike;
+    for (const j of L.jellies) {
+      j.t += dt;
+      j.squish = Math.max(0, j.squish - dt);
+      j.y = j.y0 + Math.sin(j.t * 2.6 + j.off) * 5 + (j.squish > 0 ? 3 : 0);
+      const ph = (j.t + j.off) % cyc;
+      j.phase = ph < JELLY.soft ? "soft" : ph < JELLY.soft + JELLY.warn ? "warn" : "spike";
+      j.spiky = j.phase === "spike";
+      if (game.mode !== "play" || !overlap(p, j)) continue;
+      if (j.spiky) {
+        // トゲの 当たりは かさの 所だけ
+        if (p.x + 2 < j.x + j.w - 1 && p.x + p.w - 2 > j.x + 1 && p.y + 2 < j.y + 8 && p.y + p.h > j.y - 2) hurt();
+        continue;
+      }
+      const prevBottom = p.y + p.h - p.vy * dt;
+      if (p.vy > 0 && prevBottom <= j.y + 10) {
+        const hold = Input.held("jump");
+        p.vy = -(hold ? JELLY.bounceHold : JELLY.bounce);
+        p.jumping = hold;
+        p.onGround = false;
+        j.squish = 0.18;
+        Snd.play("jelly");
+        puff(j.x + 10, j.y + 2, 3, "#c8f4ff");
+      }
+    }
+  }
+
+  function updateAwas(dt) {
+    const p = player;
+    for (const a of L.awas) {
+      a.t += dt;
+      if (a.gone !== null) {
+        a.gone += dt;
+        if (a.gone > 1.6) { a.gone = null; a.x = a.x0; a.y = a.y0; a.t = 0; }
+        continue;
+      }
+      if (!a.ride) {
+        a.x = a.x0;
+        a.y = a.y0 + Math.sin(a.t * 3) * 2;
+        if (game.mode === "play" && overlap(p, a)) {
+          a.ride = true;
+          a.rideT = 0;
+          Snd.play("awa");
+        }
+        continue;
+      }
+      a.rideT += dt;
+      // 画面の 上まで 来たら そこで ふわふわ 止まる
+      p.vy = -(p.y > AWA.top ? AWA.lift : p.y > AWA.top - 6 ? 30 : 0);
+      p.jumping = false;
+      p.onGround = false;
+      a.x = p.x + p.w / 2 - a.w / 2 - 4;
+      a.y = p.y - 3;
+      const head = isSolid(tileAt(Math.floor((p.x + 2) / TILE), Math.floor((p.y - 2) / TILE))) || isSolid(tileAt(Math.floor((p.x + p.w - 2) / TILE), Math.floor((p.y - 2) / TILE)));
+      if (a.rideT > AWA.ride || head || game.mode !== "play") {
+        a.ride = false;
+        a.gone = 0;
+        Snd.play("pop");
+        for (let i = 0; i < 8; i++) sparkle(p.x + p.w / 2 + Math.cos(i) * 14, p.y + 12 + Math.sin(i) * 14, "#e8fbff");
+      }
+    }
+  }
+
+  function drawJellies() {
+    kurageArt = kurageArt || A.kurageFrames();
+    const cam = L.cam;
+    for (const j of L.jellies) {
+      const x = Math.round(j.x - 3 - cam), y = Math.round(j.y - 4);
+      if (x < -30 || x > W + 4) continue;
+      const wob = Math.floor(j.t * 4) % 2;
+      let img;
+      if (j.phase === "soft") img = j.squish > 0 ? kurageArt.squish : wob ? kurageArt.soft2 : kurageArt.soft1;
+      else if (j.phase === "warn") img = Math.floor(j.t * 10) % 2 ? kurageArt.warn : kurageArt.soft1;
+      else img = wob ? kurageArt.spike2 : kurageArt.spike1;
+      ctx.drawImage(img, x, y);
+    }
+  }
+
+  // おおあわ: にじいろに 光る 大きな シャボン玉 (ポポが 入っている 時は ポポの 前に かく)
+  function drawAwa(a) {
+    if (a.gone !== null) return;
+    if (a.ride && a.rideT > AWA.ride - 0.8 && Math.floor(a.rideT * 12) % 2) return;
+    const cx = Math.round(a.x + a.w / 2 - L.cam), cy = Math.round(a.y + a.h / 2);
+    const rx = a.ride ? 17 : 10, ry = a.ride ? 18 : 11;
+    if (cx < -30 || cx > W + 30) return;
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = "#c8f4ff";
+    ctx.beginPath(); ctx.ellipse(cx, cy + (a.ride ? 6 : 0), rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1.5;
+    const hue = (a.t * 120) % 360;
+    ctx.strokeStyle = `hsl(${hue},90%,80%)`;
+    ctx.beginPath(); ctx.ellipse(cx, cy + (a.ride ? 6 : 0), rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(cx - rx + 4, cy - ry / 2 + (a.ride ? 6 : 0), 2, 4);
+    ctx.fillRect(cx - rx + 6, cy - ry / 2 - 2 + (a.ride ? 6 : 0), 2, 2);
   }
 
   // ------------------------------------------------------------ グミキング (1-5 のボス)
@@ -1465,7 +1595,14 @@
     collectCoins(p);
 
     // トゲ・溶岩
-    if (touchesTile(p, T.LAVA, 6)) { die(); return; }
+    if (touchesTile(p, T.LAVA, 6)) {
+      if (L.theme === "beach") { // 海に おちた: ざぶーん
+        Snd.play("splash");
+        for (let i = 0; i < 10; i++) L.particles.push({ x: p.x + p.w / 2, y: 12 * TILE, vx: (Math.random() - 0.5) * 120, vy: -120 - Math.random() * 140, g: 500, life: 0.7, t: 0, color: i % 2 ? "#ffffff" : "#8ad8ff", size: 2 });
+        die(true);
+      } else die();
+      return;
+    }
     if (touchesTile(p, T.SPIKE, 8)) hurt(true);
 
     // 落下
@@ -2043,6 +2180,10 @@
           game.mode = "ending";
           game.modeTime = 0;
           Snd.playMusic("title");
+        } else if (L.world === 2) {
+          game.checkpoint = null;
+          const k = w2Local(game.levelIndex);
+          openBeach(k, k + 1);
         } else if (L.secret) {
           // ひみつの池から もどる: 池の そばの 1-3 に
           game.checkpoint = null;
@@ -2125,6 +2266,8 @@
           updateBoss(dt);
           if (L.ride) updateRide(dt);
           if (L.king) updateKing(dt);
+          if (L.jellies.length) updateJellies(dt);
+          if (L.awas.length) updateAwas(dt);
           updateItems(dt);
           updateTimer(dt);
         }
@@ -2166,12 +2309,15 @@
           game.score = 0;
           game.coins = 0;
           game.checkpoint = null;
-          openMap(game.levelIndex === Levels.SECRET_POND ? 2 : game.levelIndex);
+          if (w2Local(game.levelIndex) >= 0) openBeach(w2Local(game.levelIndex));
+          else openMap(game.levelIndex === Levels.SECRET_POND ? 2 : game.levelIndex);
         }
         break;
       case "map": {
         const pick = worldMap.update(dt, tap);
-        if (pick === -3) { // 池に とびこんだ → ひみつの池
+        if (pick === -4) { // ふねで ポポビーチへ
+          openBeach(-1, undefined, true);
+        } else if (pick === -3) { // 池に とびこんだ → ひみつの池
           game.levelIndex = Levels.SECRET_POND;
           game.checkpoint = null;
           startIntro();
@@ -2180,6 +2326,16 @@
           game.modeTime = 0;
           village.open();
         } else if (pick >= 0) {
+          game.levelIndex = pick;
+          game.checkpoint = null;
+          startIntro();
+        }
+        break;
+      }
+      case "beach": {
+        const pick = beachMap.update(dt, tap);
+        if (pick === -2) openMap(Levels.count - 1, undefined, true); // ふねで はらっぱへ
+        else if (pick >= 0) {
           game.levelIndex = pick;
           game.checkpoint = null;
           startIntro();
@@ -2197,8 +2353,9 @@
         updateParticles(dt);
         if (game.frame % 20 === 0) fireworks();
         if (game.modeTime > 3 && (tap || Input.pressed("jump") || Input.pressed("start"))) {
-          game.mode = "title";
-          game.modeTime = 0;
+          // つづきは ワールド 2 ポポビーチへ (ふねで つく)
+          game.checkpoint = null;
+          openBeach(-1, undefined, true);
         }
         break;
     }
@@ -2562,7 +2719,10 @@
     drawBoss();
     if (L.ride) drawRide();
     if (L.king) drawKing();
+    if (L.jellies.length) drawJellies();
+    for (const a of L.awas) if (!a.ride) drawAwa(a);
     drawPlayer();
+    for (const a of L.awas) if (a.ride) drawAwa(a);
     drawParticles();
     ctx.restore();
   }
@@ -3212,7 +3372,11 @@
     ctx.drawImage(A.popoFrame(hop > 8 ? "jump" : "idle"), W / 2 - 32, 82 - hop + 16, 64, 64);
     A.drawText(ctx, "SCORE " + pad(game.score, 6), W / 2, 160, "#ffffff", o);
     A.drawText(ctx, "HI " + pad(hiScore, 6), W / 2, 174, "#ffd23a", o);
-    A.drawText(ctx, "THANK YOU FOR PLAYING!", W / 2, 198, "#ff9ad0", o);
+    // つづきは ワールド 2
+    ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center";
+    ctx.fillStyle = A.OUTLINE; ctx.fillText("つづく… ふねで ポポビーチへ!", W / 2 + 1, 193);
+    ctx.fillStyle = "#ff9ad0"; ctx.fillText("つづく… ふねで ポポビーチへ!", W / 2, 192);
+    ctx.textAlign = "left";
   }
 
   function draw() {
@@ -3224,6 +3388,7 @@
       case "gameover": drawGameOver(); return;
       case "ending": drawEnding(); return;
       case "map": worldMap.draw(); return;
+      case "beach": beachMap.draw(); return;
       case "village": village.draw(); return;
     }
     drawWorld();

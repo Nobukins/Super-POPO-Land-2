@@ -105,6 +105,17 @@
       // 毒の沼 (溶岩タイルの色違い)
       liquid: { base: "#3a8a2a", spot: "#b070e0", fill: "#6ad040", crest: "#d0ff8a" },
     },
+    // ポポビーチ (ワールド 2): ゆうやけの 空、白い すな浜、あなは 海 (溶岩タイルの 色ちがい)
+    beach: {
+      bands: ["#ff8a7a", "#ff9e88", "#ffb498", "#ffc8aa", "#ffdcbc"],
+      ground: "#f0cf8a", groundDark: "#c8a060", groundLight: "#fff0c4",
+      top: "#fff0c4", topDark: "#d8b070", topLight: "#ffffff",
+      brick: "#ff8a7a", brickDark: "#a04a48", brickLight: "#ffc0b0",
+      hard: "#e0b8a0", hardDark: "#8a6a5a", hardLight: "#fff0e0",
+      pipe: "#5ac8c0", pipeDark: "#1a6a6a", pipeLight: "#b0f0e8",
+      lift: "#ffffff", liftDark: "#c08a70",
+      liquid: { base: "#2a6ac0", spot: "#4a8ad8", fill: "#3a8ad8", crest: "#ffffff" },
+    },
     // ひみつの池 (水の中)
     pond: {
       bands: ["#3aa0d8", "#3090c8", "#2a80b8", "#2470a8", "#1e6098"],
@@ -520,6 +531,35 @@
     });
   }
 
+  // ゆうやけの 海: 水平線の むこうに しずむ 太陽、海に うつる 光の 道、とおくの 島
+  function seaLayer() {
+    return paint(384, 224, (g, p, r) => {
+      const hz = 120; // 水平線
+      // 太陽
+      g.fillStyle = "#ffe8a0"; g.beginPath(); g.arc(250, hz - 6, 26, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#fff6d0"; g.beginPath(); g.arc(250, hz - 6, 20, 0, Math.PI * 2); g.fill();
+      // とおくの 島と ヤシの木
+      g.fillStyle = "#c06a7a";
+      g.beginPath(); g.ellipse(70, hz, 46, 12, 0, Math.PI, 0); g.fill();
+      g.beginPath(); g.ellipse(340, hz, 30, 7, 0, Math.PI, 0); g.fill();
+      r(84, hz - 26, 2, 16, "#a85a6a");
+      for (const [dx, dy] of [[-8, 0], [-4, -2], [0, -3], [4, -2], [8, 0]]) r(85 + dx - 2, hz - 27 + dy, 5, 2, "#a85a6a");
+      // 海
+      for (let y = hz; y < 224; y++) {
+        const k = (y - hz) / (224 - hz);
+        const c = k < 0.25 ? "#e87a8a" : k < 0.5 ? "#c06a9a" : k < 0.75 ? "#8a5aa8" : "#5a4a9a";
+        r(0, y, 384, 1, c);
+      }
+      // 光の 道 (太陽の 下)
+      for (let y = hz + 2; y < 224; y += 3) {
+        const w = 10 + (y - hz) * 0.5;
+        for (let x = -w; x < w; x += 6) if (hash(x | 0, y) % 3) r(Math.round(250 + x), y, 4, 1, y < hz + 40 ? "#fff6c0" : "#ffd0a0");
+      }
+      // 波の しろい すじ
+      for (let i = 0; i < 40; i++) r(hash(i, 7) % 384, hz + 4 + (hash(7, i) % 100), 6, 1, "rgba(255,255,255,0.35)");
+    });
+  }
+
   function buildBackground(themeName) {
     const th = THEMES[themeName];
     const layers = [];
@@ -535,6 +575,9 @@
     } else if (themeName === "castle") {
       layers.push({ c: castleLayer(), par: 0.4, y: 0 });
       layers.push({ c: lavaFallLayer(), par: 0.25, y: 0 });
+    } else if (themeName === "beach") {
+      layers.push({ c: seaLayer(), par: 0.05, y: 0 });
+      layers.push({ c: cloudsLayer("#ffe0e8", "#ffb0c0", 4, 11, 60), par: 0.12, y: 6 });
     } else if (themeName === "pond") {
       layers.push({ c: pondLayer(), par: 0.3, y: 0 });
     } else if (themeName === "swamp") {
@@ -1018,6 +1061,60 @@
     return out;
   }
 
+  // ぷるクラゲ (26x20): やわらかい時は 水色、トゲの時は 赤。warn は 点めつ用、squish は ふまれた時
+  function kurageFrames() {
+    const W = 26, H = 20;
+    function jelly({ body = "2", light = "3", spikes = false, sway = 0, squash = 0, angry = false }) {
+      const g = Array.from({ length: H }, () => Array(W).fill("."));
+      const set = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < H) g[y][x] = c; };
+      const cx = 12.5, rx = 10.5;
+      const top = 4 + Math.round(squash * 3), base = 13;
+      const ry = base - top;
+      for (let y = top; y <= base; y++) {
+        for (let x = 0; x < W; x++) {
+          const dx = (x - cx) / rx, dy = (y - base) / ry;
+          const d = Math.hypot(dx, Math.min(0, dy));
+          if (d <= 1) set(x, y, d > 1 - 1.3 / Math.min(rx, ry) || y === base ? "1" : body);
+        }
+      }
+      for (const [x, y] of [[7, top + 2], [8, top + 2], [6, top + 3], [7, top + 3], [9, top + 1]]) if (g[y] && g[y][x] === body) set(x, y, light);
+      const ey = base - 4;
+      for (const ex of [9, 16]) {
+        set(ex, ey, "4"); set(ex + 1, ey, angry ? "1" : "4");
+        set(ex, ey + 1, angry ? "4" : "5"); set(ex + 1, ey + 1, "5");
+      }
+      if (angry) { set(12, ey + 3, "1"); set(13, ey + 3, "1"); set(11, ey + 2, "1"); set(14, ey + 2, "1"); }
+      else { set(12, ey + 2, "6"); set(13, ey + 2, "6"); }
+      const legs = [5, 9, 12, 16, 20];
+      for (let i = 0; i < legs.length; i++) {
+        for (let k = 0; k < 5 - Math.round(squash * 2); k++) {
+          const wob = ((k + i + sway) % 4 === 1) ? 1 : ((k + i + sway) % 4 === 3) ? -1 : 0;
+          set(legs[i] + wob, base + 1 + k, k === 4 ? "6" : "1");
+        }
+      }
+      if (spikes) {
+        for (const deg of [-90, -55, -125, -20, -160, 0, 180]) {
+          const rr = (deg * Math.PI) / 180;
+          for (let k = 1; k <= 3; k++) {
+            const x = Math.round(cx + Math.cos(rr) * (rx + k));
+            const y = Math.round(base + Math.sin(rr) * (ry + k)) - (deg === 0 || deg === 180 ? 2 : 0);
+            set(x, y, k === 3 ? "9" : "1");
+            if (deg === -90) set(x + 1, y, k === 3 ? "9" : "1");
+          }
+        }
+      }
+      return g.map((row) => row.join(""));
+    }
+    const pal = { 1: "#18141c", 2: "#7fd8ff", 3: "#e8fbff", 4: "#ffffff", 5: "#18141c", 6: "#ff7aa8", 7: "#ffd0d8", 8: "#ff5a6a", 9: "#ffffff" };
+    const mk = (o) => fromRows(jelly(o), pal, W, H);
+    return {
+      soft1: mk({ sway: 0 }), soft2: mk({ sway: 1 }), squish: mk({ squash: 1 }),
+      warn: mk({ body: "8", light: "7" }),
+      spike1: mk({ body: "8", light: "7", spikes: true, sway: 0, angry: true }),
+      spike2: mk({ body: "8", light: "7", spikes: true, sway: 1, angry: true }),
+    };
+  }
+
   function crown(s = 1) {
     return paint(28 * s, 14 * s, (g, p, R) => {
       const r = (x, y, w, h, c) => R(x * s, y * s, w * s, h * s, c);
@@ -1309,6 +1406,6 @@
     checkpoint: (on) => checkpointCanvas(on),
     sign: (kind) => signCanvas(kind),
     drawText, popoFrame, paint, flipped, fromRows,
-    buildSpaceEnemies, meteorFrames, mechaMeteorFrames, ringedBoss, crown, gumiKingFrames,
+    buildSpaceEnemies, meteorFrames, mechaMeteorFrames, ringedBoss, crown, gumiKingFrames, kurageFrames,
   };
 })();
