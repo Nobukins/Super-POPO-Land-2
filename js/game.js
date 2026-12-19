@@ -1985,16 +1985,6 @@
         ctx.fill();
       }
       ctx.globalAlpha = 1;
-      // 工場のうしろに ひしめく 敵のかげ (何列も)
-      const HORDE = ["zeroone", "bomb", "dokurobom", "gumiwheel", "zeroone", "bomb"];
-      for (let row = 0; row < 3; row++) {
-        for (let i = 0; i < 9; i++) {
-          const name = HORDE[(i + row * 2) % HORDE.length];
-          const x = FX - 30 + i * 22 + (row % 2) * 11 + Math.sin(t * 2 + i) * 2;
-          const y = gy - 92 + row * 10 - Math.abs(Math.sin(t * 6 + i * 1.7 + row)) * 4;
-          chr(name, Math.floor(t * 5 + i) % 2, x, y);
-        }
-      }
       ctx.fillStyle = "rgba(20,6,14,0.72)";
       ctx.fillRect(0, 0, PW, gy);
       // 工場のうしろから とび出してくる敵 (のぼる間は工場のうしろ、落ちるときは前)
