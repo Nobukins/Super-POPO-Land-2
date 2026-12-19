@@ -109,6 +109,16 @@
 
   const SFX = {
     jump() { tone("square", 260, ac.currentTime, 0.16, 0.25, sfxGain, 720); },
+    // 村の鐘: カーン… と 長く ひびく
+    bell() {
+      const t = ac.currentTime;
+      for (const [k, d] of [[0, 0], [1, 0.45]]) {
+        tone("sine", 784, t + d, 1.4, 0.3, sfxGain);
+        tone("sine", 1568, t + d, 0.8, 0.12, sfxGain);
+        tone("triangle", 2350, t + d, 0.3, 0.06, sfxGain);
+        if (k) break;
+      }
+    },
     coin() {
       const t = ac.currentTime;
       tone("square", 988, t, 0.06, 0.25, sfxGain);

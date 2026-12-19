@@ -28,7 +28,7 @@
         { kind: "pie", x: 180, lines: ["ポポベリーの パイ！\nひときれ もらったポ。 おいしい〜！"], once: "あとで みんなで 食べるポ。" },
         { kind: "stove", x: 310, lines: ["ぐつぐつ…\nポポベリーの スープだポ。"] },
       ] } },
-    { x: 400, col: "#7ac8ff", dark: "#3a7ac8", who: { pal: YELLOW, name: "かじやポポ",
+    { x: 400, col: "#7ac8ff", dark: "#3a7ac8", sign: "hammer", who: { pal: YELLOW, name: "かじやポポ",
       talk: ["トンテンカン！", "クレインの ロボは かたいけど、\nふんづければ たおせるポ！"] },
       room: { wall: "#3a3640", wall2: "#2a2630", rx: 232, hammer: true, dark: true, items: [
         { kind: "anvil", x: 186, lines: ["カーン！\n…手が しびれたポ〜。"], sfx: "bump" },
@@ -62,12 +62,18 @@
   ];
 
   // ツツジのしげみ (x)。ポポベリーがなっている
-  const BUSHES = [230, 455, 690, 880];
+  const BUSHES = [230, 690, 880];
 
   // 木 (x, 大きさ, しゅるい)。round = まるい木、bloom = 花の木、pine = とがった木、fruit = 実のなる木
   const TREES = [
-    [268, 1.2, "bloom"], [325, 0.8, "pine"], [505, 1.3, "fruit"],
-    [545, 0.8, "round"], [745, 1.1, "bloom"], [848, 0.9, "pine"], [925, 1.1, "round"],
+    [268, 1.2, "bloom"], [325, 0.8, "pine"], [560, 1.1, "fruit"],
+    [745, 1.1, "bloom"], [848, 0.9, "pine"], [925, 1.1, "round"],
+  ];
+
+  // 村の まん中の ひろば: 井戸と 鐘 (↑ で さわれる)
+  const PLAZA = [
+    { kind: "well", x: 462, lines: ["井戸を のぞいてみた。\n「ポポ〜…」 「ポポ〜…」\nこだまが かえってきたポ！"], sfx: "select" },
+    { kind: "bell", x: 532, lines: ["カーン！ カーン！\n村じゅうに 鐘の音が ひびいたポ！"], sfx: "bell", delay: 1.3 },
   ];
 
   function hash(a, b) {
@@ -110,6 +116,7 @@
       }
       for (const n of npcs) pick(Math.abs(n.cx - p.x), 26, { kind: "npc", ref: n, x: n.cx });
       for (const h of HOUSES) pick(Math.abs(h.x - p.x), 14, { kind: "house", ref: h, x: h.x });
+      for (const it of PLAZA) pick(Math.abs(it.x - p.x), 16, { kind: "item", ref: it, x: it.x });
       for (const b of BUSHES) if (!eaten.has(b)) pick(Math.abs(b - p.x), 18, { kind: "bush", ref: b, x: b });
       return best;
     }
@@ -137,7 +144,10 @@
         st.used.add(it);
         Snd.play(again ? "select" : it.sfx || (it.once ? "coin" : "select"));
         if (it.kind === "anvil") st.sparkT = 0;
+        if (it.kind === "bell") st.bellT = 0;
         say("ポポ", again ? [it.once] : it.lines, it.x);
+        if (it.bubbleDx) st.talk.bx = it.x + it.bubbleDx;
+        if (it.delay) st.talk.delay = it.delay; // 鐘が ゆれるのを 見てから お話し
         return;
       }
       const who = target.ref;
@@ -155,6 +165,7 @@
       }
       if (st.out) st.out.t += dt;
       if (st.sparkT !== undefined) st.sparkT += dt;
+      if (st.bellT !== undefined) st.bellT += dt;
       if (st.door) {
         st.door.t += dt;
         if (st.door.t >= 0.25 && !st.door.swapped) {
@@ -185,6 +196,7 @@
       }
 
       // お話し中: ボタンで次へ。歩くと おしまい
+      if (st.talk && st.talk.delay > 0) { st.talk.delay -= dt; return false; }
       if (st.talk) {
         if (Input.pressed("jump") || Input.pressed("up") || Input.pressed("start") || tap) {
           st.talk.i++;
@@ -237,6 +249,30 @@
       }
     }
 
+    // かじやの 看板: 鉄の うでから ぶらさがった 木の板に、灰色の かなづち
+    function hammerSign(x, y) {
+      const sway = Math.sin(st.t * 1.6) * 1.2;
+      // x は 家の かべ。うでは 左へ のびる
+      box(x - 26, y, 26, 3, "#3a3a4a");           // 鉄の うで
+      ctx.fillStyle = "#3a3a4a"; ctx.fillRect(x - 3, y, 3, 12);
+      ctx.fillStyle = "#1a1030";
+      ctx.fillRect(x - 22, y + 3, 1, 6); ctx.fillRect(x - 10, y + 3, 1, 6); // くさり
+      const bx = Math.round(x - 29 + sway), by = y + 9;
+      box(bx, by, 26, 20, "#a86a38");
+      ctx.fillStyle = "#c88a4a"; ctx.fillRect(bx, by, 26, 2);
+      ctx.fillStyle = "#8a5428"; ctx.fillRect(bx, by + 10, 26, 1);
+      // かなづち (灰色)
+      ctx.save();
+      ctx.translate(bx + 13, by + 10);
+      ctx.rotate(-0.6);
+      ctx.fillStyle = "#1a1030"; ctx.fillRect(-2, -3, 3, 13); ctx.fillRect(-8, -9, 15, 8);
+      ctx.fillStyle = "#5a5a6a"; ctx.fillRect(-1, -2, 1, 11);
+      ctx.fillStyle = "#9a9aaa"; ctx.fillRect(-7, -8, 13, 6);
+      ctx.fillStyle = "#c8c8d8"; ctx.fillRect(-7, -8, 13, 1);
+      ctx.fillStyle = "#6a6a7a"; ctx.fillRect(-7, -3, 13, 1);
+      ctx.restore();
+    }
+
     // ポポの形の家 (大きいの)。まるい屋根、アンテナ 2 本、ひとつ目の窓はときどき まばたき
     function house(h, sx) {
       const cx = Math.round(sx), base = GROUND;
@@ -286,6 +322,7 @@
         ctx.fillStyle = "#ffd23a";
         ctx.fillRect(cx + 3, base - 7, 2, 2);
       }
+      if (h.sign === "hammer") hammerSign(cx - 30, base - 62);
       // 表札 (家の人の名前)
       if (Math.abs(p.x - h.x) < 40 && !opened) {
         label(h.who.name, cx, base - ry - 36, "#ffe0f0");
@@ -429,7 +466,7 @@
       ctx.font = JP_FONT;
       const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16;
       const h = lines.length * 15 + 22;
-      let bx = Math.round(t.x - st.cam - w / 2);
+      let bx = Math.round((t.bx !== undefined ? t.bx : t.x) - st.cam - w / 2);
       bx = Math.max(4, Math.min(W - w - 4, bx));
       const by = Math.max(4, Math.round(t.y - h - 30));
       ctx.fillStyle = "#1a1030";
@@ -481,6 +518,75 @@
       for (const b of BUSHES) {
         const sx = b - st.cam;
         if (sx > -30 && sx < W + 30) bush(b, sx);
+      }
+      for (const it of PLAZA) {
+        const sx = Math.round(it.x - st.cam);
+        if (sx < -50 || sx > W + 50) continue;
+        if (it.kind === "well") well(sx); else bell(sx);
+      }
+    }
+
+    // 石の 井戸 (屋根と つるべ つき)
+    function well(cx) {
+      const g = GROUND;
+      // 屋根の はしら
+      box(cx - 20, g - 58, 4, 40, "#6a3a18"); box(cx + 16, g - 58, 4, 40, "#6a3a18");
+      // 屋根
+      ctx.fillStyle = "#1a1030";
+      ctx.beginPath(); ctx.moveTo(cx - 30, g - 52); ctx.lineTo(cx, g - 74); ctx.lineTo(cx + 30, g - 52); ctx.fill();
+      ctx.fillStyle = "#c84a3a";
+      ctx.beginPath(); ctx.moveTo(cx - 27, g - 53); ctx.lineTo(cx, g - 71); ctx.lineTo(cx + 27, g - 53); ctx.fill();
+      ctx.fillStyle = "#e86a4a"; for (let k = 0; k < 4; k++) ctx.fillRect(cx - 20 + k * 11, g - 58 + Math.abs(k - 1.5) * 2, 6, 2);
+      // まきあげ棒と なわと おけ
+      box(cx - 18, g - 47, 36, 3, "#8a5428");
+      ctx.fillStyle = "#c8a870"; ctx.fillRect(cx - 1, g - 44, 2, 14);
+      box(cx - 5, g - 31, 10, 7, "#8a5428");
+      ctx.fillStyle = "#5a3418"; ctx.fillRect(cx - 5, g - 29, 10, 1);
+      // 石の つつ
+      box(cx - 22, g - 22, 44, 22, "#8a8a9a");
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) {
+        ctx.fillStyle = (r + c) % 2 ? "#9a9aaa" : "#7a7a8a";
+        ctx.fillRect(cx - 22 + c * 9 + (r % 2) * 4, g - 22 + r * 7 + 1, 8, 6);
+      }
+      ctx.fillStyle = "#c8c8d8"; ctx.fillRect(cx - 22, g - 22, 44, 2);
+      ctx.fillStyle = "#1a1030"; ctx.fillRect(cx - 18, g - 22, 36, 1);
+    }
+
+    // 鐘の やぐら (鳴らすと 鐘が ゆれる)
+    function bell(cx) {
+      const g = GROUND;
+      // やぐら
+      box(cx - 22, g - 86, 5, 86, "#6a3a18"); box(cx + 17, g - 86, 5, 86, "#6a3a18");
+      box(cx - 26, g - 90, 52, 6, "#8a5428");
+      ctx.fillStyle = "#1a1030";
+      ctx.beginPath(); ctx.moveTo(cx - 32, g - 88); ctx.lineTo(cx, g - 108); ctx.lineTo(cx + 32, g - 88); ctx.fill();
+      ctx.fillStyle = "#3a7ac8";
+      ctx.beginPath(); ctx.moveTo(cx - 29, g - 89); ctx.lineTo(cx, g - 105); ctx.lineTo(cx + 29, g - 89); ctx.fill();
+      ctx.fillStyle = "#7ac8ff"; ctx.fillRect(cx - 2, g - 104, 4, 3);
+      // すじかい
+      ctx.strokeStyle = "#6a3a18"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx - 18, g - 40); ctx.lineTo(cx + 18, g - 10); ctx.moveTo(cx + 18, g - 40); ctx.lineTo(cx - 18, g - 10); ctx.stroke();
+      box(cx - 18, g - 42, 36, 3, "#8a5428");
+      // 鐘 (鳴らすと ゆれる)
+      const bt = st.bellT !== undefined ? st.bellT : 9;
+      const swing = bt < 2 ? Math.sin(bt * 14) * 0.5 * (1 - bt / 2) : Math.sin(st.t * 1.5) * 0.04;
+      ctx.save();
+      ctx.translate(cx, g - 84);
+      ctx.rotate(swing);
+      ctx.fillStyle = "#1a1030"; ctx.fillRect(-2, 0, 4, 5);
+      ctx.beginPath(); ctx.moveTo(-9, 6); ctx.quadraticCurveTo(-9, 4, 0, 4); ctx.quadraticCurveTo(9, 4, 9, 6); ctx.lineTo(13, 24); ctx.lineTo(-13, 24); ctx.fill();
+      ctx.fillStyle = "#e8b030";
+      ctx.beginPath(); ctx.moveTo(-8, 7); ctx.quadraticCurveTo(-8, 5, 0, 5); ctx.quadraticCurveTo(8, 5, 8, 7); ctx.lineTo(12, 23); ctx.lineTo(-12, 23); ctx.fill();
+      ctx.fillStyle = "#ffe878"; ctx.fillRect(-6, 8, 2, 12);
+      ctx.fillStyle = "#b07a18"; ctx.fillRect(-12, 20, 24, 3);
+      ctx.fillStyle = "#1a1030"; ctx.fillRect(-2, 23, 4, 4); // した
+      ctx.restore();
+      // なわ
+      ctx.fillStyle = "#c8a870"; ctx.fillRect(cx + 1, g - 60, 1, 24);
+      // 音の わっか
+      if (bt < 1.2) {
+        ctx.strokeStyle = `rgba(255,232,120,${1 - bt / 1.2})`; ctx.lineWidth = 2;
+        for (const r of [bt * 40 + 10, bt * 40 + 22]) { ctx.beginPath(); ctx.arc(cx, g - 72, r, -0.9, 0.9); ctx.stroke(); ctx.beginPath(); ctx.arc(cx, g - 72, r, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke(); }
       }
     }
 
@@ -896,7 +1002,7 @@
           ctx.fillStyle = "#ffd23a"; ctx.fillRect(Math.round(x - st.cam) - 2, by - 10, 5, 8); ctx.fillRect(Math.round(x - st.cam) - 2, by, 5, 3);
         }
       }
-      if (st.talk) bubble(st.talk);
+      if (st.talk && !(st.talk.delay > 0)) bubble(st.talk);
       // 上の看板
       ctx.fillStyle = "rgba(26,16,48,0.85)";
       ctx.fillRect(0, 0, W, 18);
