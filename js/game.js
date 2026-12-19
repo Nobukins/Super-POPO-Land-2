@@ -66,6 +66,7 @@
   const MAP_JP = ["ポポの丘", "クリスタル洞窟", "くものうえ", "毒沼", "溶岩城", "UFOアタック"];
   const worldMap = window.PopoWorldMap.create({
     ctx, W, H, A, Input, Snd, berry: berryArt,
+    popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
     stages: Levels.info.map((s, i) => ({ ...s, jp: MAP_JP[i] || "", icon: MAP_ICONS[i] })),
   });
   function openMap(at, revealTo) {

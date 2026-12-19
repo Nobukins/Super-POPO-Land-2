@@ -14,21 +14,26 @@
 
   // 点の位置 (画面の座標)。道は となりの点どうしを、少し曲がった線でつなぐ
   const NODES = [
-    { x: 46, y: 166, bend: -18 },
-    { x: 104, y: 122, bend: 16 },
-    { x: 162, y: 160, bend: -20 },
-    { x: 220, y: 112, bend: 18 },
-    { x: 278, y: 150, bend: -16 },
-    { x: 334, y: 100, bend: 0 },
+    { x: 92, y: 160, bend: -16 },
+    { x: 134, y: 114, bend: 18 },
+    { x: 176, y: 158, bend: 10 },   // 1-3 → 1-4 は みずうみの橋をわたる
+    { x: 258, y: 158, bend: -12 },
+    { x: 292, y: 104, bend: -16 },  // 1-5 と 1-6 は 一だん高い台地の上
+    { x: 342, y: 76, bend: 0 },
   ];
 
-  // ツツジのしげみ (x, y, 大きさ, ポポベリーの数)
-  const BUSHES = [
-    [22, 70, 13, 1], [70, 58, 10, 0], [128, 74, 12, 2], [196, 62, 11, 1], [250, 72, 13, 1],
-    [20, 118, 11, 1], [66, 196, 12, 1], [140, 198, 10, 0], [204, 194, 13, 2], [262, 196, 10, 1],
-    [318, 190, 12, 1], [364, 152, 11, 1], [150, 112, 9, 0], [252, 110, 9, 1], [96, 166, 9, 1],
-    [306, 120, 8, 0], [362, 206, 9, 0], [8, 200, 9, 1],
-  ];
+  // 地面 (だ円をかさねた形)。下にがけ (茶色) が見える
+  const LAND = [[70, 140, 64, 56], [150, 140, 76, 62], [236, 156, 82, 46], [206, 112, 58, 38], [300, 146, 62, 44]];
+  const PLATEAU = [[322, 92, 56, 36], [290, 110, 32, 22], [350, 74, 28, 22]]; // 一だん高い台地
+  const LAKE = { x: 216, y: 166, rx: 24, ry: 11 };
+  const ISLE = { x: 362, y: 34, rx: 20, ry: 10 }; // メカこうじょうのある はなれ島
+  const VILLAGE = { x: 42, y: 140 };               // ポポむら (ここから出発)
+
+  // ツツジのしげみ (x, y, 大きさ, ポポベリーの数)。少なめ
+  const BUSHES = [[118, 86, 10, 1], [198, 92, 9, 1], [148, 190, 10, 2], [232, 128, 8, 0], [334, 116, 9, 1], [92, 192, 8, 1]];
+
+  // ポポむらの家 (x, y, 色)
+  const HOUSES = [[26, 118, "#ff8ac0"], [56, 110, "#7ac8ff"], [20, 150, "#ffe06a"], [62, 146, "#ff8ac0"]];
 
   function hash(a, b) {
     let h = (a * 374761393 + b * 668265263) | 0;
@@ -136,38 +141,101 @@
       ctx.fillRect(x, y, 1, 1);
     }
 
+    function blobs(g, list, dy, grow, color) {
+      g.fillStyle = color;
+      for (const [x, y, rx, ry] of list) { g.beginPath(); g.ellipse(x, y + dy, rx + grow, ry + grow, 0, 0, Math.PI * 2); g.fill(); }
+    }
+    // がけのある 台地: 下にがけ (茶色)、上に草
+    function landLayer(g, list, cliff) {
+      blobs(g, list, cliff, 1, "#3a2410");
+      blobs(g, list, cliff, 0, "#8a5a2a");
+      for (let k = 2; k < cliff; k += 3) blobs(g, list, k, 0, k % 2 ? "#7a4a22" : "#9a6a34"); // がけのしま
+      blobs(g, list, 0, 1, "#2e7a2a");
+      blobs(g, list, 0, 0, "#74c850");
+    }
+
+    function popoHouse(g, x, y, col) {
+      // ポポの形の家: まるい屋根に アンテナ 2 本、大きな ひとつ目の窓
+      g.fillStyle = "#1a1030";
+      g.fillRect(x - 4, y - 16, 1, 4); g.fillRect(x + 3, y - 16, 1, 4);
+      g.fillStyle = "#9a5ac8";
+      g.fillRect(x - 5, y - 18, 3, 3); g.fillRect(x + 2, y - 18, 3, 3);
+      g.fillStyle = "#1a1030";
+      g.beginPath(); g.ellipse(x, y, 10, 13, 0, Math.PI, 0); g.fill();
+      g.fillRect(x - 10, y - 1, 21, 2);
+      g.fillStyle = col;
+      g.beginPath(); g.ellipse(x, y, 9, 12, 0, Math.PI, 0); g.fill();
+      g.fillStyle = "rgba(255,255,255,0.5)";
+      g.fillRect(x - 6, y - 9, 2, 3);
+      // ひとつ目の窓
+      g.fillStyle = "#1a1030"; g.beginPath(); g.arc(x, y - 6, 3.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#ffffff"; g.beginPath(); g.arc(x, y - 6, 2.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#1a1030"; g.fillRect(x, y - 7, 1, 2);
+      // とびら
+      g.fillStyle = "#5a3418"; g.fillRect(x - 2, y - 3, 4, 3);
+    }
+
     function buildGround() {
       const c = document.createElement("canvas");
       c.width = W; c.height = H;
       const g = c.getContext("2d");
-      // 草原
-      g.fillStyle = "#74c850";
+      // 海
+      g.fillStyle = "#3a86d0";
       g.fillRect(0, 0, W, H);
-      // ゆるい丘のもよう (明るい緑のふくらみ)
-      g.fillStyle = "#86d660";
-      for (const [x, y, r] of [[60, 100, 60], [200, 150, 80], [330, 60, 70], [120, 230, 70], [300, 230, 60]]) {
-        g.beginPath(); g.ellipse(x, y, r, r * 0.45, 0, 0, Math.PI * 2); g.fill();
+      for (let i = 0; i < 90; i++) {
+        const x = Math.floor(hash(i, 3) * W), y = Math.floor(hash(i, 4) * H);
+        g.fillStyle = i % 2 ? "#5aa6e8" : "#2a70b8";
+        g.fillRect(x, y, 4, 1);
       }
-      // 草のつぶつぶ
-      for (let i = 0; i < 420; i++) {
+      // はなれ島とメカこうじょう
+      landLayer(g, [[ISLE.x, ISLE.y, ISLE.rx, ISLE.ry]], 5);
+      g.fillStyle = "#4a4a5a";
+      g.fillRect(ISLE.x - 12, ISLE.y - 14, 26, 14);
+      g.fillRect(ISLE.x - 9, ISLE.y - 22, 5, 9);
+      g.fillRect(ISLE.x + 2, ISLE.y - 19, 5, 6);
+      g.fillStyle = "#ffd23a";
+      for (let i = 0; i < 3; i++) g.fillRect(ISLE.x - 9 + i * 8, ISLE.y - 9, 4, 3);
+      // 大きな草原 (がけつき)
+      landLayer(g, LAND, 8);
+      // 草のつぶつぶと 小さい花 (草の上だけ)
+      const img = g.getImageData(0, 0, W, H).data;
+      const isGrass = (x, y) => { const k = (y * W + x) * 4; return img[k] === 0x74 && img[k + 1] === 0xc8 && img[k + 2] === 0x50; };
+      for (let i = 0; i < 700; i++) {
         const x = Math.floor(hash(i, 1) * W), y = Math.floor(hash(i, 2) * H);
+        if (!isGrass(x, y) || !isGrass(x, Math.min(H - 1, y + 2))) continue;
+        if (i % 11 === 0) { flower(g, x, y, i % 2 ? "#ffffff" : "#ffd0e8"); continue; }
         g.fillStyle = i % 3 ? "#5aac3e" : "#a0e078";
         g.fillRect(x, y, 1, 2);
-        if (i % 3 === 0) g.fillRect(x + 2, y + 1, 1, 1);
       }
-      // 小さい花 (草の間)
-      for (let i = 0; i < 40; i++) {
-        flower(g, Math.floor(hash(i, 7) * W), Math.floor(hash(i, 8) * H), i % 2 ? "#ffffff" : "#ffd0e8");
+      // みずうみ
+      g.fillStyle = "#2e7a2a";
+      g.beginPath(); g.ellipse(LAKE.x, LAKE.y, LAKE.rx + 2, LAKE.ry + 2, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#8a5a2a";
+      g.beginPath(); g.ellipse(LAKE.x, LAKE.y, LAKE.rx + 1, LAKE.ry + 1, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#3a96e0";
+      g.beginPath(); g.ellipse(LAKE.x, LAKE.y + 1, LAKE.rx, LAKE.ry, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#8ad0ff";
+      g.fillRect(LAKE.x - 14, LAKE.y - 2, 5, 1); g.fillRect(LAKE.x + 8, LAKE.y + 4, 6, 1);
+      // 一だん高い台地 (がけつき)
+      landLayer(g, PLATEAU, 10);
+      for (let i = 0; i < 120; i++) {
+        const x = Math.floor(hash(i, 11) * W), y = Math.floor(hash(i, 12) * H);
+        const k = (y * W + x) * 4;
+        const d = g.getImageData(x, y, 1, 1).data;
+        if (d[0] === 0x74 && d[1] === 0xc8 && d[2] === 0x50 && x > 250) { g.fillStyle = i % 3 ? "#5aac3e" : "#a0e078"; g.fillRect(x, y, 1, 2); }
       }
-      // 遠くのメカこうじょう (右上、けむりは毎回描く)
-      g.fillStyle = "#4a4a5a";
-      g.fillRect(342, 30, 30, 18);
-      g.fillRect(346, 20, 5, 12);
-      g.fillRect(356, 24, 5, 8);
-      g.fillStyle = "#ffd23a";
-      for (let i = 0; i < 3; i++) g.fillRect(345 + i * 9, 36, 4, 3);
-      g.fillStyle = "#2a2a3a";
-      g.fillRect(342, 30, 30, 1);
+      // ポポむら: 広場と家
+      g.fillStyle = "#e0c888";
+      g.beginPath(); g.ellipse(VILLAGE.x, VILLAGE.y, 30, 22, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#c8a868";
+      for (let i = 0; i < 30; i++) g.fillRect(Math.floor(VILLAGE.x - 24 + hash(i, 21) * 48), Math.floor(VILLAGE.y - 16 + hash(i, 22) * 32), 2, 1);
+      // 村から 1-1 への道
+      for (let u = 0; u <= 1; u += 0.12) {
+        const x = VILLAGE.x + 22 + (NODES[0].x - VILLAGE.x - 22) * u, y = VILLAGE.y + 8 + (NODES[0].y - VILLAGE.y - 8) * u;
+        g.fillStyle = "#8a6a3a"; g.fillRect(Math.round(x) - 2, Math.round(y) - 1, 5, 4);
+        g.fillStyle = "#f0d890"; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+      }
+      [...HOUSES].sort((a, b) => a[1] - b[1]).forEach(([x, y, col]) => popoHouse(g, x, y, col));
       return c;
     }
 
@@ -194,9 +262,21 @@
       }
     }
 
+    function inLake(x, y, m = 3) {
+      const dx = (x - LAKE.x) / (LAKE.rx + m), dy = (y - LAKE.y) / (LAKE.ry + m);
+      return dx * dx + dy * dy < 1;
+    }
+
     function drawPath(seg, upto) {
       for (let u = 0; u <= upto; u += 0.07) {
         const p = pathPoint(seg, u);
+        if (inLake(p.x, p.y)) { // 木の橋
+          ctx.fillStyle = "#5a3418";
+          ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 5, 5, 11);
+          ctx.fillStyle = "#c88a4a";
+          ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 4, 3, 9);
+          continue;
+        }
         ctx.fillStyle = "#8a6a3a";
         ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 1, 5, 4);
         ctx.fillStyle = "#f0d890";
@@ -228,9 +308,26 @@
         const q = (st.t * 0.4 + k / 4) % 1;
         ctx.globalAlpha = 0.6 * (1 - q);
         ctx.fillStyle = "#7a7a8a";
-        ctx.beginPath(); ctx.arc(348 + (k % 2) * 10 + q * 14, 18 - q * 16, 2 + q * 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ISLE.x - 7 + (k % 2) * 11 + q * 12, ISLE.y - 24 - q * 14, 2 + q * 4, 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1;
+      // ポポむらの ポポたち (青と黄色)。うろうろ歩いたり、ぴょんととんだり
+      const pals = env.popoPals || [];
+      [[30, 134, 0, 0.8], [54, 128, 1, 1.1], [40, 160, 0, 0.6]].forEach(([x, y, k, sp], i) => {
+        const dx = Math.sin(st.t * sp + i * 2) * 8;
+        const hop = Math.abs(Math.sin(st.t * 3 + i)) * (i === 1 ? 4 : 1);
+        const moving = Math.cos(st.t * sp + i * 2);
+        const name = moving > 0.2 ? "walk_right" + (Math.floor(st.t * 6) % 2 ? 1 : 2) : moving < -0.2 ? "walk_left" + (Math.floor(st.t * 6) % 2 ? 1 : 2) : "idle";
+        const pal = pals[k];
+        ctx.drawImage(A.popoFrame(name, "map" + k + name, pal || null), Math.round(x + dx - 8), Math.round(y - 15 - hop), 16, 16);
+      });
+      ctx.font = JP_FONT;
+      ctx.textBaseline = "top";
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#1a1030";
+      ctx.fillText("ポポむら", VILLAGE.x - 23, VILLAGE.y + 17);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText("ポポむら", VILLAGE.x - 24, VILLAGE.y + 16);
       // しげみ (うしろのものから)
       [...BUSHES].sort((a, b) => a[1] - b[1]).forEach(([x, y, r, b]) => bush(x, y, r, b, st.t));
       // 道
