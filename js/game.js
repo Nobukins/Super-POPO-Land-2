@@ -2033,7 +2033,7 @@
       // 泣きながら走ってくる トサカピヨ (左向き)
       const px = 250 - Math.min(1, t / 1.5) * 90;
       const hop = Math.abs(Math.sin(t * 10)) * 4;
-      chr("piyo_big", Math.floor(t * 8) % 2, px, gy - 31 - hop, true);
+      chr("piyo_big", Math.floor(t * 8) % 2, px, gy - 31 - hop);
       // なみだ
       for (let k = 0; k < 3; k++) {
         const q = (t * 2 + k / 3) % 1;
@@ -2055,10 +2055,10 @@
       const off = Math.floor(t * 90) % TILE; // ワニカーで走っている感じに地面を流す
       for (let x = -off; x < PW; x += TILE) { ctx.drawImage(ts.groundTop, x, gy); ctx.drawImage(ts.ground, x, gy + TILE); }
       const bump = Math.floor(t * 8) % 2;
-      const x = PW / 2 - 50;
-      // ワニカー (2 倍) の背中にポポ
-      ctx.drawImage(A.popoFrame("right1"), x + 18, gy - 54 - 22 - bump);
-      chr("wanicar", Math.floor(t * 8) % 2, x, gy - 54 - bump, true, 2);
+      const x = PW / 2 - 40;
+      // ワニカー (1.5 倍) の背中にポポ
+      ctx.drawImage(A.popoFrame("right1"), x + 10, gy - 40 - 23 - bump);
+      chr("wanicar", Math.floor(t * 8) % 2, x, gy - 40 - bump, true, 1.5);
       for (let k = 0; k < 3; k++) puffDot(x - 6 - k * 10 - ((t * 60) % 10), gy - 6 - k * 2);
       // うしろから ついてくる 小さいトサカピヨ
       chr("piyo_small", Math.floor(t * 8) % 2, x - 40, gy - 20 - Math.abs(Math.sin(t * 9)) * 8, true);
