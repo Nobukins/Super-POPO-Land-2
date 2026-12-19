@@ -330,19 +330,117 @@
       }
     }
 
+    // ステージの目じるし: 1 目で どんなステージか わかる 小さい たてもの・地形
+    const LANDMARKS = ["hill", "cave", "cloud", "swamp", "castle", "ufo"];
+
+    // まだ 行けない ステージは 灰色にする
+    function shade(col, locked) {
+      if (!locked) return col;
+      const n = parseInt(col.slice(1), 16);
+      const l = Math.round(((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.55 + (n & 255) * 0.15) * 0.7 + 40);
+      const h = Math.min(255, l).toString(16).padStart(2, "0");
+      return "#" + h + h + h;
+    }
+
+    function landmark(kind, x, y, locked, t) {
+      const k = (c) => shade(c, locked);
+      const O = "#1a1030";
+      const ell = (cx, cy, rx, ry, col, a0 = 0, a1 = Math.PI * 2) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, a0, a1); ctx.fill(); };
+      const rect = (rx, ry, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(rx), Math.round(ry), w, h); };
+      switch (kind) {
+        case "hill": { // ポポの丘: まるい丘 (てっぺんが 少し とがる) と お花
+          ell(x, y + 2, 17, 17, O, Math.PI, 0);
+          ell(x, y + 2, 16, 16, k("#5ad04a"), Math.PI, 0);
+          ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(x - 5, y - 12); ctx.lineTo(x, y - 18); ctx.lineTo(x + 5, y - 12); ctx.fill();
+          ctx.fillStyle = k("#5ad04a"); ctx.beginPath(); ctx.moveTo(x - 4, y - 12); ctx.lineTo(x, y - 17); ctx.lineTo(x + 4, y - 12); ctx.fill();
+          ell(x - 6, y - 6, 5, 3, k("#a6f07a"));
+          for (const [dx, dy, c] of [[-9, -2, "#ff8ac0"], [7, -5, "#ffffff"], [2, -1, "#ffd23a"]]) rect(x + dx, y + dy, 2, 2, k(c));
+          break;
+        }
+        case "cave": { // クリスタル洞窟: 岩山に まっくらな ほらあな、上に 水色の クリスタル
+          ell(x, y + 2, 17, 19, O, Math.PI, 0);
+          ell(x, y + 2, 16, 18, k("#6a6a8a"), Math.PI, 0);
+          ell(x - 5, y - 8, 7, 6, k("#8a8ab0"));
+          ell(x, y + 2, 7, 10, O, Math.PI, 0);
+          rect(x - 7, y + 1, 14, 1, O);
+          const glow = !locked && Math.floor(t * 3) % 2;
+          for (const [dx, h] of [[4, 9], [8, 6], [-1, 5]]) {
+            rect(x + dx - 1, y - 14 - h + 4, 3, h, O);
+            rect(x + dx, y - 13 - h + 4, 1, h - 1, k(glow ? "#c0f8ff" : "#6ad8f0"));
+          }
+          break;
+        }
+        case "cloud": { // くものうえ: ふわふわ うかぶ くも (地面に かげ)
+          const b = locked ? 0 : Math.round(Math.sin(t * 2) * 1.5);
+          ell(x, y + 1, 12, 3, "rgba(26,16,48,0.25)");
+          const cy = y - 12 + b;
+          for (const [dx, dy, r] of [[-9, 2, 7], [0, -2, 9], [9, 2, 7]]) ell(x + dx, cy + dy, r + 1, r * 0.75 + 1, O);
+          for (const [dx, dy, r] of [[-9, 2, 7], [0, -2, 9], [9, 2, 7]]) ell(x + dx, cy + dy, r, r * 0.75, k("#ffffff"));
+          ell(x, cy + 5, 15, 2, k("#c8e0ff"));
+          rect(x - 4, cy - 6, 3, 2, k("#ffffff"));
+          break;
+        }
+        case "swamp": { // 毒沼: むらさきの ぬまに ぶくぶく あわ、かれた木
+          ell(x, y, 16, 7, O);
+          ell(x, y, 15, 6, k("#5a8a3a"));
+          ell(x, y + 1, 12, 4, k("#8a4ab8"));
+          // かれた木
+          rect(x + 9, y - 16, 2, 15, k("#5a4a3a")); rect(x + 10, y - 12, 4, 1, k("#5a4a3a")); rect(x + 6, y - 14, 3, 1, k("#5a4a3a"));
+          rect(x + 13, y - 14, 1, 2, k("#5a4a3a"));
+          if (!locked) for (let q = 0; q < 3; q++) {
+            const u = (t * 0.7 + q / 3) % 1;
+            ctx.globalAlpha = 1 - u;
+            ell(x - 6 + q * 5, y - u * 14, 1.5 + u * 1.5, 1.5 + u * 1.5, "#c88aff");
+            ctx.globalAlpha = 1;
+          }
+          break;
+        }
+        case "castle": { // 溶岩城: 黒い お城と 赤い はた、下は ようがん
+          ell(x, y + 1, 16, 5, k("#ff6a1a"));
+          rect(x - 12, y - 18, 24, 18, O);
+          rect(x - 11, y - 17, 22, 17, k("#5a5a6a"));
+          for (const dx of [-11, -5, 1, 7]) rect(x + dx, y - 21, 4, 4, O), rect(x + dx + 1, y - 20, 2, 3, k("#5a5a6a"));
+          rect(x - 3, y - 8, 6, 8, O);
+          rect(x - 8, y - 13, 2, 3, k("#ffd23a")); rect(x + 6, y - 13, 2, 3, k("#ffd23a"));
+          rect(x, y - 30, 1, 10, O);
+          const f = locked ? 0 : Math.floor(t * 4) % 2;
+          rect(x + 1, y - 30, 6, 3 + f, k("#e83a3a"));
+          if (!locked) { ctx.fillStyle = "rgba(255,120,30,0.35)"; ctx.fillRect(x - 15, y - 2, 30, 3); }
+          break;
+        }
+        case "ufo": { // UFOアタック: 発しゃ台の 上に うかぶ UFO と 光の ビーム
+          ell(x, y + 1, 13, 4, O);
+          ell(x, y, 12, 3, k("#9a9aaa"));
+          rect(x - 8, y - 1, 2, 1, k("#ffd23a")); rect(x + 6, y - 1, 2, 1, k("#ffd23a"));
+          const b = locked ? 0 : Math.round(Math.sin(t * 3) * 2);
+          const uy = y - 18 + b;
+          if (!locked) {
+            ctx.fillStyle = "rgba(160,240,255,0.35)";
+            ctx.beginPath(); ctx.moveTo(x - 4, uy + 3); ctx.lineTo(x + 4, uy + 3); ctx.lineTo(x + 10, y); ctx.lineTo(x - 10, y); ctx.fill();
+          }
+          ell(x, uy - 3, 6, 5, O); ell(x, uy - 3, 5, 4, k("#7ad0ff"));
+          ell(x, uy + 1, 14, 4, O); ell(x, uy + 1, 13, 3, k("#c8c8d8"));
+          for (let q = 0; q < 4; q++) rect(x - 9 + q * 6, uy + 1, 2, 1, k(!locked && (Math.floor(t * 6) + q) % 2 ? "#ffd23a" : "#ff8ac0"));
+          break;
+        }
+      }
+    }
+
     function drawNode(i) {
       const n = NODES[i];
       const open = i <= unlocked;
       const cleared = i < unlocked;
-      const icon = stages[i].icon;
+      // 足もとの まるい 台
       ctx.fillStyle = "#1a1030";
-      ctx.beginPath(); ctx.ellipse(n.x, n.y + 1, 10, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(n.x, n.y + 3, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = !open ? "#8a8a96" : cleared ? "#ff69b4" : "#ffd23a";
-      ctx.beginPath(); ctx.ellipse(n.x, n.y, 9, 6, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = !open ? "#b0b0bc" : cleared ? "#ffb0d8" : "#fff2a0";
-      ctx.beginPath(); ctx.ellipse(n.x - 2, n.y - 2, 4, 2, 0, 0, Math.PI * 2); ctx.fill();
-      // ステージの小さい目じるし
-      if (icon) icon(ctx, n.x, n.y - 10, open, st.t);
+      ctx.beginPath(); ctx.ellipse(n.x, n.y + 2, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+      landmark(LANDMARKS[i], n.x, n.y, !open, st.t);
+      // クリアしたら 小さい ピンクの はた
+      if (cleared) {
+        ctx.fillStyle = "#1a1030"; ctx.fillRect(n.x - 15, n.y - 14, 1, 16);
+        ctx.fillStyle = "#ff69b4"; ctx.fillRect(n.x - 14, n.y - 14, 6, 4);
+      }
       A.drawText(ctx, stages[i].name, n.x, n.y + 9, open ? "#ffffff" : "#c8c8d0", { align: "center", outline: A.OUTLINE });
     }
 
