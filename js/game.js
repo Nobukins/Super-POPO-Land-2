@@ -58,7 +58,7 @@
   const berryArt = A.berry();
 
   // ---- ワールドマップ (js/worldmap.js)。点の上の小さい目じるしと、日本語の名前
-  const MAP_JP = ["ポポの丘", "ポチッと はしれ!", "クリスタル洞窟", "毒沼", "溶岩城", "UFOアタック"];
+  const MAP_JP = ["ポポの丘", "ポチッと はしれ!", "かべキックの とう", "毒沼", "溶岩城", "UFOアタック"];
   const worldMap = window.PopoWorldMap.create({
     ctx, W, H, A, Input, Snd, berry: berryArt,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
@@ -156,6 +156,7 @@
       multi: new Map(),
       checkpoints: lv.deco.filter((d) => d.kind === "checkpoint").map((d) => ({ ...d, on: false })),
       signs: lv.deco.filter((d) => d.kind === "sign"),
+      tips: lv.deco.filter((d) => d.kind === "tip"),
       cam: 0,
       timeLeft: lv.time,
       timeAcc: 0,
@@ -686,6 +687,49 @@
     });
   }
 
+  // ------------------------------------------------------------ かべキック (1-3 かべキックの とう だけ)
+  // 空中で かべに ふれて A → かべを けって 反対へ とぶ。かべの方へ レバーを入れると ずるずる すべる
+  const KABE = { kickUp: 400, kickSide: 175, lock: 0.16, slide: 95, grace: 0.09 };
+  function wallSideOf(p) {
+    for (const side of [1, -1]) {
+      const px = side > 0 ? p.x + p.w + 0.5 : p.x - 0.5;
+      if (px < 0 || px >= L.cols * TILE) continue;
+      const cx = Math.floor(px / TILE);
+      if (isSolid(tileAt(cx, Math.floor((p.y + p.h * 0.5) / TILE))) && isSolid(tileAt(cx, Math.floor((p.y + 5) / TILE)))) return side;
+    }
+    return 0;
+  }
+  function wallKick(p, dt, dir, jumpedNow) {
+    p.kickLock = Math.max(0, (p.kickLock || 0) - dt);
+    p.wallGrace = Math.max(0, (p.wallGrace || 0) - dt);
+    p.sliding = false;
+    if (p.onGround || jumpedNow) { if (p.onGround) p.wallGrace = 0; return; }
+    const side = wallSideOf(p);
+    if (side) { p.wallGrace = KABE.grace; p.lastWall = side; }
+    const wall = side || (p.wallGrace > 0 ? p.lastWall : 0);
+    const wx = (s) => (s > 0 ? p.x + p.w : p.x);
+    if (wall && p.buffer > 0) {
+      p.vy = -KABE.kickUp;
+      p.vx = -wall * KABE.kickSide;
+      p.facing = -wall;
+      p.buffer = 0;
+      p.wallGrace = 0;
+      p.kickLock = KABE.lock;
+      p.kickFrom = wall;
+      p.jumping = true;
+      Snd.play("kick");
+      puff(wx(wall), p.y + p.h * 0.5, 4);
+      return;
+    }
+    if (side && dir === side && p.vy > 0) {
+      p.sliding = true;
+      p.facing = -side;
+      if (p.vy > KABE.slide) p.vy = KABE.slide;
+      p.slideT = (p.slideT || 0) + dt;
+      if (p.slideT > 0.09) { p.slideT = 0; puff(wx(side), p.y + p.h * 0.5 + (Math.random() * 8 - 4), 1); }
+    }
+  }
+
   // ------------------------------------------------------------ プレイヤー更新
   function updatePlayer(dt) {
     const p = player;
@@ -708,7 +752,9 @@
       }
     }
 
-    const dir = (right ? 1 : 0) - (left ? 1 : 0);
+    let dir = (right ? 1 : 0) - (left ? 1 : 0);
+    // かべキックの すぐあとは、けった かべの方への レバーを きかなくする
+    if (p.kickLock > 0 && dir === p.kickFrom) dir = 0;
     if (dir !== 0 && !(p.crouch && p.onGround && Math.abs(p.vx) > PHYS.crawl)) p.facing = dir;
     let maxSpeed = run ? PHYS.run : PHYS.walk;
     if (p.crouch && p.onGround) maxSpeed = PHYS.crawl;
@@ -756,7 +802,9 @@
     if (!L.swim) {
     p.coyote = p.onGround ? PHYS.coyote : p.coyote - dt;
     p.buffer = Input.pressed("jump") ? PHYS.buffer : p.buffer - dt;
+    let jumpedNow = false;
     if (p.buffer > 0 && p.coyote > 0) {
+      jumpedNow = true;
       p.vy = -(PHYS.jump + Math.abs(p.vx) * PHYS.jumpRunBonus);
       p.onGround = false;
       p.onLift = null;
@@ -769,6 +817,7 @@
     let g = PHYS.gravityFall;
     if (p.vy < 0) g = p.jumping && Input.held("jump") ? PHYS.gravityHold : PHYS.gravity;
     p.vy = Math.min(p.vy + g * dt, PHYS.maxFall);
+    if (L.kabe) wallKick(p, dt, dir, jumpedNow);
     }
 
     // リフトに乗っていたら一緒に動く
@@ -1648,12 +1697,35 @@
     }
   }
 
+  // せつめいの かんばん: 木の板に 日本語で 2 行
+  function drawTip(tp, cam) {
+    ctx.font = PRO_FONT;
+    const tw = Math.max(...tp.lines.map((l) => ctx.measureText(l).width));
+    const w = Math.ceil(tw) + 12, h = tp.lines.length * 13 + 6;
+    const x = Math.round(tp.x * TILE - cam), y = tp.y * TILE - 4;
+    if (x + w < 0 || x > W) return;
+    const cx = x + Math.floor(w / 2);
+    ctx.fillStyle = A.OUTLINE; ctx.fillRect(cx - 3, y + h, 6, 12 * TILE - y - h);
+    ctx.fillStyle = "#a86a3a"; ctx.fillRect(cx - 2, y + h, 4, 12 * TILE - y - h);
+    ctx.fillStyle = A.OUTLINE; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.fillStyle = "#e8b878"; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = "#c88a50"; ctx.fillRect(x, y + h - 2, w, 2); ctx.fillRect(x + w - 2, y, 2, h);
+    ctx.fillStyle = "#fff0c8"; ctx.fillRect(x, y, w - 2, 1);
+    ctx.textBaseline = "top"; ctx.textAlign = "center";
+    tp.lines.forEach((l, i) => {
+      ctx.fillStyle = i === 0 ? "#c03020" : "#4a2a10";
+      ctx.fillText(l, cx, y + 4 + i * 13);
+    });
+    ctx.textAlign = "left";
+  }
+
   function drawDeco() {
     const cam = Math.floor(L.cam);
     for (const s of L.signs) {
       const x = s.x * TILE - cam;
       if (x > -16 && x < W) ctx.drawImage(signArt[s.dir], x, s.y * TILE);
     }
+    for (const tp of L.tips) drawTip(tp, cam);
     for (const cp of L.checkpoints) {
       const x = cp.x * TILE - cam;
       if (x > -16 && x < W) ctx.drawImage(checkpointArt[cp.on ? 1 : 0], x, (cp.y) * TILE);

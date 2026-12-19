@@ -109,6 +109,12 @@
 
   const SFX = {
     jump() { tone("square", 260, ac.currentTime, 0.16, 0.25, sfxGain, 720); },
+    // かべキック: タッ! と けってから ぴょーん
+    kick() {
+      const t = ac.currentTime;
+      tone("square", 180, t, 0.04, 0.3, sfxGain, 90);
+      tone("square", 420, t + 0.04, 0.14, 0.22, sfxGain, 1000);
+    },
     // 水の中で およぐ: ぽこっ
     swim() { tone("sine", 420, ac.currentTime, 0.12, 0.22, sfxGain, 900); },
     // 池に とびこむ: ざぶーん
@@ -211,6 +217,15 @@
       bass: "C3 . . . G2 . . . F2 . . . C3 . . . F2 . . . C3 . . . G2 . . . C3 . . . " +
         "D3 . . . G2 . . . C3 . . . A2 . . . F2 . . . G2 . . . C3 . G2 . C3 . . .",
       drums: "k . . h s . . h",
+    },
+    // かべキックの とう: ぴょん ぴょん 上へ のぼっていく 元気な曲 (音が だんだん 上がる)
+    tower: {
+      bpm: 156,
+      lead: "C5 . E5 . G5 . C6 . B5 . G5 . A5 - - . D5 . F5 . A5 . D6 . C6 . A5 . B5 - - . " +
+        "E5 . G5 . B5 . E6 . D6 . B5 . C6 . A5 . G5 . E5 . F5 . D5 . G5 - - - C6 - - .",
+      bass: "C3 C4 C3 C4 E3 E4 E3 E4 F3 F4 F3 F4 G3 G4 G3 G4 D3 D4 D3 D4 F3 F4 F3 F4 G3 G4 G3 G4 B2 B3 B2 B3 " +
+        "E3 E4 E3 E4 G3 G4 G3 G4 A2 A3 A2 A3 C3 C4 C3 C4 F3 F4 F3 F4 G3 G4 G3 G4 C3 C4 G3 G4 C3 . . .",
+      drums: "k . h k s . h . k . h k s . s s",
     },
     hill2: {
       bpm: 150,

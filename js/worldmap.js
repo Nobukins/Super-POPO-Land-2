@@ -331,7 +331,7 @@
     }
 
     // ステージの目じるし: 1 目で どんなステージか わかる 小さい たてもの・地形
-    const LANDMARKS = ["hill", "pochi", "cave", "swamp", "castle", "ufo"];
+    const LANDMARKS = ["hill", "pochi", "kabe", "swamp", "castle", "ufo"];
 
     // まだ 行けない ステージは 灰色にする
     function shade(col, locked) {
@@ -368,6 +368,24 @@
             rect(x + dx - 1, y - 14 - h + 4, 3, h, O);
             rect(x + dx, y - 13 - h + 4, 1, h - 1, k(glow ? "#c0f8ff" : "#6ad8f0"));
           }
+          break;
+        }
+        case "kabe": { // かべキックの とう: せまい すきまの 2 本の 高い とう と、ジグザグの 足あと
+          for (const dx of [-10, 6]) {
+            rect(x + dx - 1, y - 27, 7, 28, O);
+            rect(x + dx, y - 26, 5, 26, k("#b8b0a0"));
+            rect(x + dx, y - 26, 5, 2, k("#e8e0d0"));
+            for (let r = 0; r < 4; r++) rect(x + dx + (r % 2 ? 0 : 2), y - 21 + r * 6, 3, 1, k("#7a7262"));
+            rect(x + dx + 4, y - 24, 1, 24, k("#8a8270"));
+          }
+          // 旗 (てっぺん)
+          rect(x + 8, y - 34, 1, 8, O);
+          rect(x + 9, y - 34, 5, 3, k("#ff4a78"));
+          // ジグザグに けって のぼる 点
+          const hop = locked ? 0 : Math.floor(t * 4) % 5;
+          [[-3, -2], [3, -8], [-3, -14], [3, -20], [-1, -26]].forEach(([dx, dy], i) => {
+            rect(x + dx, y + dy, 2, 2, i === hop && !locked ? "#ffffff" : k("#ffd23a"));
+          });
           break;
         }
         case "pochi": { // ポチッと はしれ!: 大きな 赤い スイッチと、点線の 橋
