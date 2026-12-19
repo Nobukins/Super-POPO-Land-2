@@ -5,11 +5,11 @@
 // 穴の上にならべると「敵をふみ台にして渡る」場所になる。トゲの出る時間はクラゲごとに少しずれている。
 // 持ち主: 敵・アイテム係 (roles/actor-designer.md)
 (() => {
-  const SOFT = 2.2;   // やわらかい時間 (秒)
-  const WARN = 0.7;   // 点めつ (まだやわらかい)
-  const SPIKE = 0.9;  // トゲ
+  const SOFT = 3.0;   // やわらかい時間 (秒)
+  const WARN = 0.9;   // 点めつ (まだやわらかい)
+  const SPIKE = 0.6;  // トゲ
   const CYCLE = SOFT + WARN + SPIKE;
-  const BOUNCE = 470; // ふんだ時にはねる強さ (ふつうのふみつけは 300 くらい)
+  const BOUNCE = 440; // ふんだ時にはねる強さ (ふつうのふみつけは 300 くらい)
 
   function phase(a) {
     return (a.t + a.data.offset) % CYCLE;
@@ -48,7 +48,7 @@
         return;
       }
       const prevBottom = p.y + p.h - p.vy * api.dt;
-      if (p.vy > 0 && prevBottom <= a.y + 8) {
+      if (p.vy > 0 && prevBottom <= a.y + 10) {
         api.bouncePlayer(BOUNCE);
         a.data.squish = 0.18;
         api.emit("stomp");
