@@ -333,21 +333,35 @@
   }
 
   // ---------------------------------------------------------------- backgrounds
+  // ポポランドII の丘: 1 作目の丸い丘の、てっぺんを少しとがらせた形。すそは丸いまま
   function hillsLayer(th) {
     return paint(512, 120, (g, p, r) => {
       const hills = [[90, 120, 70, "#3fae50"], [260, 120, 50, "#4cbc5c"], [420, 120, 80, "#3fae50"]];
+      // 丸い丘 (1 作目と同じ) の上に、てっぺんだけ少し持ち上げた「とんがり」をのせる
+      const TIP_W = 0.38; // とんがりの幅 (丘の半分の幅に対する割合)
+      const TIP_H = 0.16; // とんがりの高さ (丘の半径に対する割合)
       for (const [cx, cy, rad, col] of hills) {
-        for (let y = 0; y < 120; y++) {
-          for (let x = -rad; x <= rad; x++) {
-            const xx = (cx + x + 512) % 512;
-            const d = Math.hypot(x, (y - cy) * 1.3);
-            if (d <= rad) p(xx, y, d > rad - 2 ? "#1f6a2c" : col);
+        const top = (x) => {
+          const u = Math.abs(x) / rad;
+          if (u >= 1) return Infinity;
+          const round = (rad / 1.3) * Math.sqrt(1 - u * u);
+          const tip = u < TIP_W ? rad * TIP_H * Math.pow(1 - u / TIP_W, 1.6) : 0;
+          return cy - round - tip;
+        };
+        const inside = (x, y) => y >= top(x) && y < 120;
+        for (let x = -rad; x <= rad; x++) {
+          const xx = (cx + x + 512) % 512;
+          for (let y = Math.max(0, Math.floor(top(x))); y < 120; y++) {
+            if (!inside(x, y)) continue;
+            const edge = !inside(x - 2, y) || !inside(x + 2, y) || !inside(x, y - 2);
+            p(xx, y, edge ? "#1f6a2c" : col);
           }
         }
         // 模様
         for (let k = 0; k < 4; k++) {
-          const xx = (cx - 20 + k * 13 + 512) % 512;
-          r(xx, cy - rad * 0.55 + (k % 2) * 10, 3, 6, "#2a8a3a");
+          const x = -20 + k * 13;
+          const yy = Math.round(cy - (cy - top(x)) * 0.55 + (k % 2) * 8);
+          if (inside(x, yy) && inside(x, yy - 4)) r((cx + x + 512) % 512, yy, 3, 6, "#2a8a3a");
         }
       }
     });
