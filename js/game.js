@@ -1387,7 +1387,11 @@
         break;
       }
       case "village":
-        if (village.update(dt, tap)) openMap(-1);
+      {
+        const r = village.update(dt, tap);
+        if (r === true) openMap(-1);
+        else if (r && r.book) startPrologue(r.book, true); // 本だなの 紙芝居
+      }
         break;
       case "ending":
         updateParticles(dt);
@@ -1701,6 +1705,15 @@
   // タイトルで START を押すと始まる。A / タップで次のページ、START でスキップ。
   // BGM はクリスタル洞窟の曲をオルゴール調にした "prologue"。
   // ポポランドII のお話 (湊と考えた: メカこうじょう + 王かん + タマゴ を ぜんぶまぜたもの)
+  // ポポランドI の 紙芝居 (おじいちゃんポポの本だなで 読める)
+  const PROLOGUE1 = [
+    { scene: "peace1", text: "ここは ポポランド。\nピンクの 一つ目モンスター「ポポ」たちが\nのんびり くらす ちいさな ほし。" },
+    { scene: "meteor", text: "ある夜、空から 大きな いん石が\nおちてきた！" },
+    { scene: "king", text: "中から あらわれたのは、\nうちゅうの あばれもの「キングメテオ」！" },
+    { scene: "castle", text: "キングメテオの ふしぎな ちからで、\nグミや カラ、トゲ、パタたちは らんぼうに。\nようがんの お城まで のっとられてしまった！" },
+    { scene: "sleep", text: "ぶじだったのは、のんきに\nおひるねを していた ポポ だけ……。" },
+    { scene: "go", text: "「ポポランドを 取り返すポ！」\nポポの ぼうけんが いま はじまる！" },
+  ];
   const PROLOGUE = [
     { scene: "peace", text: "キングメテオを やっつけて、\nポポランドに 平和が もどった。\nポポたちは また のんびり くらしていた。" },
     { scene: "parts", text: "でも、メカキングメテオの こわれた部品を\nこっそり 拾い集める ロボが いた。\nナゾのロボ「クレイン」だ！" },
@@ -1715,17 +1728,24 @@
   const POPO_BLUE = { 0: "#7ac8ff", 2: "#3a7ac8" };
   const POPO_YELLOW = { 0: "#ffe06a", 2: "#d09a20" };
 
-  function startPrologue() {
+  // book: 1 = ポポランドI、2 = ポポランドII。fromVillage なら 読みおわったら 村にもどる
+  function startPrologue(book = 2, fromVillage = false) {
     game.mode = "prologue";
     game.modeTime = 0;
-    game.prologue = { page: 0, t: 0, slide: 1 };
+    game.prologue = { page: 0, t: 0, slide: 1, pages: book === 1 ? PROLOGUE1 : PROLOGUE, fromVillage };
     if (document.fonts && document.fonts.load) document.fonts.load(PRO_FONT, "ポ").catch(() => {});
     ["grass", "castle", "space"].forEach(tilesetFor);
-    Snd.playMusic("prologue");
+    Snd.playMusic(book === 1 ? "prologueCave" : "prologue");
   }
 
   function endPrologue() {
     Snd.stopMusic();
+    if (game.prologue.fromVillage) {
+      game.mode = "village";
+      game.modeTime = 0;
+      village.resume();
+      return;
+    }
     newGame();
   }
 
@@ -1736,10 +1756,10 @@
     if (game.modeTime < 0.3) return;
     if (Input.pressed("start")) { endPrologue(); return; }
     if (tap || Input.pressed("jump") || Input.pressed("run")) {
-      const len = Array.from(PROLOGUE[pr.page].text).length;
+      const len = Array.from(pr.pages[pr.page].text).length;
       if (pr.t * 20 < len) {
         pr.t = len / 20 + 0.01; // 文字送り中なら全部表示
-      } else if (pr.page < PROLOGUE.length - 1) {
+      } else if (pr.page < pr.pages.length - 1) {
         pr.page++;
         pr.t = 0;
         pr.slide = 1; // 紙芝居を引き抜くように、次の絵が右から入ってくる
@@ -1803,6 +1823,21 @@
       ctx.drawImage(A.popoFrame(hop > 6 ? "jump" : "idle", "blue", POPO_BLUE, true), 140, gy - 30 - hop);
       const walk = Math.floor(t * 4) % 2 ? "walk_left1" : "walk_left2";
       ctx.drawImage(A.popoFrame(walk, "yellow" + walk, POPO_YELLOW), 250 - ((t * 14) % 60), gy - 30);
+    },
+    // ポポランドI の 1 ページ目 (まだ 村が ない ころの 草原)
+    peace1(t) {
+      sceneBands(["#5cb8ff", "#72c4ff", "#8ad0ff", "#a4dcff", "#bfe8ff"]);
+      sceneLayer("grass", 0, 4, t * 6);
+      sceneLayer("grass", 1, 4);
+      sceneGround("grass", PH - 22);
+      const gy = PH - 22;
+      const hop = Math.abs(Math.sin(t * 3)) * 10;
+      ctx.drawImage(A.popoFrame("idle"), 60, gy - 30);
+      ctx.drawImage(A.popoFrame(hop > 6 ? "jump" : "idle", "blue", POPO_BLUE, true), 130, gy - 30 - hop);
+      const walk = Math.floor(t * 4) % 2 ? "walk_left1" : "walk_left2";
+      ctx.drawImage(A.popoFrame(walk, "yellow" + walk, POPO_YELLOW), 250 - ((t * 14) % 60), gy - 30);
+      ctx.drawImage(berryArt, 100, gy - 16);
+      ctx.drawImage(berryArt, 200, gy - 16);
     },
     meteor(t) {
       sceneBands(["#05030f", "#080520", "#0c072a", "#120a36", "#180e40"]);
@@ -2167,7 +2202,8 @@
 
   function drawPrologue() {
     const pr = game.prologue;
-    const page = PROLOGUE[pr.page];
+    const PAGES = pr.pages;
+    const page = PAGES[pr.page];
     ctx.fillStyle = "#1a1030";
     ctx.fillRect(0, 0, W, H);
     // 紙芝居の木の枠
@@ -2189,7 +2225,7 @@
     if (slideX > 0 && pr.page > 0) {
       ctx.save();
       ctx.translate(PX + slideX - PW, PY);
-      SCENES[PROLOGUE[pr.page - 1].scene](game.modeTime);
+      SCENES[PAGES[pr.page - 1].scene](game.modeTime);
       ctx.restore();
     }
     ctx.translate(PX + slideX, PY);
@@ -2215,9 +2251,9 @@
     });
     const done = pr.t * 20 >= chars.length;
     if (done && Math.floor(game.modeTime * 3) % 2 === 0) {
-      A.drawText(ctx, pr.page < PROLOGUE.length - 1 ? "NEXT >" : "START!", PX + PW + 4, H - 17, "#ffd23a", { align: "right", outline: A.OUTLINE });
+      A.drawText(ctx, pr.page < PAGES.length - 1 ? "NEXT >" : pr.fromVillage ? "おわり" : "START!", PX + PW + 4, H - 17, "#ffd23a", { align: "right", outline: A.OUTLINE });
     }
-    A.drawText(ctx, `${pr.page + 1}/${PROLOGUE.length}`, PX + PW + 4, ty + 4, "#8a80b0", { align: "right" });
+    A.drawText(ctx, `${pr.page + 1}/${PAGES.length}`, PX + PW + 4, ty + 4, "#8a80b0", { align: "right" });
     A.drawText(ctx, "START: SKIP", PX - 4, H - 16, "#8a80b0");
   }
 

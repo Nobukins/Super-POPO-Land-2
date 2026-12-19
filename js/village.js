@@ -43,7 +43,8 @@
     { x: 800, col: "#7ac8ff", dark: "#3a7ac8", who: { pal: BLUE, name: "おじいちゃんポポ",
       talk: ["ゴホン。 1-1 の どこかに\nニセブロックが かくれておる。", "あやしい レンガは\n下から たたくのじゃ！"] },
       room: { wall: "#d8e4f8", wall2: "#a8bce0", rx: 236, beard: true, items: [
-        { kind: "books", x: 312, lines: ["『ポポランドの れきし』…\nキングメテオを たおした お話が\nのってるポ！"] },
+        { kind: "books", x: 312, lines: ["『ポポランドの れきし』…\n紙芝居の 本が ならんでるポ。", "どの 紙芝居を 読むポ？"],
+          choice: ["ポポランドI", "ポポランドII", "やめる"] },
         { kind: "photo", x: 160, lines: ["わかいころの\nおじいちゃんの しゃしんだポ。"] },
       ] } },
   ];
@@ -146,6 +147,7 @@
         if (it.kind === "anvil") st.sparkT = 0;
         if (it.kind === "bell") st.bellT = 0;
         say("ポポ", again ? [it.once] : it.lines, it.x);
+        if (it.choice) st.talk.choice = { opts: it.choice, i: 0 };
         if (it.bubbleDx) st.talk.bx = it.x + it.bubbleDx;
         if (it.delay) st.talk.delay = it.delay; // 鐘が ゆれるのを 見てから お話し
         return;
@@ -197,6 +199,21 @@
 
       // お話し中: ボタンで次へ。歩くと おしまい
       if (st.talk && st.talk.delay > 0) { st.talk.delay -= dt; return false; }
+      // えらぶ ところ (本だなの 紙芝居)。↑↓ で えらんで A で きめる
+      const ch = st.talk && st.talk.choice && st.talk.i === st.talk.lines.length - 1 ? st.talk.choice : null;
+      if (ch) {
+        if (Input.pressed("up") || Input.pressed("down")) {
+          ch.i = (ch.i + (Input.pressed("up") ? ch.opts.length - 1 : 1)) % ch.opts.length;
+          Snd.play("select");
+        } else if (Input.pressed("jump") || Input.pressed("start") || tap) {
+          const pick = ch.i;
+          st.talk = null;
+          if (pick < 2) { Snd.play("appear"); return { book: pick + 1 }; }
+        } else if (Input.held("left") || Input.held("right")) {
+          st.talk = null;
+        }
+        return false;
+      }
       if (st.talk) {
         if (Input.pressed("jump") || Input.pressed("up") || Input.pressed("start") || tap) {
           st.talk.i++;
@@ -462,7 +479,9 @@
     }
 
     function bubble(t) {
-      const lines = t.lines[t.i].split("\n");
+      const ch = t.choice && t.i === t.lines.length - 1 ? t.choice : null;
+      const text = t.lines[t.i].split("\n");
+      const lines = ch ? text.concat(ch.opts.map((o, k) => (k === ch.i ? "▶ " : "　 ") + o)) : text;
       ctx.font = JP_FONT;
       const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16;
       const h = lines.length * 15 + 22;
@@ -484,7 +503,11 @@
       ctx.fillStyle = "#c84a88";
       ctx.fillText(t.name, bx + 8, by + 4);
       ctx.fillStyle = "#1a1030";
-      lines.forEach((l, i) => ctx.fillText(l, bx + 8, by + 19 + i * 15));
+      lines.forEach((l, i) => {
+        const k = i - text.length;
+        ctx.fillStyle = k < 0 ? "#1a1030" : k === ch.i ? "#c84a88" : "#8a80a0";
+        ctx.fillText(l, bx + 8, by + 19 + i * 15);
+      });
       if (Math.floor(st.t * 3) % 2 === 0) {
         ctx.fillStyle = "#c84a88";
         ctx.fillRect(bx + w - 9, by + h - 6, 5, 2); ctx.fillRect(bx + w - 8, by + h - 4, 3, 2);
@@ -1068,7 +1091,13 @@
       }
     }
 
-    return { open, update, draw, drawScene, GROUND, get leftSide() { return p.x < WORLD_W / 2; } };
+    // 紙芝居から もどってきたとき (いた場所のまま)
+    function resume() {
+      st.talk = null; st.enterT = 0; st.leaveT = -1; st.door = null;
+      Snd.playMusic("village");
+    }
+
+    return { open, resume, update, draw, drawScene, GROUND, get leftSide() { return p.x < WORLD_W / 2; } };
   }
 
   window.PopoVillage = { create };
