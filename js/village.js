@@ -23,13 +23,29 @@
   // 家 (x はまん中, 色, 住んでいる人)
   const HOUSES = [
     { x: 150, col: "#ff8ac0", dark: "#c84a88", who: { pal: BLUE, name: "おかあさんポポ",
-      talk: ["あら、ぼうけんに 行くの？", "おなかが すいたら\nポポベリーを 食べるのよ。"] } },
+      talk: ["あら、ぼうけんに 行くの？", "おなかが すいたら\nポポベリーを 食べるのよ。"] },
+      room: { wall: "#ffd0e4", wall2: "#f0a8c8", rx: 250, items: [
+        { kind: "pie", x: 180, lines: ["ポポベリーの パイ！\nひときれ もらったポ。 おいしい〜！"], once: "あとで みんなで 食べるポ。" },
+        { kind: "stove", x: 310, lines: ["ぐつぐつ…\nポポベリーの スープだポ。"] },
+      ] } },
     { x: 400, col: "#7ac8ff", dark: "#3a7ac8", who: { pal: YELLOW, name: "かじやポポ",
-      talk: ["トンテンカン！", "クレインの ロボは かたいけど、\nふんづければ たおせるポ！"] } },
+      talk: ["トンテンカン！", "クレインの ロボは かたいけど、\nふんづければ たおせるポ！"] },
+      room: { wall: "#c8e4ff", wall2: "#9ac0e8", rx: 232, hammer: true, items: [
+        { kind: "anvil", x: 186, lines: ["カーン！\n…手が しびれたポ〜。"], sfx: "bump" },
+        { kind: "forge", x: 300, lines: ["あつい！\nかまどの 火が ごうごう もえてるポ。"] },
+      ] } },
     { x: 610, col: "#ffe06a", dark: "#d09a20", who: { pal: GREEN, name: "ねぼすけポポ",
-      talk: ["ふぁ〜あ… まだ ねむいポ…", "…ぐう。"] } },
+      talk: ["むにゃ… あと 5 分…", "…ぐう。"] },
+      room: { wall: "#fff0b0", wall2: "#f0d070", rx: 236, sleep: true, items: [
+        { kind: "clock", x: 312, lines: ["チクタク チクタク…\nもう お昼だポ。"] },
+        { kind: "plant", x: 160, lines: ["おはなに 水を あげたポ。"] },
+      ] } },
     { x: 800, col: "#ff8ac0", dark: "#c84a88", who: { pal: BLUE, name: "おじいちゃんポポ",
-      talk: ["ゴホン。 1-1 の どこかに\nニセブロックが かくれておる。", "あやしい レンガは\n下から たたくのじゃ！"] } },
+      talk: ["ゴホン。 1-1 の どこかに\nニセブロックが かくれておる。", "あやしい レンガは\n下から たたくのじゃ！"] },
+      room: { wall: "#e8d8f8", wall2: "#c0a8e0", rx: 236, beard: true, items: [
+        { kind: "books", x: 312, lines: ["『ポポランドの れきし』…\nキングメテオを たおした お話が\nのってるポ！"] },
+        { kind: "photo", x: 160, lines: ["わかいころの\nおじいちゃんの しゃしんだポ。"] },
+      ] } },
   ];
 
   // 村の ポポたち (外を歩いている)
@@ -57,52 +73,71 @@
   function create(env) {
     const { ctx, W, H, A, Input, Snd, berry, bg, tiles } = env;
     const p = { x: 40, y: GROUND, vy: 0, face: 1, ground: true, walkT: 0 };
-    const st = { t: 0, cam: 0, talk: null, leaveT: -1, enterT: 0, out: null };
+    const st = { t: 0, cam: 0, talk: null, leaveT: -1, enterT: 0, out: null, room: null, door: null, used: new Set() };
+    const DOOR_X = 44; // 家の中の ドアの位置
     const npcs = NPCS.map((n) => ({ ...n, cx: n.x, dir: 1 }));
     const eaten = new Set();
 
     function open() {
       p.x = 56; p.y = GROUND; p.vy = 0; p.face = 1; p.ground = true;
-      st.t = 0; st.talk = null; st.leaveT = -1; st.enterT = 0; st.out = null;
+      st.t = 0; st.talk = null; st.leaveT = -1; st.enterT = 0; st.out = null; st.room = null; st.door = null; st.used.clear();
       eaten.clear();
       Snd.playMusic("village");
     }
 
-    // いちばん近くの お話しできる相手
+    // 家の中の人 (お話し用に npc と同じ形にする)
+    function resident(h) {
+      if (!h.res) h.res = { ...h.who, cx: h.room.rx, face: -1, range: 0 };
+      return h.res;
+    }
+
+    // いちばん近くの お話しできる相手 / 入れるドア / さわれるもの
     function nearby() {
       let best = null, bd = 26;
-      for (const n of npcs) {
-        const d = Math.abs(n.cx - p.x);
-        if (d < bd) { bd = d; best = { kind: "npc", ref: n }; }
+      const pick = (d, max, o) => { if (d < max && d < bd) { bd = d; best = o; } };
+      if (st.room) {
+        const h = st.room;
+        pick(Math.abs(DOOR_X - p.x), 14, { kind: "exit", x: DOOR_X });
+        pick(Math.abs(h.room.rx - p.x), 26, { kind: "npc", ref: resident(h), x: h.room.rx });
+        for (const it of h.room.items) pick(Math.abs(it.x - p.x), 20, { kind: "item", ref: it, x: it.x });
+        return best;
       }
-      for (const h of HOUSES) {
-        const d = Math.abs(h.x - p.x);
-        if (d < 14 && d < bd) { bd = d; best = { kind: "house", ref: h }; }
-      }
-      for (const b of BUSHES) {
-        const d = Math.abs(b - p.x);
-        if (d < 18 && d < bd && !eaten.has(b)) { bd = d; best = { kind: "bush", ref: b }; }
-      }
+      for (const n of npcs) pick(Math.abs(n.cx - p.x), 26, { kind: "npc", ref: n, x: n.cx });
+      for (const h of HOUSES) pick(Math.abs(h.x - p.x), 14, { kind: "house", ref: h, x: h.x });
+      for (const b of BUSHES) if (!eaten.has(b)) pick(Math.abs(b - p.x), 18, { kind: "bush", ref: b, x: b });
       return best;
+    }
+
+    function say(name, lines, x, who = null) {
+      st.talk = { who, name, lines, i: 0, x, y: GROUND - 34 };
     }
 
     function startTalk(target) {
       if (target.kind === "bush") {
         eaten.add(target.ref);
         Snd.play("coin");
-        st.talk = { who: null, name: "ポポ", lines: ["ポポベリーを 食べた！\nあまくて おいしいポ〜！"], i: 0, x: p.x, y: p.y - 34 };
+        say("ポポ", ["ポポベリーを 食べた！\nあまくて おいしいポ〜！"], p.x);
         return;
       }
-      const who = target.kind === "house" ? target.ref.who : target.ref;
-      if (target.kind === "house") {
-        st.out = { house: target.ref, t: 0 };
+      if (target.kind === "house" || target.kind === "exit") {
+        // ドアを開けて 中へ / 外へ (くらくなって 切りかわる)
+        st.door = { t: 0, to: target.kind === "house" ? target.ref : null };
         Snd.play("bump");
-      } else {
-        Snd.play("select");
+        return;
       }
-      const x = target.kind === "house" ? target.ref.x : target.ref.cx;
-      st.talk = { who, name: who.name, lines: who.talk, i: 0, x, y: GROUND - 34 };
-      if (target.kind === "npc") target.ref.face = p.x < target.ref.cx ? -1 : 1;
+      if (target.kind === "item") {
+        const it = target.ref;
+        const again = it.once && st.used.has(it);
+        st.used.add(it);
+        Snd.play(again ? "select" : it.sfx || (it.once ? "coin" : "select"));
+        if (it.kind === "anvil") st.sparkT = 0;
+        say("ポポ", again ? [it.once] : it.lines, it.x);
+        return;
+      }
+      const who = target.ref;
+      Snd.play("select");
+      say(who.name, who.talk, target.x, who);
+      if (!who.sleep) who.face = p.x < target.x ? -1 : 1;
     }
 
     function update(dt, tap) {
@@ -113,6 +148,25 @@
         return st.leaveT > 0.6;
       }
       if (st.out) st.out.t += dt;
+      if (st.sparkT !== undefined) st.sparkT += dt;
+      if (st.door) {
+        st.door.t += dt;
+        if (st.door.t >= 0.25 && !st.door.swapped) {
+          st.door.swapped = true;
+          if (st.door.to) { // 中へ
+            st.outsideX = p.x;
+            st.room = st.door.to;
+            p.x = DOOR_X + 18; p.face = 1;
+          } else { // 外へ
+            p.x = st.room.x; p.face = 1;
+            st.room = null;
+          }
+          p.y = GROUND; p.vy = 0; p.ground = true;
+          st.cam = st.room ? 0 : Math.max(0, Math.min(WORLD_W - W, p.x - W / 2));
+        }
+        if (st.door.t >= 0.5) st.door = null;
+        return false;
+      }
 
       // 村のポポたちが うろうろ歩く (お話し中の人は止まる)
       for (const n of npcs) {
@@ -153,6 +207,11 @@
       p.y += p.vy * dt;
       if (p.y >= GROUND) { p.y = GROUND; p.vy = 0; p.ground = true; }
 
+      if (st.room) { // 家の中: かべで止まる
+        p.x = Math.max(24, Math.min(W - 24, p.x));
+        st.cam = 0;
+        return false;
+      }
       // はしまで行くとマップへ
       if (p.x < 6 || p.x > WORLD_W - 6) {
         p.x = Math.max(6, Math.min(WORLD_W - 6, p.x));
@@ -212,7 +271,7 @@
         ctx.fillRect(cx - 8, base - 30, 16, 2);
       }
       // ドア
-      const opened = st.out && st.out.house === h;
+      const opened = (st.out && st.out.house === h) || (st.door && st.door.to === h);
       ctx.fillStyle = "#1a1030";
       ctx.beginPath(); ctx.ellipse(cx, base, 9, 15, 0, Math.PI, 0); ctx.fill();
       ctx.fillStyle = opened ? "#2a1a10" : "#8a5428";
@@ -427,7 +486,214 @@
       [st.t, st.cam, p.x] = keep;
     }
 
+    // ---------------------------------------------------------------- 家の中
+    function box(x, y, w, h, col, line = "#1a1030") {
+      ctx.fillStyle = line; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, w + 2, h + 2);
+      ctx.fillStyle = col; ctx.fillRect(Math.round(x), Math.round(y), w, h);
+    }
+
+    function drawItem(h, it) {
+      const x = it.x, g = GROUND, t = st.t;
+      const used = st.used.has(it);
+      switch (it.kind) {
+        case "pie": {
+          box(x - 22, g - 24, 44, 5, "#a86a38");
+          box(x - 18, g - 19, 4, 19, "#8a5428"); box(x + 14, g - 19, 4, 19, "#8a5428");
+          // パイ (食べると ひときれ へる)
+          ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(x, g - 28, 13, 6, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#e8b060"; ctx.beginPath(); ctx.ellipse(x, g - 28, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#8a3ab8"; ctx.beginPath(); ctx.ellipse(x, g - 29, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
+          if (used) { ctx.fillStyle = "#a86a38"; ctx.beginPath(); ctx.moveTo(x, g - 28); ctx.lineTo(x + 13, g - 31); ctx.lineTo(x + 13, g - 24); ctx.fill(); }
+          if (!used) for (let k = 0; k < 2; k++) { // ゆげ
+            const q = (t * 0.6 + k / 2) % 1;
+            ctx.fillStyle = `rgba(255,255,255,${0.7 * (1 - q)})`;
+            ctx.fillRect(Math.round(x - 4 + k * 7 + Math.sin(q * 6) * 2), Math.round(g - 36 - q * 14), 2, 3);
+          }
+          break;
+        }
+        case "stove": {
+          box(x - 18, g - 30, 36, 30, "#5a5a6a");
+          box(x - 12, g - 18, 24, 12, "#2a1a1a");
+          ctx.fillStyle = Math.floor(t * 8) % 2 ? "#ff8a2a" : "#ffd23a";
+          ctx.fillRect(x - 9, g - 12, 18, 5); ctx.fillRect(x - 5, g - 15, 10, 3);
+          box(x - 12, g - 42, 24, 12, "#7a7a8a"); // なべ
+          ctx.fillStyle = "#9a5ac8"; ctx.fillRect(x - 11, g - 42, 22, 2);
+          for (let k = 0; k < 3; k++) {
+            const q = (t * 0.5 + k / 3) % 1;
+            ctx.fillStyle = `rgba(255,255,255,${0.6 * (1 - q)})`;
+            ctx.beginPath(); ctx.arc(x - 6 + k * 6 + Math.sin(q * 5 + k) * 3, g - 46 - q * 20, 2 + q * 3, 0, Math.PI * 2); ctx.fill();
+          }
+          break;
+        }
+        case "anvil": {
+          box(x - 8, g - 10, 16, 10, "#3a3a4a");
+          box(x - 4, g - 18, 8, 8, "#4a4a5a");
+          box(x - 16, g - 26, 30, 8, "#5a5a6a");
+          ctx.fillStyle = "#8a8a9a"; ctx.fillRect(x - 15, g - 26, 28, 2);
+          ctx.fillStyle = "#4a4a5a"; ctx.fillRect(x + 13, g - 24, 6, 3);
+          const sp = st.sparkT !== undefined && st.sparkT < 0.4 ? st.sparkT : (h.room.hammer && (t % 1.2) < 0.25 ? t % 1.2 : -1);
+          if (sp >= 0) for (let k = 0; k < 6; k++) { // 火花
+            const a = -Math.PI * (0.15 + k * 0.14);
+            ctx.fillStyle = k % 2 ? "#ffd23a" : "#ff8a2a";
+            ctx.fillRect(Math.round(x + Math.cos(a) * sp * 70), Math.round(g - 28 + Math.sin(a) * sp * 60 + sp * sp * 80), 2, 2);
+          }
+          break;
+        }
+        case "forge": {
+          box(x - 22, g - 56, 44, 56, "#9a4a3a");
+          ctx.fillStyle = "#7a3a2a";
+          for (let r = 0; r < 7; r++) for (let c = 0; c < 4; c++) ctx.fillRect(x - 22 + c * 11 + (r % 2) * 5, g - 56 + r * 8, 1, 8);
+          for (let r = 1; r < 7; r++) ctx.fillRect(x - 22, g - 56 + r * 8, 44, 1);
+          ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(x, g - 14, 14, 13, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(x - 14, g - 14, 28, 14);
+          const fl = Math.sin(t * 12) * 2;
+          ctx.fillStyle = "#ff5a1a"; ctx.beginPath(); ctx.ellipse(x, g - 2, 12, 9 + fl, 0, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = "#ffd23a"; ctx.beginPath(); ctx.ellipse(x, g - 2, 7, 6 - fl, 0, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = "rgba(255,140,40,0.18)"; ctx.beginPath(); ctx.arc(x, g - 10, 34, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case "clock": {
+          box(x - 10, g - 64, 20, 64, "#8a5428");
+          ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.arc(x, g - 52, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fff6e0"; ctx.beginPath(); ctx.arc(x, g - 52, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#1a1030"; ctx.fillRect(x, g - 57, 1, 5); ctx.fillRect(x, g - 52, 4, 1);
+          box(x - 6, g - 40, 12, 32, "#5a3418");
+          const sw = Math.sin(t * Math.PI) * 4; // ふりこ
+          ctx.fillStyle = "#d0a030"; ctx.fillRect(Math.round(x + sw * 0.5), g - 38, 1, 20);
+          ctx.beginPath(); ctx.arc(x + sw, g - 16, 3, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case "plant": {
+          ctx.fillStyle = "#2e7a2a";
+          for (const [dx, dy] of [[-6, -26], [5, -30], [0, -36], [-9, -18], [9, -20]]) { ctx.beginPath(); ctx.ellipse(x + dx, g + dy, 5, 3, dx * 0.1, 0, Math.PI * 2); ctx.fill(); }
+          ctx.fillStyle = "#ff8ac0"; ctx.beginPath(); ctx.arc(x, g - 38, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#2e7a2a"; ctx.fillRect(x, g - 34, 1, 20);
+          box(x - 8, g - 14, 16, 14, "#c86a3a");
+          ctx.fillStyle = "#e88a4a"; ctx.fillRect(x - 9, g - 15, 18, 3);
+          break;
+        }
+        case "books": {
+          box(x - 22, g - 66, 44, 66, "#6a3a18");
+          const cols = ["#e83a4a", "#3a7ac8", "#ffd23a", "#4a9a3a", "#9a5ac8", "#ff8ac0"];
+          for (let r = 0; r < 3; r++) {
+            ctx.fillStyle = "#3a2010"; ctx.fillRect(x - 20, g - 64 + r * 21, 40, 19);
+            for (let c = 0; c < 7; c++) {
+              const hh = 12 + ((r * 7 + c) * 5) % 6;
+              ctx.fillStyle = cols[(r * 3 + c) % cols.length];
+              ctx.fillRect(x - 19 + c * 5 + (c > 4 ? 2 : 0), g - 64 + r * 21 + 19 - hh, 4, hh);
+            }
+          }
+          break;
+        }
+        case "photo": {
+          box(x - 16, g - 90, 32, 28, "#d0a030");
+          ctx.fillStyle = "#bfe8ff"; ctx.fillRect(x - 13, g - 87, 26, 22);
+          ctx.fillStyle = "#74c850"; ctx.fillRect(x - 13, g - 70, 26, 5);
+          ctx.drawImage(A.popoFrame("idle", "photo", { 0: "#c8a8e8", 2: "#8a6ab8" }), x - 9, g - 86, 18, 18);
+          box(x - 16, g - 30, 32, 5, "#a86a38"); // 小さい つくえ
+          box(x - 12, g - 25, 4, 25, "#8a5428"); box(x + 8, g - 25, 4, 25, "#8a5428");
+          ctx.fillStyle = "#ffd23a"; ctx.fillRect(x - 3, g - 38, 6, 8); // ろうそく
+          ctx.fillStyle = Math.floor(t * 6) % 2 ? "#ff8a2a" : "#ffd23a"; ctx.fillRect(x - 1, g - 42, 2, 4);
+          break;
+        }
+      }
+    }
+
+    function drawResident(h) {
+      const r = resident(h), x = h.room.rx, g = GROUND, t = st.t;
+      const talking = st.talk && st.talk.who === r;
+      if (h.room.sleep) {
+        // ベッドで ねている
+        box(x - 32, g - 30, 6, 30, "#8a5428"); box(x + 26, g - 20, 6, 20, "#8a5428");
+        box(x - 28, g - 16, 56, 10, "#a86a38");
+        const breathe = Math.round(Math.sin(t * 2) * 1);
+        ctx.drawImage(A.popoFrame("idle", "bed" + r.name, r.pal), x - 30, g - 42 + breathe, 28, 28);
+        ctx.fillStyle = "#1a1030"; ctx.fillRect(x - 19, g - 30 + breathe, 7, 2); // とじた目
+        box(x - 24, g - 26, 50, 12, "#7ac8ff"); // ふとん
+        ctx.fillStyle = "#ffffff";
+        for (let k = 0; k < 5; k++) ctx.fillRect(x - 20 + k * 10, g - 22, 4, 4);
+        if (!talking) for (let k = 0; k < 3; k++) { // Zzz
+          const q = (t * 0.5 + k / 3) % 1;
+          ctx.globalAlpha = 1 - q;
+          label("Z", x - 6 + q * 20 + k * 2, g - 52 - q * 26 - k * 4, "#9ad0ff");
+          ctx.globalAlpha = 1;
+        }
+        return;
+      }
+      if (h.room.beard) { // ゆりいす
+        const rock = Math.sin(t * 2) * 2;
+        box(x + 4, g - 44 + rock, 6, 30, "#8a5428");
+        box(x - 14, g - 16, 26, 5, "#8a5428");
+        ctx.fillStyle = "#5a3418"; ctx.beginPath(); ctx.ellipse(x, g - 2, 18, 3, 0, Math.PI, 0); ctx.fill();
+      }
+      const hop = h.room.hammer && !talking ? (t % 1.2 < 0.25 ? 3 : 0) : 0;
+      popo(r.pal, x, g, r.face || -1, false, hop, "in" + r.name);
+      if (h.room.hammer) { // かなづち
+        const up = !talking && t % 1.2 > 0.9;
+        ctx.fillStyle = "#6a3a18"; ctx.fillRect(x - 22, up ? g - 34 : g - 24, 10, 2);
+        box(x - 26, up ? g - 38 : g - 28, 6, 8, "#7a7a8a");
+      }
+      if (h.room.beard) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x - 6, g - 13, 12, 4); ctx.fillRect(x - 4, g - 9, 8, 3); ctx.fillRect(x - 2, g - 6, 4, 2);
+      }
+    }
+
+    function drawRoom(h) {
+      const R = h.room, g = GROUND;
+      ctx.fillStyle = "#1a1030";
+      ctx.fillRect(0, 0, W, H);
+      // まるい かべと天井 (ポポの おなかの中みたい)
+      ctx.fillStyle = R.wall2;
+      ctx.beginPath(); ctx.ellipse(W / 2, g, W / 2 + 6, g - 22, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = R.wall;
+      ctx.beginPath(); ctx.ellipse(W / 2, g, W / 2 + 2, g - 26, 0, Math.PI, 0); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(W / 2, g, W / 2 + 2, g - 26, 0, Math.PI, 0); ctx.clip();
+      ctx.fillStyle = R.wall2;
+      for (let x = 12; x < W; x += 32) for (let y = 56; y < g - 30; y += 28) ctx.fillRect(x + ((y / 28) % 2) * 16, y, 3, 3); // かべの もよう
+      ctx.fillRect(0, g - 30, W, 3);
+      ctx.restore();
+      // ひとつ目の まど (中から見ると 空が見える)
+      const wx = W / 2, wy = 70;
+      ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.arc(wx, wy, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(wx, wy, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#8ad0ff"; ctx.beginPath(); ctx.arc(wx, wy, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.arc(wx, wy, 18, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = "#ffffff";
+      const cl = ((st.t * 4) % 50) - 25;
+      ctx.fillRect(Math.round(wx + cl - 5), wy - 6, 10, 3); ctx.fillRect(Math.round(wx + cl - 3), wy - 8, 6, 2);
+      ctx.fillStyle = "#74c850"; ctx.fillRect(wx - 18, wy + 8, 36, 10);
+      ctx.restore();
+      ctx.fillStyle = "#1a1030"; ctx.fillRect(wx - 1, wy - 18, 2, 36); ctx.fillRect(wx - 18, wy - 1, 36, 2);
+      // 天井の ランプ
+      for (const lx of [wx - 90, wx + 90]) {
+        ctx.fillStyle = "#1a1030"; ctx.fillRect(lx, 40, 1, 22);
+        ctx.fillStyle = "rgba(255,240,160,0.25)"; ctx.beginPath(); ctx.arc(lx, 66, 16, 0, Math.PI * 2); ctx.fill();
+        box(lx - 5, 62, 10, 7, "#ffe878");
+      }
+      // ゆか
+      ctx.fillStyle = "#a86a38"; ctx.fillRect(0, g, W, H - g);
+      ctx.fillStyle = "#8a5428";
+      for (let y = g + 8; y < H; y += 9) ctx.fillRect(0, y, W, 1);
+      for (let y = g; y < H; y += 9) for (let x = ((y / 9) % 2) * 24; x < W; x += 48) ctx.fillRect(x, y, 1, 9);
+      ctx.fillStyle = "#1a1030"; ctx.fillRect(0, g, W, 2);
+      // じゅうたん
+      ctx.fillStyle = "#c84a88"; ctx.beginPath(); ctx.ellipse(W / 2 + 20, g + 14, 70, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ff8ac0"; ctx.beginPath(); ctx.ellipse(W / 2 + 20, g + 14, 62, 6, 0, 0, Math.PI * 2); ctx.fill();
+      // ドア (外の光)
+      ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(DOOR_X, g, 16, 36, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#8a5428"; ctx.beginPath(); ctx.ellipse(DOOR_X, g, 15, 35, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(DOOR_X, g, 11, 31, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#bfe8ff"; ctx.beginPath(); ctx.ellipse(DOOR_X, g, 10, 30, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#74c850"; ctx.fillRect(DOOR_X - 10, g - 8, 20, 8);
+      ctx.fillStyle = "#5aac3e"; ctx.fillRect(DOOR_X - 6, g - 10, 2, 2); ctx.fillRect(DOOR_X + 3, g - 11, 2, 3);
+      for (const it of R.items) drawItem(h, it);
+      drawResident(h);
+    }
+
     function draw() {
+      if (st.room) { drawInside(); return; }
       drawBg();
       // 地面
       const T = 16;
@@ -456,18 +722,33 @@
         popo(h.who.pal, h.x - st.cam + 6 + 16 * q, GROUND, -1, false, Math.sin(q * Math.PI) * 4, "h" + h.who.name);
       }
       for (const n of npcs) drawNpc(n);
-      // ポポ
-      const moving = !st.talk && (Input.held("left") || Input.held("right")) && p.ground;
+      drawPlayer();
+      drawUi("ポポむら");
+    }
+
+    function drawPlayer() {
+      const moving = !st.talk && !st.door && (Input.held("left") || Input.held("right")) && p.ground;
       let frame = "idle";
       if (!p.ground) frame = "jump";
       else if (moving) frame = (p.face > 0 ? "walk_right" : "walk_left") + (Math.floor(p.walkT * 8) % 2 ? 1 : 2);
       ctx.drawImage(A.popoFrame(frame, "normal", null, !p.ground && p.face < 0), Math.round(p.x - st.cam - 16), Math.round(p.y - 32), 32, 32);
+    }
+
+    function drawInside() {
+      const h = st.room;
+      drawRoom(h);
+      drawPlayer();
+      if (!st.talk && p.ground && Math.abs(p.x - DOOR_X) < 14) label("でる", DOOR_X, GROUND - 62, "#ffffff");
+      drawUi(h.who.name + "の いえ");
+    }
+
+    function drawUi(title) {
       // 話せる相手の上に「！」
-      if (!st.talk && p.ground) {
+      if (!st.talk && !st.door && p.ground) {
         const n = nearby();
         if (n) {
-          const x = n.kind === "npc" ? n.ref.cx : n.kind === "house" ? n.ref.x : n.ref;
-          const y = n.kind === "house" ? GROUND - 20 : GROUND - 44;
+          const x = n.x;
+          const y = n.kind === "house" || n.kind === "exit" ? GROUND - 30 : GROUND - 44;
           const by = Math.round(y - Math.abs(Math.sin(st.t * 5)) * 3);
           ctx.fillStyle = "#1a1030"; ctx.fillRect(Math.round(x - st.cam) - 3, by - 11, 7, 15);
           ctx.fillStyle = "#ffd23a"; ctx.fillRect(Math.round(x - st.cam) - 2, by - 10, 5, 8); ctx.fillRect(Math.round(x - st.cam) - 2, by, 5, 3);
@@ -479,7 +760,7 @@
       ctx.fillRect(0, 0, W, 18);
       ctx.font = JP_FONT; ctx.textBaseline = "top"; ctx.textAlign = "left";
       ctx.fillStyle = "#ffffff";
-      ctx.fillText("ポポむら", 8, 3);
+      ctx.fillText(title, 8, 3);
       ctx.fillStyle = "#ffd23a";
       ctx.textAlign = "right";
       ctx.fillText("↑ か A で おはなし", W - 8, 3);
@@ -488,6 +769,11 @@
       const fade = st.leaveT >= 0 ? Math.min(1, st.leaveT / 0.6) : Math.max(0, 1 - st.enterT / 0.4);
       if (fade > 0) {
         ctx.fillStyle = `rgba(255,255,255,${fade})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      // ドアを 通るときは くらくなる
+      if (st.door) {
+        ctx.fillStyle = `rgba(26,16,48,${1 - Math.abs(st.door.t - 0.25) / 0.25})`;
         ctx.fillRect(0, 0, W, H);
       }
     }
