@@ -11,6 +11,7 @@ export const CORE_FILES = [
   "src/core/registry.js",
   "src/core/contracts.js",
   "src/core/world.js",
+  "src/core/kabe-kick.js",
   "src/core/reach.js",
   "src/core/bot.js",
   "src/core/render.js",

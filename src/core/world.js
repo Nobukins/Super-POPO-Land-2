@@ -37,7 +37,13 @@
       checkpointsReached: new Set(),
       stats: { jumps: 0, stomps: 0, coins: 0, coinSpots: new Set(), deaths: 0, clearTime: null, maxX: 0, deathAt: [] },
       noDeath: !!opts.noDeath,
+      moves: [],            // このステージで使える新しい動き (stage.moves。例 "kabe-kick")
     };
+    for (const id of stageDef.moves || []) {
+      const m = P.moves && P.moves[id];
+      if (m) world.moves.push(m);
+      else P.report(`動き "${id}" がありません (src/core/ にある moves のどれか)`);
+    }
     world.save = { x: stage.start.x, y: stage.start.y, grid: cloneGrid(world.grid), coins: 0 };
     spawnAll(world);
     placePlayer(world);
@@ -262,6 +268,8 @@
 
   function updatePlayer(world, input, dt) {
     const p = world.player;
+    for (const m of world.moves) if (m.input) input = m.input(world, p, input) || input;
+    let jumped = false;
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const max = input.run ? PH.run : PH.walk;
     if (dir) {
@@ -282,10 +290,15 @@
       p.coyote = 0;
       p.onGround = false;
       world.stats.jumps++;
+      jumped = true;
       emit(world, "jump");
     }
     const g = p.vy < 0 && input.jump ? PH.gravityHold : p.vy < 0 ? PH.gravity : PH.gravityFall || PH.gravity;
     p.vy = Math.min(p.vy + g * dt, PH.maxFall);
+    if (world.moves.length) {
+      const h = { jumped, emit: (name, extra) => emit(world, name, extra) };
+      for (const m of world.moves) if (m.air) m.air(world, p, input, dt, h);
+    }
 
     if (moveX(world, p, p.vx * dt)) p.vx = 0;
     p.x = Math.max(0, Math.min(p.x, world.stage.w * T - p.w));
@@ -297,6 +310,7 @@
     }
     p.walkDist += Math.abs(p.vx * dt);
     p.anim = !p.onGround ? "jump" : Math.abs(p.vx) > 5 ? "run" : "idle";
+    for (const m of world.moves) if (m.anim) m.anim(world, p);
 
     // コインとトゲ (体のふちを少しだけ甘くする)
     const m = 3;

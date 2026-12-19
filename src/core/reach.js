@@ -46,6 +46,10 @@
       return true;
     };
 
+    // 新しい動き (stage.moves) があれば、その動きで行ける所も足す
+    const extra = (stageDef.moves || []).map((id) => P.moves && P.moves[id]).filter((m) => m && m.reach)
+      .map((m) => m.reach({ at, free, ground, stand, push, st }));
+
     let sy = st.start.y;
     while (sy < st.h - 1 && !stand(st.start.x, sy)) sy++;
     push(st.start.x, sy);
@@ -54,6 +58,7 @@
       const [x, y] = queue.shift();
       farthest = Math.max(farthest, x);
       if (st.goalX != null && x >= st.goalX) return { reachable: true, farthest: x };
+      for (const fn of extra) fn(x, y);
       for (const d of [-1, 1]) {
         push(x + d, y);
         if (free(x + d, y) && free(x + d, y - 1)) for (const k of [1, 2, 3]) landBelow(x + d * k, y);
