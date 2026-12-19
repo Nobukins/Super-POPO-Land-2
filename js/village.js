@@ -22,27 +22,27 @@
 
   // 家 (x はまん中, 色, 住んでいる人)
   const HOUSES = [
-    { x: 150, col: "#ff8ac0", dark: "#c84a88", who: { pal: BLUE, name: "おかあさんポポ",
+    { x: 150, col: "#7ac8ff", dark: "#3a7ac8", who: { pal: BLUE, name: "おかあさんポポ",
       talk: ["あら、ぼうけんに 行くの？", "おなかが すいたら\nポポベリーを 食べるのよ。"] },
-      room: { wall: "#ffd0e4", wall2: "#f0a8c8", rx: 250, items: [
+      room: { wall: "#d4ecff", wall2: "#a8cef0", rx: 250, items: [
         { kind: "pie", x: 180, lines: ["ポポベリーの パイ！\nひときれ もらったポ。 おいしい〜！"], once: "あとで みんなで 食べるポ。" },
         { kind: "stove", x: 310, lines: ["ぐつぐつ…\nポポベリーの スープだポ。"] },
       ] } },
-    { x: 400, col: "#7ac8ff", dark: "#3a7ac8", sign: "hammer", who: { pal: YELLOW, name: "かじやポポ",
+    { x: 400, col: "#9a9aaa", dark: "#5a5a6a", sign: "hammer", who: { pal: YELLOW, name: "かじやポポ",
       talk: ["トンテンカン！", "クレインの ロボは かたいけど、\nふんづければ たおせるポ！"] },
       room: { wall: "#3a3640", wall2: "#2a2630", rx: 232, hammer: true, dark: true, items: [
         { kind: "anvil", x: 186, lines: ["カーン！\n…手が しびれたポ〜。"], sfx: "bump" },
         { kind: "forge", x: 300, lines: ["あつい！\nかまどの 火が ごうごう もえてるポ。"] },
       ] } },
-    { x: 610, col: "#ffe06a", dark: "#d09a20", who: { pal: GREEN, name: "ねぼすけポポ",
+    { x: 610, col: "#a8e070", dark: "#5a9a3a", who: { pal: GREEN, name: "ねぼすけポポ",
       talk: ["むにゃ… あと 5 分…", "…ぐう。"] },
-      room: { wall: "#fff0b0", wall2: "#f0d070", rx: 236, sleep: true, items: [
+      room: { wall: "#e4f8c8", wall2: "#bce494", rx: 236, sleep: true, items: [
         { kind: "clock", x: 312, lines: ["チクタク チクタク…\nもう お昼だポ。"] },
         { kind: "plant", x: 160, lines: ["おはなに 水を あげたポ。"] },
       ] } },
-    { x: 800, col: "#ff8ac0", dark: "#c84a88", who: { pal: BLUE, name: "おじいちゃんポポ",
+    { x: 800, col: "#7ac8ff", dark: "#3a7ac8", who: { pal: BLUE, name: "おじいちゃんポポ",
       talk: ["ゴホン。 1-1 の どこかに\nニセブロックが かくれておる。", "あやしい レンガは\n下から たたくのじゃ！"] },
-      room: { wall: "#e8d8f8", wall2: "#c0a8e0", rx: 236, beard: true, items: [
+      room: { wall: "#d8e4f8", wall2: "#a8bce0", rx: 236, beard: true, items: [
         { kind: "books", x: 312, lines: ["『ポポランドの れきし』…\nキングメテオを たおした お話が\nのってるポ！"] },
         { kind: "photo", x: 160, lines: ["わかいころの\nおじいちゃんの しゃしんだポ。"] },
       ] } },
@@ -273,7 +273,7 @@
       ctx.restore();
     }
 
-    // ポポの形の家 (大きいの)。まるい屋根、アンテナ 2 本、ひとつ目の窓はときどき まばたき
+    // ポポの形の家 (大きいの)。まるい屋根、アンテナ 2 本、丸い まど。色は 住んでいるポポに 合わせる
     function house(h, sx) {
       const cx = Math.round(sx), base = GROUND;
       const rx = 34, ry = 46;
@@ -295,23 +295,23 @@
       ctx.beginPath(); ctx.ellipse(cx, base, rx, ry, 0, Math.PI, Math.PI * 1.15); ctx.lineTo(cx, base); ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,0.45)";
       ctx.fillRect(cx - 22, base - 36, 4, 8); ctx.fillRect(cx - 18, base - 40, 4, 3);
-      // ひとつ目の窓
-      const blink = (st.t + h.x * 0.01) % 4 < 0.15;
+      // 丸い まど (木のわくに 十字の さん、ガラスが 光る)
+      const wy = base - 30;
       ctx.fillStyle = "#1a1030";
-      ctx.beginPath(); ctx.arc(cx, base - 30, 12, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = blink ? h.dark : "#ffffff";
-      ctx.beginPath(); ctx.arc(cx, base - 30, 10, 0, Math.PI * 2); ctx.fill();
-      if (!blink) {
-        // 目玉はポポのほうを見る
-        const look = Math.max(-4, Math.min(4, (p.x - h.x) / 20));
-        ctx.fillStyle = "#1a1030";
-        ctx.fillRect(cx - 2 + Math.round(look), base - 35, 4, 9);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(cx - 1 + Math.round(look), base - 34, 1, 2);
-      } else {
-        ctx.fillStyle = "#1a1030";
-        ctx.fillRect(cx - 8, base - 30, 16, 2);
-      }
+      ctx.beginPath(); ctx.arc(cx, wy, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#a86a38";
+      ctx.beginPath(); ctx.arc(cx, wy, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#1a1030";
+      ctx.beginPath(); ctx.arc(cx, wy, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#8ad0ff";
+      ctx.beginPath(); ctx.arc(cx, wy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffe8a0"; // 中の あかり
+      ctx.fillRect(cx - 7, wy + 1, 14, 6);
+      ctx.fillStyle = "#ffffff"; // ガラスの 光
+      ctx.fillRect(cx - 6, wy - 6, 3, 1); ctx.fillRect(cx - 6, wy - 5, 1, 3);
+      ctx.fillStyle = "#a86a38"; // 十字の さん
+      ctx.fillRect(cx - 1, wy - 8, 2, 16); ctx.fillRect(cx - 8, wy - 1, 16, 2);
+      ctx.fillStyle = "#c88a4a"; ctx.fillRect(cx - 10, wy - 10, 3, 2); // わくの 光
       // ドア
       const opened = (st.out && st.out.house === h) || (st.door && st.door.to === h);
       ctx.fillStyle = "#1a1030";

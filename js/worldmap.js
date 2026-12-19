@@ -34,7 +34,7 @@
   const BUSHES = [[118, 86, 10, 1], [198, 92, 9, 1], [148, 190, 10, 2], [232, 128, 8, 0], [334, 116, 9, 1], [92, 192, 8, 1]];
 
   // ポポむらの家 (x, y, 色)
-  const HOUSES = [[26, 118, "#ff8ac0"], [56, 110, "#7ac8ff"], [20, 150, "#ffe06a"], [62, 146, "#ff8ac0"]];
+  const HOUSES = [[26, 118, "#7ac8ff"], [56, 110, "#9a9aaa"], [20, 150, "#a8e070"], [62, 146, "#7ac8ff"]]; // 村の家 (住んでいるポポの色)
 
   function hash(a, b) {
     let h = (a * 374761393 + b * 668265263) | 0;
@@ -160,7 +160,7 @@
     }
 
     function popoHouse(g, x, y, col) {
-      // ポポの形の家: まるい屋根に アンテナ 2 本、大きな ひとつ目の窓
+      // ポポの形の家: まるい屋根に アンテナ 2 本、大きな 丸まど
       g.fillStyle = "#1a1030";
       g.fillRect(x - 4, y - 16, 1, 4); g.fillRect(x + 3, y - 16, 1, 4);
       g.fillStyle = "#9a5ac8";
@@ -172,10 +172,10 @@
       g.beginPath(); g.ellipse(x, y, 9, 12, 0, Math.PI, 0); g.fill();
       g.fillStyle = "rgba(255,255,255,0.5)";
       g.fillRect(x - 6, y - 9, 2, 3);
-      // ひとつ目の窓
+      // 丸い まど (十字の さん)
       g.fillStyle = "#1a1030"; g.beginPath(); g.arc(x, y - 6, 3.5, 0, Math.PI * 2); g.fill();
-      g.fillStyle = "#ffffff"; g.beginPath(); g.arc(x, y - 6, 2.5, 0, Math.PI * 2); g.fill();
-      g.fillStyle = "#1a1030"; g.fillRect(x, y - 7, 1, 2);
+      g.fillStyle = "#8ad0ff"; g.beginPath(); g.arc(x, y - 6, 2.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#a86a38"; g.fillRect(x - 2, y - 6, 5, 1); g.fillRect(x, y - 8, 1, 5);
       // とびら
       g.fillStyle = "#5a3418"; g.fillRect(x - 2, y - 3, 4, 3);
     }
