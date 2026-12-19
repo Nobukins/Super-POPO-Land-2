@@ -58,7 +58,7 @@
   const berryArt = A.berry();
 
   // ---- ワールドマップ (js/worldmap.js)。点の上の小さい目じるしと、日本語の名前
-  const MAP_JP = ["ポポの丘", "ポチッと はしれ!", "かべキックの とう", "ポポUFO そらの たび", "溶岩城", "UFOアタック"];
+  const MAP_JP = ["ポポの丘", "ポチッと はしれ!", "かべキックの とう", "ポポUFO そらの たび", "グミキング", "UFOアタック"];
   const worldMap = window.PopoWorldMap.create({
     ctx, W, H, A, Input, Snd, berry: berryArt,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
@@ -207,6 +207,7 @@
     L.cam = clampCam(player.x - W * 0.4);
     if (lv.cave) tilesetFor("cave");
     if (lv.ride) rideInit(lv, fromCheckpoint && game.checkpoint !== null);
+    if (lv.king) kingInit(lv);
     if (L.kind === "shooter") {
       // シューティングではポポは UFO に乗るので、通常のプレイヤーは使わない
       player.hidden = true;
@@ -731,6 +732,270 @@
       if (p.slideT > 0.09) { p.slideT = 0; puff(wx(side), p.y + p.h * 0.5 + (Math.random() * 8 - 4), 1); }
     }
   }
+
+  // ------------------------------------------------------------ グミキング (1-5 のボス)
+  //   ぴょこぴょこ 近づく → しゃがむ (合図) → ポポめがけて 大ジャンプ → 着地で しぶきが 左右に 走る → ぜえぜえ 休む
+  //   あぶないのは とんでいる 時だけ。じっと している 時は 上から ふめる。3 回 ふむと たおれて、出口の ビリビリが 消える
+  let kingArt = null;
+  const KING_HP = 3;
+  function kingInit(lv) {
+    const K = lv.king;
+    kingArt = kingArt || A.gumiKingFrames();
+    const floorY = (K.y + 1) * TILE;
+    // たたかう 場所の 左右の かべ: 床から 3 マス 上で、左右に さいしょに ある かたい マス
+    const row = K.y - 3;
+    let l = K.x, r = K.x;
+    while (l > 0 && !isSolid(tileAt(l, row))) l--;
+    while (r < L.cols - 1 && !isSolid(tileAt(r, row))) r++;
+    L.king = {
+      x: K.x * TILE, y: -80, w: 26, h: 26, vx: 0, vy: 0, onGround: false,
+      hp: KING_HP, inv: 0, state: "wait", t: 0, flip: false, floorY,
+      minX: (l + 1) * TILE + 2, maxX: r * TILE - 26 - 2, hops: 0, hopDir: -1, hopWait: 0, again: false, recoilDir: 1,
+    };
+    L.kingWaves = [];
+    L.kingCoins = [];
+    L.gate = lv.gate ? { x: lv.gate.x * TILE + 3, y: (lv.gate.y - 1) * TILE, w: 10, h: 32, open: false } : null;
+  }
+
+  function kingGo(k, state, extra) { k.state = state; k.t = 0; Object.assign(k, extra || {}); }
+  const kingMood = (k) => KING_HP - k.hp;
+  const kcx = (b) => b.x + b.w / 2;
+
+  function kingFall(k, dt) {
+    k.vy = Math.min(k.vy + 1500 * dt, 520);
+    k.y += k.vy * dt;
+    k.onGround = false;
+    if (k.y + k.h >= k.floorY) { k.y = k.floorY - k.h; k.vy = 0; k.onGround = true; }
+  }
+  function kingMoveX(k, vx, dt) { k.x = Math.max(k.minX, Math.min(k.maxX, k.x + vx * dt)); }
+  function kingFace(k) { k.flip = kcx(player) > kcx(k); }
+
+  function kingLeap(k) {
+    const p = player, mood = kingMood(k);
+    const target = Math.max(k.minX, Math.min(k.maxX, kcx(p) + p.vx * 0.15 - k.w / 2));
+    k.vy = -600;
+    k.vx = Math.max(-300 - 40 * mood, Math.min(300 + 40 * mood, (target - k.x) / 0.62));
+    k.onGround = false;
+    kingGo(k, "leap");
+    kingFace(k);
+    Snd.play("kingJump");
+  }
+
+  function kingSplash(k) {
+    const mood = kingMood(k);
+    Snd.play("kingLand");
+    L.shake = 0.25;
+    for (const dir of [-1, 1]) {
+      L.kingWaves.push({ x: kcx(k) - 6 + dir * (k.w / 2 - 4), y: k.floorY - 9, w: 12, h: 9, dir, speed: 105 + 30 * mood, t: 0, mood });
+    }
+    puff(kcx(k), k.floorY, 8);
+  }
+
+  function updateKing(dt) {
+    const k = L.king, p = player;
+    if (!k) return;
+    if (L.shake > 0) L.shake -= dt;
+    const mood = kingMood(k);
+    k.t += dt;
+    k.inv = Math.max(0, k.inv - dt);
+    switch (k.state) {
+      case "wait": {
+        k.y = -80;
+        const onFloor = p.onGround && p.y + p.h >= k.floorY - 3;
+        if (onFloor && p.x > k.minX - 4 && p.x < k.maxX + k.w + 40) {
+          // ポポから とおい 方の かべぎわに 空から おちてくる
+          k.x = kcx(p) < (k.minX + k.maxX + k.w) / 2 ? k.maxX : k.minX;
+          k.y = -40;
+          k.vy = 0;
+          kingGo(k, "drop");
+          L.bossLock = clampCam((k.minX + k.maxX + k.w) / 2 - W / 2);
+          Snd.stopMusic();
+          Snd.playMusic("boss");
+        }
+        break;
+      }
+      case "drop":
+        kingFall(k, dt);
+        if (k.onGround) { kingSplashOnly(k); kingGo(k, "roar", { roarFor: 1.0 }); Snd.play("kingRoar"); }
+        break;
+      case "roar":
+        kingFall(k, dt);
+        kingFace(k);
+        if (k.t > k.roarFor) kingGo(k, "crouch", { crouchFor: 0.6 - 0.1 * mood });
+        break;
+      case "hop": {
+        const wasAir = !k.onGround;
+        if (!k.onGround) kingMoveX(k, k.hopDir * (70 + 25 * mood), dt);
+        kingFall(k, dt);
+        if (k.onGround) {
+          if (wasAir) { k.hopWait = 0.16 - 0.03 * mood; Snd.play("kingHop"); }
+          k.hopWait -= dt;
+          if (k.hopWait <= 0) {
+            if (k.hops <= 0) kingGo(k, "crouch", { crouchFor: 0.6 - 0.1 * mood });
+            else {
+              k.hops--;
+              k.hopDir = Math.sign(kcx(p) - kcx(k)) || 1;
+              k.vy = -250;
+              k.onGround = false;
+              kingFace(k);
+            }
+          }
+        }
+        break;
+      }
+      case "crouch":
+        kingFall(k, dt);
+        kingFace(k);
+        if (k.t > k.crouchFor) kingLeap(k);
+        break;
+      case "leap":
+        kingMoveX(k, k.vx, dt);
+        kingFall(k, dt);
+        if (k.onGround && k.t > 0.05) {
+          kingSplash(k);
+          if (mood === 2 && !k.again) kingGo(k, "crouch", { crouchFor: 0.3, again: true });
+          else kingGo(k, "tired", { again: false, restFor: 1.6 - 0.2 * mood });
+        }
+        break;
+      case "tired":
+        kingFall(k, dt);
+        if (k.t > k.restFor) kingGo(k, "hop", { hops: 2 + mood, hopWait: 0 });
+        break;
+      case "recoil":
+        if (!k.onGround) kingMoveX(k, k.recoilDir * 150, dt);
+        kingFall(k, dt);
+        if (k.onGround && k.t > 0.1) { kingGo(k, "roar", { roarFor: 0.5 }); Snd.play("kingRoar"); }
+        break;
+      case "defeat":
+        k.vy += 900 * dt;
+        k.y += k.vy * dt;
+        k.x += k.recoilDir * 40 * dt;
+        break;
+    }
+    // ふむ / ぶつかる
+    if (game.mode === "play" && k.state !== "wait" && k.state !== "defeat" && k.inv <= 0 && overlap(p, k)) {
+      const moving = !k.onGround || k.state === "leap" || k.state === "drop";
+      const prevBottom = p.y + p.h - p.vy * dt;
+      if (p.vy > 0 && prevBottom <= k.y + 10) {
+        k.hp--;
+        k.inv = 1.1;
+        player.vy = Input.held("jump") ? -420 : -360;
+        player.jumping = Input.held("jump");
+        Snd.play("kingStomp");
+        addScore(1000, k.x, k.y - 8);
+        k.recoilDir = kcx(k) - k.minX > k.maxX + k.w - kcx(k) ? -1 : 1;
+        k.vy = -330;
+        k.onGround = false;
+        if (k.hp <= 0) kingDefeat(k);
+        else kingGo(k, "recoil");
+      } else if (moving) hurt();
+      else if (p.star > 0) { k.hp = 0; kingDefeat(k); }
+    }
+    // しぶき
+    for (const w of L.kingWaves) {
+      w.t += dt;
+      w.x += w.dir * w.speed * dt;
+      if (w.x < k.minX - 8 || w.x > k.maxX + k.w + 8 - w.w || w.t > 6) w.dead = true;
+      else if (game.mode === "play" && overlap(p, w)) hurt();
+    }
+    L.kingWaves = L.kingWaves.filter((w) => !w.dead);
+    // ごほうびコイン
+    for (const c of L.kingCoins) {
+      c.t += dt;
+      const before = c.vy;
+      c.vy += 1200 * dt;
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      if (c.x < k.minX - 16 || c.x > k.maxX + k.w + 6) c.vx = -c.vx;
+      if (c.y + c.h >= k.floorY) { c.y = k.floorY - c.h; c.vx *= 0.9; c.vy = before > 80 ? -before * 0.45 : 0; }
+      if (c.t > 10) c.dead = true;
+      else if (overlap(p, c)) { c.dead = true; addCoin(c.x, c.y - 8); }
+    }
+    L.kingCoins = L.kingCoins.filter((c) => !c.dead);
+    // 出口の ビリビリ: さわると いたい。とおれない
+    const g = L.gate;
+    if (g && !g.open && game.mode === "play" && overlap(p, g)) {
+      hurt();
+      if (p.x + p.w / 2 < g.x + g.w / 2) { p.x = g.x - p.w; if (p.vx > 0) p.vx = -80; }
+    }
+  }
+  function kingSplashOnly(k) { Snd.play("kingLand"); L.shake = 0.3; puff(kcx(k), k.floorY, 10); }
+
+  function kingDefeat(k) {
+    kingGo(k, "defeat");
+    k.vy = -330;
+    L.kingWaves = [];
+    for (let i = 0; i < 8; i++) {
+      L.kingCoins.push({ x: kcx(k) - 5, y: k.y + 4, w: 10, h: 12, vx: (i % 2 ? 1 : -1) * (25 + (i >> 1) * 28), vy: -(300 + ((i * 37) % 5) * 30), t: 0 });
+    }
+    if (L.gate) L.gate.open = true;
+    L.bossLock = null;
+    game.score += 5000;
+    L.popups.push({ x: k.x - 4, y: k.y - 20, text: "5000", t: 0 });
+    Snd.stopMusic();
+    Snd.play("kingDown");
+    setTimeout(() => { if (game.mode === "play") Snd.playMusic(L.music); }, 1600);
+  }
+
+  function drawKing() {
+    const k = L.king;
+    if (!k) return;
+    const cam = L.cam;
+    const g = L.gate;
+    if (g && !g.open) {
+      // ビリビリの さく: 2 本の 柱と、ちかちか 光る いなずま
+      const x = Math.round(g.x - cam), y = g.y;
+      ctx.fillStyle = A.OUTLINE; ctx.fillRect(x - 1, y - 1, 4, g.h + 1); ctx.fillRect(x + g.w - 3, y - 1, 4, g.h + 1);
+      ctx.fillStyle = "#9a9aaa"; ctx.fillRect(x, y, 2, g.h); ctx.fillRect(x + g.w - 2, y, 2, g.h);
+      const f = Math.floor(game.frame / 3) % 2;
+      ctx.fillStyle = f ? "#fff6a0" : "#6af0ff";
+      for (let yy = 2; yy < g.h - 2; yy += 6) {
+        const zig = (Math.floor(yy / 6) + f) % 2;
+        ctx.fillRect(x + 2, y + yy + zig * 2, 3, 2);
+        ctx.fillRect(x + 5, y + yy + (1 - zig) * 2, 3, 2);
+      }
+    }
+    for (const w of L.kingWaves) {
+      const x = Math.round(w.x - cam), y = Math.round(w.y);
+      const [c1, c2] = kingArt.MOOD[w.mood];
+      const hop = Math.floor(w.t * 10) % 2;
+      ctx.fillStyle = A.OUTLINE; ctx.beginPath(); ctx.ellipse(x + 6, y + 6 - hop, 7, 5 + hop, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(x - 1, y + 6 - hop, 14, 3 + hop);
+      ctx.fillStyle = c1; ctx.beginPath(); ctx.ellipse(x + 6, y + 6 - hop, 6, 4 + hop, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(x, y + 6 - hop, 12, 2 + hop);
+      ctx.fillStyle = c2; ctx.fillRect(x + (w.dir > 0 ? 6 : 3), y + 3 - hop, 3, 2);
+    }
+    for (const c of L.kingCoins) {
+      if (c.t > 8 && Math.floor(c.t * 8) % 2) continue;
+      const x = Math.round(c.x - cam), y = Math.round(c.y);
+      const wv = [8, 5, 2, 5][Math.floor(c.t * 10) % 4];
+      ctx.fillStyle = A.OUTLINE; ctx.fillRect(x + 5 - wv / 2 - 1, y - 1, wv + 2, c.h + 2);
+      ctx.fillStyle = "#ffd23a"; ctx.fillRect(x + 5 - wv / 2, y, wv, c.h);
+      ctx.fillStyle = "#fff2b0"; ctx.fillRect(x + 5 - wv / 2, y + 1, 1, c.h - 2);
+    }
+    if (k.state === "wait" || k.y > H + 40) return;
+    const mood = Math.min(2, kingMood(k));
+    const fr = kingArt[mood];
+    let pose = "walk1";
+    if (k.state === "defeat") pose = "hurt";
+    else if (k.inv > 0 && Math.floor(k.inv * 14) % 2 === 0) pose = "hurt";
+    else if (k.state === "crouch") pose = "crouch";
+    else if (k.state === "tired") pose = "tired";
+    else if (k.state === "roar") pose = Math.floor(k.t * 10) % 2 ? "roar" : "walk1";
+    else if (k.state === "hop") pose = k.onGround ? "walk2" : "walk1";
+    const img = fr[pose][k.flip ? "r" : "l"];
+    const x = Math.round(k.x + k.w / 2 - 16 - cam), y = Math.round(k.y + k.h - 32);
+    ctx.save();
+    if (k.state === "defeat") { ctx.translate(x + 16, y + 16); ctx.scale(1, -1); ctx.translate(-x - 16, -y - 16); }
+    ctx.drawImage(img, x, y, 32, 32);
+    // かんむり (しゃがむと 下がる)
+    const cy = pose === "crouch" ? y + 6 : pose === "walk2" ? y + 2 : y;
+    ctx.drawImage(meteorArt.crown, x + 2, cy - 8);
+    ctx.restore();
+    if (k.state === "crouch" && Math.floor(k.t * 8) % 2 === 0) {
+      // 合図: 「!」
+      A.drawText(ctx, "!", x + 16, y - 16, "#ff5a3a", { align: "center", outline: A.OUTLINE });
+    }
+  }
+
 
   // ------------------------------------------------------------ ポポUFO (1-4 そらの たび)
   // UFO に さわると のりこむ。画面が 自動で 右へ 流れ、十字キーで とぶ。星の弾は 自動で 出る。
@@ -1821,7 +2086,7 @@
       game.paused = !game.paused;
       Snd.play("pause");
       if (game.paused) Snd.stopMusic();
-      else if ((L.kind === "shooter" && Shooter.state.boss) || (L.boss && L.boss.state !== "dying")) Snd.playMusic("boss");
+      else if ((L.kind === "shooter" && Shooter.state.boss) || (L.boss && L.boss.state !== "dying") || (L.king && L.king.state !== "wait" && L.king.state !== "defeat")) Snd.playMusic("boss");
       else Snd.playMusic(player.star > 0 ? "star" : L.music);
     }
     if (game.paused) return;
@@ -1859,6 +2124,7 @@
           updateEnemies(dt);
           updateBoss(dt);
           if (L.ride) updateRide(dt);
+          if (L.king) updateKing(dt);
           updateItems(dt);
           updateTimer(dt);
         }
@@ -2284,6 +2550,8 @@
       return;
     }
     drawBackground();
+    ctx.save();
+    if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
     drawDeco();
     drawTiles();
     drawNises();
@@ -2293,8 +2561,10 @@
     drawEnemies();
     drawBoss();
     if (L.ride) drawRide();
+    if (L.king) drawKing();
     drawPlayer();
     drawParticles();
+    ctx.restore();
   }
 
   function dim(alpha) {

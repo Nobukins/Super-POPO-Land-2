@@ -972,6 +972,52 @@
     }), { ox: bx, oy: 4 }));
   }
 
+  // グミキング (1-5 のボス): グミを 2 倍にして かんむりを のせる。ふまれるたびに 色が かわる
+  //  mood 0 みどり → 1 オレンジ → 2 あか。ポーズ: walk1 walk2 crouch tired roar hurt。絵は 16x16 (2 倍で かく)・左向き
+  function gumiKingFrames() {
+    const MOOD = [["#3ac86a", "#c0ffc8"], ["#f09a2a", "#ffe0a0"], ["#e8403a", "#ffb8a8"]];
+    const set = (rows, x, y, ch) => { if (rows[y] && rows[y][x] !== undefined) rows[y] = rows[y].slice(0, x) + ch + rows[y].slice(x + 1); };
+    const A0 = ENEMY_ROWS.gumiA, B0 = ENEMY_ROWS.gumiB;
+    const poses = {
+      walk1: () => A0.slice(),
+      walk2: () => B0.slice(),
+      // しゃがむ (力を ためる): 体の 行を ぬいて ひくく
+      crouch: () => {
+        const body = A0.filter((_, i) => i !== 4 && i !== 8 && i !== 11);
+        return [".".repeat(16), ".".repeat(16), ".".repeat(16)].concat(body);
+      },
+      // ぜえぜえ: 目を とじて あせ
+      tired: () => {
+        const r = A0.map((row) => row.replace(/[45]/g, "2"));
+        for (const x of [4, 5, 6, 9, 10, 11]) set(r, x, 8, "1");
+        set(r, 14, 3, "s"); set(r, 14, 4, "s"); set(r, 13, 4, "s");
+        return r;
+      },
+      // ほえる: まゆげと 大きな 口
+      roar: () => {
+        const r = A0.slice();
+        set(r, 4, 4, "1"); set(r, 5, 5, "1"); set(r, 6, 5, "1");
+        set(r, 11, 4, "1"); set(r, 10, 5, "1"); set(r, 9, 5, "1");
+        for (let x = 5; x <= 10; x++) { set(r, x, 10, "1"); set(r, x, 13, "1"); }
+        for (let x = 6; x <= 9; x++) { set(r, x, 11, "R"); set(r, x, 12, x === 6 || x === 9 ? "R" : "r"); }
+        set(r, 5, 11, "1"); set(r, 5, 12, "1"); set(r, 10, 11, "1"); set(r, 10, 12, "1");
+        return r;
+      },
+    };
+    const out = [0, 1, 2].map((m) => {
+      const pal = { 1: OUTLINE, 2: MOOD[m][0], 3: MOOD[m][1], 4: "#ffffff", 5: OUTLINE, R: "#a01830", r: "#ff7a9a", s: "#8ad8ff" };
+      const f = {};
+      for (const k of Object.keys(poses)) { const c = fromRows(poses[k](), pal); f[k] = { l: c, r: flipped(c) }; }
+      return f;
+    });
+    // ふまれた 時: まっ白
+    const white = { 1: OUTLINE, 2: "#ffffff", 3: "#ffffff", 4: "#ffffff", 5: OUTLINE };
+    const h = fromRows(A0, white);
+    for (const f of out) f.hurt = { l: h, r: flipped(h) };
+    out.MOOD = MOOD;
+    return out;
+  }
+
   function crown(s = 1) {
     return paint(28 * s, 14 * s, (g, p, R) => {
       const r = (x, y, w, h, c) => R(x * s, y * s, w * s, h * s, c);
@@ -1263,6 +1309,6 @@
     checkpoint: (on) => checkpointCanvas(on),
     sign: (kind) => signCanvas(kind),
     drawText, popoFrame, paint, flipped, fromRows,
-    buildSpaceEnemies, meteorFrames, mechaMeteorFrames, ringedBoss, crown,
+    buildSpaceEnemies, meteorFrames, mechaMeteorFrames, ringedBoss, crown, gumiKingFrames,
   };
 })();

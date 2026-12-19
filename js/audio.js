@@ -100,8 +100,8 @@
   }
 
   // 連続した音符を鳴らす (効果音用ジングル)
-  function seq(notes, step, type = "square", vol = 0.3) {
-    const t = ac.currentTime;
+  function seq(notes, step, type = "square", vol = 0.3, start) {
+    const t = start === undefined ? ac.currentTime : start;
     notes.forEach((n, i) => {
       if (n) tone(type, freqOf(n), t + i * step, step * 0.95, vol, sfxGain);
     });
@@ -159,6 +159,36 @@
       const t = ac.currentTime;
       tone("sine", 300, t, 0.5, 0.25, sfxGain, 900);
       tone("triangle", 600, t + 0.1, 0.4, 0.12, sfxGain, 1500);
+    },
+    // グミキング: 着地は ドシーン! (ひくい 音と ざざっ)
+    kingLand() {
+      const t = ac.currentTime;
+      tone("square", 110, t, 0.25, 0.4, sfxGain, 40);
+      tone("triangle", 70, t, 0.35, 0.5, sfxGain, 30);
+      noise(t, 0.3, 0.35, sfxGain, 400);
+    },
+    // グミキングを ふむ: ぶにょ〜ん (ゴムみたいに はねる)
+    kingStomp() {
+      const t = ac.currentTime;
+      tone("square", 220, t, 0.08, 0.3, sfxGain, 120);
+      tone("sine", 160, t + 0.06, 0.3, 0.35, sfxGain, 520);
+      tone("triangle", 330, t + 0.12, 0.2, 0.2, sfxGain, 700);
+    },
+    // 大ジャンプ: びよーん
+    kingJump() { tone("triangle", 120, ac.currentTime, 0.35, 0.35, sfxGain, 480); },
+    // ぴょこぴょこ: ぷに
+    kingHop() { tone("sine", 260, ac.currentTime, 0.07, 0.18, sfxGain, 180); },
+    // ほえる: ぐおお
+    kingRoar() {
+      const t = ac.currentTime;
+      tone("sawtooth", 150, t, 0.5, 0.2, sfxGain, 90);
+      tone("square", 155, t, 0.5, 0.12, sfxGain, 95);
+    },
+    // たおれた: ひゅるる〜 ポン!
+    kingDown() {
+      const t = ac.currentTime;
+      tone("square", 900, t, 0.6, 0.2, sfxGain, 150);
+      seq(["C5", "E5", "G5", "C6"], 0.09, "square", 0.22, t + 0.7);
     },
     // タネはきグミ: ぷっ
     tane() { tone("triangle", 500, ac.currentTime, 0.08, 0.25, sfxGain, 200); },

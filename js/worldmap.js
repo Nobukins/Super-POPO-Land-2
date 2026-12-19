@@ -331,7 +331,7 @@
     }
 
     // ステージの目じるし: 1 目で どんなステージか わかる 小さい たてもの・地形
-    const LANDMARKS = ["hill", "pochi", "kabe", "uforide", "castle", "ufo"];
+    const LANDMARKS = ["hill", "pochi", "kabe", "uforide", "gumiking", "ufo"];
 
     // まだ 行けない ステージは 灰色にする
     function shade(col, locked) {
@@ -402,6 +402,21 @@
             const sx = x + 13 + Math.floor((t * 20) % 8);
             rect(sx, uy - 1, 4, 2, "#ffe878");
           }
+          break;
+        }
+        case "gumiking": { // グミキング: くぼ地に すわる 大きな グミと 金の かんむり
+          ell(x, y + 1, 16, 5, O); ell(x, y + 1, 15, 4, k("#8a6a3a"));
+          const sq = locked ? 0 : (Math.floor(t * 2) % 2);
+          ell(x, y - 7 + sq, 11, 10 - sq, O, Math.PI, 0); rect(x - 11, y - 7 + sq, 22, 7 - sq, O);
+          ell(x, y - 7 + sq, 10, 9 - sq, k("#3ac86a"), Math.PI, 0); rect(x - 10, y - 7 + sq, 20, 6 - sq, k("#3ac86a"));
+          ell(x - 4, y - 11 + sq, 3, 2, k("#c0ffc8"));
+          rect(x - 5, y - 8 + sq, 3, 3, "#ffffff"); rect(x + 2, y - 8 + sq, 3, 3, "#ffffff");
+          rect(x - 4, y - 7 + sq, 1, 2, O); rect(x + 3, y - 7 + sq, 1, 2, O);
+          // かんむり
+          const cy = y - 21 + sq;
+          rect(x - 7, cy + 3, 14, 5, O); rect(x - 6, cy + 4, 12, 3, k("#ffd23a"));
+          for (const dx of [-7, -1, 5]) { rect(x + dx, cy, 3, 4, O); rect(x + dx + 1, cy + 1, 1, 3, k("#ffd23a")); }
+          rect(x - 1, cy + 5, 2, 1, k("#ff4a6a"));
           break;
         }
         case "pochi": { // ポチッと はしれ!: 大きな 赤い スイッチと、点線の 橋
