@@ -30,7 +30,7 @@
       ] } },
     { x: 400, col: "#7ac8ff", dark: "#3a7ac8", who: { pal: YELLOW, name: "かじやポポ",
       talk: ["トンテンカン！", "クレインの ロボは かたいけど、\nふんづければ たおせるポ！"] },
-      room: { wall: "#c8e4ff", wall2: "#9ac0e8", rx: 232, hammer: true, items: [
+      room: { wall: "#3a3640", wall2: "#2a2630", rx: 232, hammer: true, dark: true, items: [
         { kind: "anvil", x: 186, lines: ["カーン！\n…手が しびれたポ〜。"], sfx: "bump" },
         { kind: "forge", x: 300, lines: ["あつい！\nかまどの 火が ごうごう もえてるポ。"] },
       ] } },
@@ -69,6 +69,12 @@
     [268, 1.2, "bloom"], [325, 0.8, "pine"], [505, 1.3, "fruit"],
     [545, 0.8, "round"], [745, 1.1, "bloom"], [848, 0.9, "pine"], [925, 1.1, "round"],
   ];
+
+  function hash(a, b) {
+    let h = (a * 374761393 + b * 668265263) | 0;
+    h = (h ^ (h >>> 13)) * 1274126177;
+    return ((h ^ (h >>> 16)) >>> 0) % 1000 / 1000;
+  }
 
   function create(env) {
     const { ctx, W, H, A, Input, Snd, berry, bg, tiles } = env;
@@ -548,7 +554,7 @@
           const fl = Math.sin(t * 12) * 2;
           ctx.fillStyle = "#ff5a1a"; ctx.beginPath(); ctx.ellipse(x, g - 2, 12, 9 + fl, 0, Math.PI, 0); ctx.fill();
           ctx.fillStyle = "#ffd23a"; ctx.beginPath(); ctx.ellipse(x, g - 2, 7, 6 - fl, 0, Math.PI, 0); ctx.fill();
-          ctx.fillStyle = "rgba(255,140,40,0.18)"; ctx.beginPath(); ctx.arc(x, g - 10, 34, 0, Math.PI * 2); ctx.fill();
+          if (!h.room.dark) { ctx.fillStyle = "rgba(255,140,40,0.18)"; ctx.beginPath(); ctx.arc(x, g - 10, 34, 0, Math.PI * 2); ctx.fill(); }
           break;
         }
         case "clock": {
@@ -598,6 +604,38 @@
       }
     }
 
+    // ツノの生えた バイキングの かぶと (かじやポポ用)。ox, oy は ポポの絵の左上
+    function helmet(ox, oy) {
+      const P = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(ox + x, oy + y, w, h); };
+      // ツノ (左右)。ねもとは太く、先は上に まがる
+      const horn = [[0, 0, 4, 3], [-2, -1, 4, 3], [-4, -3, 4, 3], [-5, -6, 3, 4], [-5, -9, 3, 3], [-4, -11, 2, 2]];
+      for (const side of [-1, 1]) {
+        for (const [dx, dy, w, hh] of horn) {
+          const x = side < 0 ? 6 + dx : 26 - dx - w;
+          P(x - 1, 5 + dy - 1, w + 2, hh + 2, "#1a1030");
+        }
+        for (const [dx, dy, w, hh] of horn) {
+          const x = side < 0 ? 6 + dx : 26 - dx - w;
+          P(x, 5 + dy, w, hh, "#f0e0b0");
+          P(side < 0 ? x : x + w - 1, 5 + dy, 1, hh, "#c8a870");
+        }
+      }
+      // かぶと (まるい 鉄)
+      const rows = [[3, 12, 10], [4, 10, 14], [5, 9, 16], [6, 8, 18]];
+      for (const [y, x, w] of rows) P(x - 1, y - 1, w + 2, 2, "#1a1030");
+      for (const [y, x, w] of rows) {
+        P(x - 1, y, w + 2, 1, "#1a1030");
+        P(x, y, w, 1, "#8a8a9a");
+      }
+      P(12, 3, 3, 1, "#d8d8e8"); P(10, 4, 3, 1, "#c8c8d8"); P(9, 5, 2, 1, "#c8c8d8");
+      P(20, 4, 3, 1, "#5a5a6a"); P(22, 5, 3, 1, "#5a5a6a"); P(23, 6, 3, 1, "#5a5a6a");
+      P(15, 2, 3, 5, "#6a6a7a"); P(16, 1, 1, 1, "#1a1030"); // まん中の すじ
+      // ふちの おび (びょう つき)
+      P(6, 7, 22, 3, "#1a1030");
+      P(7, 7, 20, 2, "#b08a3a");
+      for (let x = 8; x < 27; x += 4) P(x, 7, 1, 1, "#ffe878");
+    }
+
     function drawResident(h) {
       const r = resident(h), x = h.room.rx, g = GROUND, t = st.t;
       const talking = st.talk && st.talk.who === r;
@@ -627,9 +665,10 @@
       }
       const hop = h.room.hammer && !talking ? (t % 1.2 < 0.25 ? 3 : 0) : 0;
       popo(r.pal, x, g, r.face || -1, false, hop, "in" + r.name);
+      if (h.room.hammer) helmet(Math.round(x - 16), Math.round(g - 32 - hop));
       if (h.room.hammer) { // かなづち
         const up = !talking && t % 1.2 > 0.9;
-        ctx.fillStyle = "#6a3a18"; ctx.fillRect(x - 22, up ? g - 34 : g - 24, 10, 2);
+        ctx.fillStyle = "#6a3a18"; ctx.fillRect(x - 22, up ? g - 34 : g - 24, 15, 2);
         box(x - 26, up ? g - 38 : g - 28, 6, 8, "#7a7a8a");
       }
       if (h.room.beard) {
@@ -638,7 +677,110 @@
       }
     }
 
+    // かじやの へや: 石のかべと 鉄の はしら。かまどの火だけが あかるい
+    function drawForgeRoom(h) {
+      const R = h.room, g = GROUND, t = st.t;
+      ctx.fillStyle = "#0c0a10";
+      ctx.fillRect(0, 0, W, H);
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(W / 2, g, W / 2 + 2, g - 26, 0, Math.PI, 0); ctx.clip();
+      // 石の ブロック
+      ctx.fillStyle = "#1a1820"; ctx.fillRect(0, 0, W, g);
+      for (let r = 0; r * 14 < g; r++) {
+        for (let c = -1; c * 28 < W; c++) {
+          const x = c * 28 + (r % 2) * 14, y = r * 14;
+          const v = hash(c + 9, r + 3);
+          ctx.fillStyle = v < 0.3 ? "#2a2630" : v < 0.7 ? "#322e3a" : "#3a3644";
+          ctx.fillRect(x + 1, y + 1, 26, 12);
+          ctx.fillStyle = "#46424e"; ctx.fillRect(x + 1, y + 1, 26, 1);
+          if (v > 0.85) { ctx.fillStyle = "#1a1820"; ctx.fillRect(x + 8, y + 4, 1, 5); ctx.fillRect(x + 9, y + 8, 3, 1); } // ひび
+        }
+      }
+      ctx.restore();
+      // ふちどり
+      ctx.strokeStyle = "#4a4a5a"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(W / 2, g, W / 2 + 2, g - 26, 0, Math.PI, 0); ctx.stroke();
+      // 鉄の はしらと はり (びょう つき)
+      for (const bx of [96, 276]) {
+        box(bx - 5, 40, 10, g - 40, "#4a4a5a");
+        ctx.fillStyle = "#6a6a7a"; ctx.fillRect(bx - 4, 40, 2, g - 40);
+        ctx.fillStyle = "#8a8a9a"; for (let y = 50; y < g; y += 16) ctx.fillRect(bx - 1, y, 2, 2);
+      }
+      box(60, 54, W - 120, 7, "#4a4a5a");
+      ctx.fillStyle = "#8a8a9a"; for (let x = 66; x < W - 60; x += 14) ctx.fillRect(x, 56, 2, 2);
+      // まど: 鉄ごうしの 丸まど (外は 夕やけ)
+      const wx = W / 2, wy = 92;
+      ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.arc(wx, wy, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#5a5a6a"; ctx.beginPath(); ctx.arc(wx, wy, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#c84a3a"; ctx.beginPath(); ctx.arc(wx, wy, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ff8a4a"; ctx.fillRect(wx - 14, wy + 2, 28, 5);
+      ctx.fillStyle = "#2a1a2a"; ctx.fillRect(wx - 14, wy + 7, 28, 8);
+      ctx.fillStyle = "#2a2a34";
+      for (let k = -2; k <= 2; k++) ctx.fillRect(wx + k * 6 - 1, wy - 14, 2, 28);
+      ctx.fillRect(wx - 14, wy - 1, 28, 2);
+      for (let k = 0; k < 8; k++) { ctx.fillStyle = "#8a8a9a"; const a = k * Math.PI / 4; ctx.fillRect(Math.round(wx + Math.cos(a) * 16) - 1, Math.round(wy + Math.sin(a) * 16) - 1, 2, 2); }
+      // くさりと フック (天井から)
+      for (const [cx, len] of [[150, 46], [240, 30]]) {
+        for (let y = 61; y < 61 + len; y += 5) { ctx.fillStyle = "#1a1030"; ctx.fillRect(cx - 2, y, 5, 4); ctx.fillStyle = "#7a7a8a"; ctx.fillRect(cx - 1, y, 3, 3); }
+        ctx.fillStyle = "#7a7a8a"; ctx.fillRect(cx, 61 + len, 2, 6); ctx.fillRect(cx - 4, 65 + len, 4, 2); ctx.fillRect(cx - 4, 61 + len, 2, 4);
+      }
+      // かべの 道具: 盾と かなづち と つるぎ
+      const sx = 136, sy = 120;
+      box(sx - 9, sy - 10, 18, 20, "#8a2a2a");
+      ctx.fillStyle = "#b08a3a"; ctx.fillRect(sx - 9, sy - 1, 18, 2); ctx.fillRect(sx - 1, sy - 10, 2, 20);
+      ctx.fillStyle = "#ffe878"; ctx.fillRect(sx - 1, sy - 1, 2, 2);
+      for (const [x, flip] of [[112, 0], [160, 1]]) { // つるぎ
+        ctx.fillStyle = "#1a1030"; ctx.fillRect(x - 1, 98, 4, 34);
+        ctx.fillStyle = "#c8c8d8"; ctx.fillRect(x, 98, 2, 24);
+        ctx.fillStyle = "#b08a3a"; ctx.fillRect(x - 3, 122, 8, 2);
+        ctx.fillStyle = "#6a3a18"; ctx.fillRect(x, 124, 2, 7);
+      }
+      for (const x of [250, 262]) { // かべの かなづち
+        ctx.fillStyle = "#6a3a18"; ctx.fillRect(x, 108, 2, 22);
+        box(x - 4, 104, 10, 6, "#7a7a8a");
+      }
+      // ゆか: 石の いたと 鉄の あみ
+      ctx.fillStyle = "#24202a"; ctx.fillRect(0, g, W, H - g);
+      for (let r = 0; g + r * 10 < H; r++) for (let c = -1; c * 40 < W; c++) {
+        const x = c * 40 + (r % 2) * 20, y = g + r * 10;
+        ctx.fillStyle = hash(c, r + 50) < 0.5 ? "#34303c" : "#3a3644";
+        ctx.fillRect(x + 1, y + 1, 38, 8);
+      }
+      ctx.fillStyle = "#1a1030"; ctx.fillRect(0, g, W, 2);
+      box(W / 2 - 30, g + 8, 60, 10, "#2a2a34");
+      ctx.fillStyle = "#4a4a5a"; for (let x = W / 2 - 28; x < W / 2 + 30; x += 6) ctx.fillRect(x, g + 9, 2, 8);
+      // ドア (重い 鉄のとびら)
+      ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(DOOR_X, g, 16, 36, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#4a4a5a"; ctx.beginPath(); ctx.ellipse(DOOR_X, g, 15, 35, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(DOOR_X, g, 11, 31, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#6a5a7a"; ctx.beginPath(); ctx.ellipse(DOOR_X, g, 10, 30, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#8a8a9a"; for (let y = g - 26; y < g; y += 8) { ctx.fillRect(DOOR_X - 13, y, 2, 2); ctx.fillRect(DOOR_X + 11, y, 2, 2); }
+      // へやを 暗くして、かまどの 火で 赤く てらす
+      ctx.fillStyle = "rgba(8,4,16,0.35)";
+      ctx.fillRect(0, 0, W, H);
+      for (const it of R.items) drawItem(h, it);
+      drawResident(h);
+      const fx = R.items.find((it) => it.kind === "forge").x;
+      const fl = 1 + Math.sin(t * 9) * 0.05 + Math.sin(t * 23) * 0.03;
+      const gr = ctx.createRadialGradient(fx, g - 14, 4, fx, g - 14, 150 * fl);
+      gr.addColorStop(0, "rgba(255,120,30,0.35)");
+      gr.addColorStop(1, "rgba(255,80,20,0)");
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, 0, W, H);
+      // 火の粉が 上に のぼる
+      for (let k = 0; k < 10; k++) {
+        const q = (t * 0.35 + k / 10) % 1;
+        const ex = fx - 10 + hash(k, 7) * 20 + Math.sin(q * 8 + k) * 10 - q * 30;
+        const ey = g - 20 - q * 140;
+        ctx.globalAlpha = 1 - q;
+        ctx.fillStyle = k % 2 ? "#ffd23a" : "#ff6a2a";
+        ctx.fillRect(Math.round(ex), Math.round(ey), 2, 2);
+      }
+      ctx.globalAlpha = 1;
+    }
+
     function drawRoom(h) {
+      if (h.room.dark) { drawForgeRoom(h); return; }
       const R = h.room, g = GROUND;
       ctx.fillStyle = "#1a1030";
       ctx.fillRect(0, 0, W, H);
