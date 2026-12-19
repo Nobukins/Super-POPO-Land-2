@@ -9,10 +9,10 @@
   const T = {
     EMPTY: 0, GROUND: 1, BRICK: 2, QCOIN: 3, QPOWER: 4, QSTAR: 5, USED: 6, HARD: 7,
     PIPE_TL: 8, PIPE_TR: 9, PIPE_L: 10, PIPE_R: 11, CLOUD: 12, SPIKE: 13, LAVA: 14,
-    MULTI: 15, COIN: 16,
+    MULTI: 15, COIN: 16, NISE: 17,
   };
   const SOLID = new Set([T.GROUND, T.BRICK, T.QCOIN, T.QPOWER, T.QSTAR, T.USED, T.HARD,
-    T.PIPE_TL, T.PIPE_TR, T.PIPE_L, T.PIPE_R, T.MULTI]);
+    T.PIPE_TL, T.PIPE_TR, T.PIPE_L, T.PIPE_R, T.MULTI, T.NISE]);
 
   // ---------------------------------------------------------------- helpers
   function canvasOf(w, h) {

@@ -126,6 +126,7 @@
       enemies: [],
       items: [],
       lifts: [],
+      nises: [],
       particles: [],
       popups: [],
       bumps: new Map(),
@@ -144,7 +145,10 @@
     if (L.arena) L.arena = { ...L.arena, done: false };
     for (const e of lv.entities) {
       if (e.kind === "enemy") spawnEnemy(e.type, e.x * TILE, (e.y + 1) * TILE);
-      else if (e.kind === "lift") {
+      else if (e.kind === "nise") {
+        L.nises.push({ cx: e.x, cy: e.y, x: e.x * TILE, y: e.y * TILE, state: "sleep", t: 0, runs: 0, dir: 1, tx: 0, peekT: 2 + Math.random() * 2 });
+        L.tiles[e.y * L.cols + e.x] = T.NISE;
+      } else if (e.kind === "lift") {
         const w = e.w * TILE;
         L.lifts.push({
           x: e.x * TILE, y: e.y * TILE, w, h: 8, axis: e.axis,
@@ -208,6 +212,147 @@
     if (type === "pata") { e.baseY = e.y - 8; e.vx = -38; e.y = e.baseY; }
     L.enemies.push(e);
     return e;
+  }
+
+  // ------------------------------------------------------------ ニセブロック
+  // ふだんはレンガのふり (かたいタイル T.NISE)。ポポが地面を歩いて近づくと、目をあけて
+  // 3 マス横へ逃げる。止まった直後は目をあけてキョロキョロ (このとき下からたたくチャンス)。
+  // 3 回逃げるとつかれて、もう逃げない。下からたたくと ひっくり返って落ちる。
+  const NISE = { notice: 3 * TILE, run: 3, speed: 150, peek: 0.9, rest: 0.5, maxRuns: 3 };
+
+  function niseFree(cx, cy) {
+    return cx >= 0 && cx < L.cols && tileAt(cx, cy) === T.EMPTY;
+  }
+
+  // dir の方へ何マス逃げられるか (0〜NISE.run)
+  function niseRoom(n, dir) {
+    let k = 0;
+    while (k < NISE.run && niseFree(n.cx + dir * (k + 1), n.cy)) k++;
+    return k;
+  }
+
+  function defeatNise(n) {
+    if (n.state === "sleep" || n.state === "peek" || n.state === "tired") setTile(n.cx, n.cy, T.EMPTY);
+    n.state = "dead";
+    n.t = 0;
+    n.vy = -240;
+    n.vx = (player.x + player.w / 2 < n.x + 8 ? 1 : -1) * 30;
+    addScore(1000, n.x, n.y - 8);
+    spawnCoinPop(n.x, n.y);
+    Snd.play("kick");
+    puff(n.x + 8, n.y + 8, 6, "#f4a070");
+  }
+
+  function updateNises(dt) {
+    const p = player;
+    const pcx = p.x + p.w / 2;
+    for (const n of L.nises) {
+      n.t += dt;
+      if (n.state === "dead") {
+        n.vy += 900 * dt;
+        n.x += n.vx * dt;
+        n.y += n.vy * dt;
+        continue;
+      }
+      if (n.state === "run") {
+        const step = NISE.speed * dt;
+        n.x += n.dir * step;
+        // 走っている間に下から頭が当たっても倒せる
+        if (p.vy < 0 && p.x + p.w > n.x + 2 && p.x < n.x + TILE - 2 && p.y <= n.y + TILE && p.y > n.y + 4) {
+          p.vy = 0;
+          defeatNise(n);
+          continue;
+        }
+        if ((n.dir > 0 && n.x >= n.tx) || (n.dir < 0 && n.x <= n.tx)) {
+          n.x = n.tx;
+          n.cx = Math.round(n.x / TILE);
+          setTile(n.cx, n.cy, T.NISE);
+          n.state = n.runs >= NISE.maxRuns ? "tired" : "peek";
+          n.t = 0;
+          Snd.play("bump");
+        }
+        continue;
+      }
+      if (n.state === "peek") {
+        if (n.t > NISE.peek) { n.state = "sleep"; n.t = 0; n.peekT = 2.5 + Math.random() * 2; }
+        continue;
+      }
+      if (n.state !== "sleep") continue; // tired: もう動かない
+      // ポポが地面を歩いて、下の方から近づいてきたら逃げる
+      const dx = n.x + TILE / 2 - pcx;
+      const below = p.y >= n.y + TILE && p.y < n.y + 6 * TILE;
+      if (n.t > NISE.rest && p.onGround && below && Math.abs(dx) < NISE.notice) {
+        let dir = dx === 0 ? p.facing : Math.sign(dx);
+        let room = niseRoom(n, dir);
+        if (room === 0) { dir = -dir; room = niseRoom(n, dir); }
+        if (room > 0) {
+          setTile(n.cx, n.cy, T.EMPTY);
+          n.state = "run";
+          n.dir = dir;
+          n.tx = (n.cx + dir * room) * TILE;
+          n.runs++;
+          n.t = 0;
+          Snd.play("jump");
+          L.popups.push({ x: n.x + 4, y: n.y - 10, text: "!", t: 0 });
+        }
+      }
+    }
+  }
+
+  function drawNises() {
+    const ts = tilesets[L.theme];
+    const cam = L.cam;
+    for (const n of L.nises) {
+      const x = Math.round(n.x - cam);
+      let y = Math.round(n.y);
+      if (x < -16 || x > W || y > H) continue;
+      if (n.state === "run") y += Math.round(-Math.abs(Math.sin(n.t * 18)) * 2);
+      if (n.state === "dead") {
+        ctx.save();
+        ctx.translate(x, y + 16);
+        ctx.scale(1, -1);
+        ctx.drawImage(ts.brick, 0, 0);
+        niseEyes(0, 0, "open", 0);
+        ctx.restore();
+        continue;
+      }
+      ctx.drawImage(ts.brick, x, y);
+      let eyes = "none";
+      let look = 0;
+      if (n.state === "run") { eyes = "open"; look = n.dir; }
+      else if (n.state === "peek") { eyes = "open"; look = Math.floor(n.t * 4) % 2 ? 1 : -1; }
+      else if (n.state === "tired") { eyes = "tired"; }
+      else if (n.t > n.peekT && n.t < n.peekT + 0.25) { eyes = "slit"; } // ときどき うす目 (ヒント)
+      else if (n.t > n.peekT + 0.25) { n.t = NISE.rest + 0.01; n.peekT = 2.5 + Math.random() * 2; }
+      niseEyes(x, y, eyes, look);
+      if (n.state === "tired" && Math.floor(n.t * 3) % 2 === 0) {
+        ctx.fillStyle = "#7ad0ff";
+        ctx.fillRect(x + 14, y - 1 + (Math.floor(n.t * 3) % 4), 2, 3);
+      }
+    }
+  }
+
+  // 白い大きな目 2 つ (湊の絵: レンガに たて長の白目と黒目)
+  function niseEyes(x, y, kind, look) {
+    if (kind === "none") return;
+    const K = "#1a1030";
+    for (const ex of [2, 9]) {
+      if (kind === "slit") {
+        ctx.fillStyle = K; ctx.fillRect(x + ex, y + 7, 5, 3);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(x + ex + 1, y + 8, 3, 1);
+        continue;
+      }
+      const top = kind === "tired" ? 6 : 2;
+      ctx.fillStyle = K;
+      ctx.fillRect(x + ex + 1, y + top, 3, 1);
+      ctx.fillRect(x + ex, y + top + 1, 5, 13 - top);
+      ctx.fillRect(x + ex + 1, y + 14, 3, 1);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x + ex + 1, y + top + 1, 3, 13 - top);
+      ctx.fillStyle = K;
+      const px = x + ex + (look > 0 ? 2 : look < 0 ? 1 : 1);
+      ctx.fillRect(px, y + (kind === "tired" ? 9 : 6), 2, 4);
+    }
   }
 
   // ------------------------------------------------------------ スコア・演出
@@ -354,6 +499,10 @@
         L.multi.set(key, n);
         if (n >= 6) setTile(cx, cy, T.USED);
       }
+    } else if (t === T.NISE) {
+      const n = L.nises.find((q) => q.cx === cx && q.cy === cy && q.state !== "dead");
+      if (n) defeatNise(n);
+      return;
     } else if (t === T.QPOWER || t === T.QSTAR) {
       L.bumps.set(key, 0);
       setTile(cx, cy, T.USED);
@@ -1152,6 +1301,7 @@
         updateLifts(dt);
         updatePlayer(dt);
         if (game.mode === "play") {
+          updateNises(dt);
           updateEnemies(dt);
           updateBoss(dt);
           updateItems(dt);
@@ -1183,6 +1333,7 @@
       case "goal":
         if (L.kind === "shooter") Shooter.update(dt, "goal");
         updateLifts(dt);
+        updateNises(dt);
         updateEnemies(dt);
         updateParticles(dt);
         updateGoal(dt);
@@ -1491,6 +1642,7 @@
     drawBackground();
     drawDeco();
     drawTiles();
+    drawNises();
     drawLifts();
     drawItems();
     drawEnemies();
