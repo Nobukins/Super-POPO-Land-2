@@ -1792,14 +1792,17 @@
       sceneLayer("grass", 1, 4);
       sceneGround("grass", PH - 22);
       const gy = PH - 22;
+      // ポポむら (アーチ・家・木・ツツジ)
+      ctx.save();
+      ctx.translate(0, gy - village.GROUND);
+      village.drawScene(t, 56);
+      ctx.restore();
       // のんびりしているポポたち
       const hop = Math.abs(Math.sin(t * 3)) * 10;
-      ctx.drawImage(A.popoFrame("idle"), 60, gy - 30);
-      ctx.drawImage(A.popoFrame(hop > 6 ? "jump" : "idle", "blue", POPO_BLUE, true), 130, gy - 30 - hop);
+      ctx.drawImage(A.popoFrame("idle"), 28, gy - 30);
+      ctx.drawImage(A.popoFrame(hop > 6 ? "jump" : "idle", "blue", POPO_BLUE, true), 140, gy - 30 - hop);
       const walk = Math.floor(t * 4) % 2 ? "walk_left1" : "walk_left2";
       ctx.drawImage(A.popoFrame(walk, "yellow" + walk, POPO_YELLOW), 250 - ((t * 14) % 60), gy - 30);
-      ctx.drawImage(berryArt, 100, gy - 16);
-      ctx.drawImage(berryArt, 200, gy - 16);
     },
     meteor(t) {
       sceneBands(["#05030f", "#080520", "#0c072a", "#120a36", "#180e40"]);

@@ -389,27 +389,8 @@
       }
     }
 
-    function draw() {
-      drawBg();
-      // 地面
-      const T = 16;
-      const first = Math.floor(st.cam / T);
-      for (let i = first; i < first + Math.ceil(W / T) + 2; i++) {
-        const sx = i * T - Math.floor(st.cam);
-        ctx.drawImage(tiles.groundTop, sx, GROUND);
-        for (let y = GROUND + T; y < H; y += T) ctx.drawImage(tiles.ground, sx, y);
-      }
-      // 村の入口の看板 (左はし・右はし)
-      for (const [x, text] of [[32, "← マップ"], [WORLD_W - 32, "マップ →"]]) {
-        const sx = Math.round(x - st.cam);
-        if (sx < -40 || sx > W + 40) continue;
-        ctx.fillStyle = "#6a3a18"; ctx.fillRect(sx - 2, GROUND - 26, 4, 26);
-        ctx.fillStyle = "#1a1030"; ctx.fillRect(sx - 29, GROUND - 41, 58, 18);
-        ctx.fillStyle = "#c88a4a"; ctx.fillRect(sx - 28, GROUND - 40, 56, 16);
-        ctx.font = JP_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center";
-        ctx.fillStyle = "#1a1030"; ctx.fillText(text, sx, GROUND - 39);
-        ctx.textAlign = "left";
-      }
+    // アーチ・木・家・しげみ (紙芝居の絵にも使う)
+    function scenery() {
       // 村の名前のアーチ
       {
         const sx = Math.round(100 - st.cam);
@@ -436,6 +417,38 @@
         const sx = b - st.cam;
         if (sx > -30 && sx < W + 30) bush(b, sx);
       }
+    }
+
+    // 紙芝居用: 村の景色だけを描く (cam = 左はしの位置、t = 時間)。地面の高さは GROUND
+    function drawScene(t, cam) {
+      const keep = [st.t, st.cam, p.x];
+      st.t = t; st.cam = cam; p.x = cam + W; // 家の目は右のほうを見る
+      scenery();
+      [st.t, st.cam, p.x] = keep;
+    }
+
+    function draw() {
+      drawBg();
+      // 地面
+      const T = 16;
+      const first = Math.floor(st.cam / T);
+      for (let i = first; i < first + Math.ceil(W / T) + 2; i++) {
+        const sx = i * T - Math.floor(st.cam);
+        ctx.drawImage(tiles.groundTop, sx, GROUND);
+        for (let y = GROUND + T; y < H; y += T) ctx.drawImage(tiles.ground, sx, y);
+      }
+      // 村の入口の看板 (左はし・右はし)
+      for (const [x, text] of [[32, "← マップ"], [WORLD_W - 32, "マップ →"]]) {
+        const sx = Math.round(x - st.cam);
+        if (sx < -40 || sx > W + 40) continue;
+        ctx.fillStyle = "#6a3a18"; ctx.fillRect(sx - 2, GROUND - 26, 4, 26);
+        ctx.fillStyle = "#1a1030"; ctx.fillRect(sx - 29, GROUND - 41, 58, 18);
+        ctx.fillStyle = "#c88a4a"; ctx.fillRect(sx - 28, GROUND - 40, 56, 16);
+        ctx.font = JP_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center";
+        ctx.fillStyle = "#1a1030"; ctx.fillText(text, sx, GROUND - 39);
+        ctx.textAlign = "left";
+      }
+      scenery();
       // 家から出てきた人
       if (st.out) {
         const h = st.out.house;
@@ -479,7 +492,7 @@
       }
     }
 
-    return { open, update, draw, get leftSide() { return p.x < WORLD_W / 2; } };
+    return { open, update, draw, drawScene, GROUND, get leftSide() { return p.x < WORLD_W / 2; } };
   }
 
   window.PopoVillage = { create };
