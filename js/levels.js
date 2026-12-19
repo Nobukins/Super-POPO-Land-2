@@ -365,7 +365,7 @@
   }
 
   const DEFS = [
-    { name: "1-1", title: "POPO HILLS", theme: "grass", width: 120, time: 400, music: "grass", build: level1 },
+    { name: "1-1", title: "POPO HILLS", theme: "grass", width: 120, time: 400, music: "hill2", build: level1 },
     { name: "1-2", title: "CRYSTAL CAVE", theme: "cave", width: 188, time: 400, music: "cave", build: level2 },
     { name: "1-3", title: "CLOUD WALK", theme: "sky", width: 182, time: 300, music: "sky", build: level3 },
     { name: "1-4", title: "POISON SWAMP", theme: "swamp", width: 192, time: 400, music: "swamp", build: levelSwamp },

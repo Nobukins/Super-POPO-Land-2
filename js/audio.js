@@ -162,6 +162,18 @@
         "C3 . G3 . A3 . E3 . F3 . C4 . D3 . A3 . G3 . G3 . G3 . B3 . C3 . G3 . C3 . . .",
       drums: "k . h . s . h . k . h . s . h h",
     },
+    // ポポの丘 (1-1) ポポランドII アレンジ: はじまりは 1 作目の grass と同じ。
+    // 後ろ半分のメロディを変えて、まん中のところ (C) を足した 12 小節。ベースは 1 オクターブとびはねる
+    hill2: {
+      bpm: 150,
+      lead: "E5 . G5 E5 C5 . D5 E5 F5 . E5 D5 C5 . . . D5 . F5 A5 G5 . F5 D5 E5 . C5 D5 E5 - - . " +
+        "E5 . G5 E5 C6 . B5 A5 G5 . E5 G5 A5 . C6 A5 G5 F5 E5 D5 E5 . G5 . C5 . E5 G5 C6 - - . " +
+        "F5 . A5 . C6 . A5 . G5 . E5 . C5 . E5 . F5 . A5 . D6 . C6 B5 G5 - - . G4 . B4 D5",
+      bass: "C3 . C4 . G3 . C4 . F2 . F3 . C3 . C4 . D3 . D4 . G2 . G3 . C3 . G3 . C3 . E3 . " +
+        "C3 . C4 . A2 . A3 . C3 . C4 . F2 . F3 . G2 . G3 . G2 . B2 . C3 . G3 . C4 . . . " +
+        "F2 . F3 . C3 . F3 . C3 . C4 . G3 . C4 . F2 . F3 . G2 . G3 . G2 . G3 . D3 . B2 .",
+      drums: "k . h k s . h . k . h . s h h h",
+    },
     cave: {
       bpm: 112,
       lead: "A4 . C5 . E5 . D5 C5 B4 - - - G4 - - . A4 . C5 . E5 . G5 F5 E5 - - - - - - . " +
