@@ -1966,22 +1966,83 @@
       if (Math.floor(t * 2) % 2 === 0) A.drawText(ctx, "?", cx + 60, gy - 70, "#ffffff", { outline: A.OUTLINE, scale: 2 });
     },
     factory(t) {
-      sceneBands(["#3a2a2a", "#4a3430", "#5a3e36", "#6a4a3a", "#7a563e"]);
+      // 絶望感: 赤黒い空、工場のうしろから うじゃうじゃ わいてくる敵、地面がゆれる
       const gy = PH - 22;
-      factoryShape(170, gy, t, false);
+      const FX = 160; // 工場の左はし (幅 120)
+      const shake = Math.floor(t * 10) % 7 === 0 ? 1 : 0;
+      ctx.save();
+      ctx.translate(shake, Math.floor(t * 13) % 5 === 0 ? 1 : 0);
+      sceneBands(["#140810", "#220c16", "#341018", "#4a161a", "#64201c"]);
+      // 赤いサーチライト
+      ctx.globalAlpha = 0.18;
+      ctx.fillStyle = "#ff3a2a";
+      for (const [ox, sp] of [[FX + 18, 0.9], [FX + 46, -0.7]]) {
+        const a = Math.sin(t * sp) * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(ox, gy - 90);
+        ctx.lineTo(ox + Math.sin(a - 0.12) * 200, gy - 90 - Math.cos(a - 0.12) * 200);
+        ctx.lineTo(ox + Math.sin(a + 0.12) * 200, gy - 90 - Math.cos(a + 0.12) * 200);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // 工場のうしろに ひしめく 敵のかげ (何列も)
+      const HORDE = ["zeroone", "bomb", "dokurobom", "gumiwheel", "zeroone", "bomb"];
+      for (let row = 0; row < 3; row++) {
+        for (let i = 0; i < 9; i++) {
+          const name = HORDE[(i + row * 2) % HORDE.length];
+          const x = FX - 30 + i * 22 + (row % 2) * 11 + Math.sin(t * 2 + i) * 2;
+          const y = gy - 92 + row * 10 - Math.abs(Math.sin(t * 6 + i * 1.7 + row)) * 4;
+          chr(name, Math.floor(t * 5 + i) % 2, x, y);
+        }
+      }
+      ctx.fillStyle = "rgba(20,6,14,0.72)";
+      ctx.fillRect(0, 0, PW, gy);
+      // 工場のうしろから とび出してくる敵 (のぼる間は工場のうしろ、落ちるときは前)
+      const JUMP = ["zeroone", "bomb", "gumiwheel", "dokurobom", "bomb", "zeroone", "paragumi", "gumiwheel"];
+      const jumpers = JUMP.map((name, i) => {
+        const P = 2.4, u = ((t + i * (P / JUMP.length)) % P) / P;
+        const im = PopoChars.img(name, 0);
+        const x0 = FX + 20 + ((i * 37) % 80), xl = FX - 30 - (i % 3) * 26;
+        const s = u / 0.6;
+        if (s >= 1) { // 着地して左へ走っていく
+          const q = (u - 0.6) / 0.4;
+          return { name, i, x: xl - q * 160, y: gy - im.height, front: true };
+        }
+        const x = x0 + (xl - x0) * s;
+        const y = gy - im.height - 4 * 78 * s * (1 - s);
+        return { name, i, x, y, front: s > 0.5 };
+      });
+      for (const j of jumpers) if (!j.front) chr(j.name, Math.floor(t * 6 + j.i) % 2, j.x, j.y);
+      // ロケットンの大群 (工場のうしろから左へ)
+      for (let i = 0; i < 7; i++) {
+        const u = ((t * 0.45 + i / 7) % 1);
+        chr("rocketon", Math.floor(t * 8 + i) % 2, FX + 70 - u * 520, 10 + (i * 23) % 60 + Math.sin(t * 4 + i) * 3);
+      }
+      factoryShape(FX, gy, t, false);
+      // 窓を赤く光らせる
+      if (Math.floor(t * 4) % 2 === 0) {
+        ctx.fillStyle = "rgba(255,40,30,0.45)";
+        for (let i = 0; i < 5; i++) ctx.fillRect(FX + 8 + i * 22, gy - 44, 10, 8);
+      }
       sceneGround("grass", gy);
-      ctx.fillStyle = "rgba(60,40,30,0.35)";
+      ctx.fillStyle = "rgba(40,10,20,0.5)";
       ctx.fillRect(0, gy, PW, 22);
+      for (const j of jumpers) if (j.front) chr(j.name, Math.floor(t * 6 + j.i) % 2, j.x, j.y);
+      // 入口から 行進してくる列
+      const MARCH = ["zeroone", "bomb", "bomb", "zeroone", "dokurobom", "bomb"];
+      const door = FX + 46;
+      for (let i = 0; i < 12; i++) {
+        const x = door - ((t * 34 + i * 30) % 360);
+        if (x < -40) continue;
+        const name = MARCH[i % MARCH.length];
+        const im = PopoChars.img(name, 0);
+        chr(name, Math.floor(t * 6 + i) % 2, x, gy - im.height - (Math.floor(t * 6 + i) % 2));
+      }
       // レンガの列と、目をあけるニセブロック
       const ts = tilesets.grass;
       for (let i = 0; i < 4; i++) ctx.drawImage(ts.brick, 20 + i * 16, 24);
-      const blink = Math.floor(t * 2) % 3 !== 0;
-      chr("nise", blink ? 1 : 0, 20 + 4 * 16, 24);
-      // 工場から出てくるロボたち
-      const q = (t * 30) % 220;
-      chr("zeroone", Math.floor(t * 4) % 2, 210 - q, gy - 29);
-      chr("bomb", Math.floor(t * 4) % 2, 250 - ((t * 22) % 240), gy - 30, true);
-      chr("rocketon", Math.floor(t * 8) % 2, 300 - ((t * 70) % 380), 50 + Math.sin(t * 3) * 4);
+      chr("nise", Math.floor(t * 2) % 3 !== 0 ? 1 : 0, 20 + 4 * 16, 24);
+      ctx.restore();
     },
     crown(t) {
       sceneBands(["#5cb8ff", "#72c4ff", "#8ad0ff", "#a4dcff", "#bfe8ff"]);
