@@ -400,5 +400,5 @@
     };
   }
 
-  window.PopoLevels = { count: DEFS.length, build: buildLevel, ROWS };
+  window.PopoLevels = { count: DEFS.length, build: buildLevel, ROWS, info: DEFS.map((d) => ({ name: d.name, title: d.title })) };
 })();

@@ -53,6 +53,26 @@
   // キングメテオ (1-5 のボス): 燃えている / 冷えている
   const meteorArt = { hot: A.meteorFrames("hot"), cool: A.meteorFrames("cool"), crown: A.crown(1) };
   const berryArt = A.berry();
+
+  // ---- ワールドマップ (js/worldmap.js)。点の上の小さい目じるしと、日本語の名前
+  const MAP_ICONS = [
+    (g, x, y) => { g.fillStyle = "#e8e8e8"; g.fillRect(x, y - 8, 1, 9); g.fillStyle = "#ff69b4"; g.fillRect(x + 1, y - 8, 5, 4); }, // 旗
+    (g, x, y, open, t) => { g.fillStyle = open && Math.floor(t * 3) % 2 ? "#c0f8ff" : "#6ad8f0"; g.fillRect(x - 1, y - 7, 3, 7); g.fillRect(x - 2, y - 5, 5, 3); }, // クリスタル
+    (g, x, y) => { g.fillStyle = "#ffffff"; g.fillRect(x - 5, y - 4, 10, 3); g.fillRect(x - 3, y - 6, 5, 2); }, // くも
+    (g, x, y, open, t) => { g.fillStyle = "#9a5ac8"; g.fillRect(x - 3, y - 3 - (Math.floor(t * 2) % 2), 3, 3); g.fillRect(x + 1, y - 6, 2, 2); }, // 毒のあわ
+    (g, x, y) => { g.fillStyle = "#b84a3a"; g.fillRect(x - 4, y - 7, 8, 7); g.fillStyle = "#1a1030"; g.fillRect(x - 1, y - 3, 2, 3); g.fillStyle = "#b84a3a"; g.fillRect(x - 4, y - 9, 2, 2); g.fillRect(x + 2, y - 9, 2, 2); }, // お城
+    (g, x, y, open, t) => { const b = Math.sin(t * 4); g.fillStyle = "#c8c8d8"; g.fillRect(x - 5, y - 4 + b, 10, 3); g.fillStyle = "#7ad0ff"; g.fillRect(x - 2, y - 7 + b, 4, 3); }, // UFO
+  ];
+  const MAP_JP = ["ポポの丘", "クリスタル洞窟", "くものうえ", "毒沼", "溶岩城", "UFOアタック"];
+  const worldMap = window.PopoWorldMap.create({
+    ctx, W, H, A, Input, Snd, berry: berryArt,
+    stages: Levels.info.map((s, i) => ({ ...s, jp: MAP_JP[i] || "", icon: MAP_ICONS[i] })),
+  });
+  function openMap(at, revealTo) {
+    game.mode = "map";
+    game.modeTime = 0;
+    worldMap.open(at, revealTo);
+  }
   const starArt = A.stars();
   const checkpointArt = [A.checkpoint(false), A.checkpoint(true)];
   const signArt = { down: A.sign("down"), right: A.sign("right") };
@@ -1231,9 +1251,8 @@
           game.modeTime = 0;
           Snd.playMusic("title");
         } else {
-          game.levelIndex++;
           game.checkpoint = null;
-          startIntro();
+          openMap(game.levelIndex, game.levelIndex + 1);
         }
       }
     }
@@ -1254,7 +1273,7 @@
     game.coins = 0;
     game.levelIndex = 0;
     game.checkpoint = null;
-    startIntro();
+    openMap(worldMap.unlocked); // いちばん先までひらいた点から
   }
 
   function update(dt) {
@@ -1345,9 +1364,18 @@
           game.score = 0;
           game.coins = 0;
           game.checkpoint = null;
+          openMap(game.levelIndex);
+        }
+        break;
+      case "map": {
+        const pick = worldMap.update(dt, tap);
+        if (pick >= 0) {
+          game.levelIndex = pick;
+          game.checkpoint = null;
           startIntro();
         }
         break;
+      }
       case "ending":
         updateParticles(dt);
         if (game.frame % 20 === 0) fireworks();
@@ -2246,6 +2274,7 @@
       case "intro": drawIntro(); return;
       case "gameover": drawGameOver(); return;
       case "ending": drawEnding(); return;
+      case "map": worldMap.draw(); return;
     }
     drawWorld();
     drawHUD();
