@@ -69,6 +69,10 @@
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
     stages: Levels.info.map((s, i) => ({ ...s, jp: MAP_JP[i] || "", icon: MAP_ICONS[i] })),
   });
+  const village = window.PopoVillage.create({
+    ctx, W, H, A, Input, Snd, berry: berryArt,
+    bg: A.buildBackground("grass"), tiles: A.buildTileset("grass"),
+  });
   function openMap(at, revealTo) {
     game.mode = "map";
     game.modeTime = 0;
@@ -1274,7 +1278,8 @@
     game.coins = 0;
     game.levelIndex = 0;
     game.checkpoint = null;
-    openMap(worldMap.unlocked); // いちばん先までひらいた点から
+    // はじめては ポポむらから。つづきは いちばん先までひらいた点から
+    openMap(worldMap.unlocked > 0 ? worldMap.unlocked : -1);
   }
 
   function update(dt) {
@@ -1370,13 +1375,20 @@
         break;
       case "map": {
         const pick = worldMap.update(dt, tap);
-        if (pick >= 0) {
+        if (pick === -2) {
+          game.mode = "village";
+          game.modeTime = 0;
+          village.open();
+        } else if (pick >= 0) {
           game.levelIndex = pick;
           game.checkpoint = null;
           startIntro();
         }
         break;
       }
+      case "village":
+        if (village.update(dt, tap)) openMap(-1);
+        break;
       case "ending":
         updateParticles(dt);
         if (game.frame % 20 === 0) fireworks();
@@ -2276,6 +2288,7 @@
       case "gameover": drawGameOver(); return;
       case "ending": drawEnding(); return;
       case "map": worldMap.draw(); return;
+      case "village": village.draw(); return;
     }
     drawWorld();
     drawHUD();

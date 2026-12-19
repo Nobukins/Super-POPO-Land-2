@@ -4,7 +4,7 @@
 // クリアすると次の道がひらけて、ポポが次の点まで歩いていく。
 // 使い方 (game.js から): const map = PopoWorldMap.create({ ctx, W, H, A, Input, Snd, berry, stages })
 //   map.open(at, revealTo)  … マップを開く。revealTo があれば、そこまでの道をひらく演出をする
-//   map.update(dt, tap)     … 入るステージが決まったら、その番号を返す (それ以外は -1)
+//   map.update(dt, tap)     … 入るステージが決まったら、その番号を返す (ポポむらは -2、それ以外は -1)
 //   map.draw()
 (() => {
   "use strict";
@@ -28,6 +28,7 @@
   const LAKE = { x: 216, y: 166, rx: 24, ry: 11 };
   const ISLE = { x: 362, y: 34, rx: 20, ry: 10 }; // メカこうじょうのある はなれ島
   const VILLAGE = { x: 42, y: 140 };               // ポポむら (ここから出発)
+  const VNODE = { x: 58, y: 150 };                 // ポポむらの入口 (点の番号は -1)
 
   // ツツジのしげみ (x, y, 大きさ, ポポベリーの数)。少なめ
   const BUSHES = [[118, 86, 10, 1], [198, 92, 9, 1], [148, 190, 10, 2], [232, 128, 8, 0], [334, 116, 9, 1], [92, 192, 8, 1]];
@@ -57,6 +58,10 @@
 
     // 道の線の上の点 (seg 番目の道、0..1)
     function pathPoint(seg, u) {
+      if (seg < 0) { // ポポむら → 1-1 はまっすぐ
+        const b = NODES[0];
+        return { x: VNODE.x + (b.x - VNODE.x) * u, y: VNODE.y + (b.y - VNODE.y) * u };
+      }
       const a = NODES[seg], b = NODES[seg + 1];
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + a.bend;
       const x = (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * mx + u * u * b.x;
@@ -86,7 +91,7 @@
       st.t += dt;
       if (st.enterT >= 0) {
         st.enterT += dt;
-        return st.enterT > 0.7 ? st.at : -1;
+        return st.enterT > 0.7 ? (st.at < 0 ? -2 : st.at) : -1;
       }
       if (st.reveal) {
         st.reveal.t += dt;
@@ -109,7 +114,7 @@
       }
       if ((Input.pressed("right") || Input.pressed("up")) && st.at < unlocked) {
         st.walk = { from: st.at, to: st.at + 1, t: 0 };
-      } else if ((Input.pressed("left") || Input.pressed("down")) && st.at > 0) {
+      } else if ((Input.pressed("left") || Input.pressed("down")) && st.at > -1) {
         st.walk = { from: st.at, to: st.at - 1, t: 0 };
       } else if (st.t > 0.3 && (Input.pressed("jump") || Input.pressed("start") || tap)) {
         st.enterT = 0;
@@ -337,7 +342,8 @@
       }
       for (let i = 0; i < NODES.length; i++) drawNode(i);
       // ポポ
-      let px = NODES[st.at].x, py = NODES[st.at].y, frame = "idle", flip = false;
+      const here = st.at < 0 ? VNODE : NODES[st.at];
+      let px = here.x, py = here.y, frame = "idle", flip = false;
       if (st.walk) {
         const seg = Math.min(st.walk.from, st.walk.to);
         const u = st.walk.to > st.walk.from ? st.walk.t : 1 - st.walk.t;
@@ -362,15 +368,16 @@
       ctx.fillStyle = "#ffffff";
       ctx.fillText("ポポのはらっぱ", 70, 3);
       // 下の看板: いまいるステージ
-      const cur = stages[st.walk ? st.walk.to : st.at];
+      const curI = st.walk ? st.walk.to : st.at;
+      const cur = curI < 0 ? { name: "", title: "POPO VILLAGE", jp: "ポポむら" } : stages[curI];
       ctx.fillStyle = "rgba(26,16,48,0.85)";
       ctx.fillRect(0, H - 20, W, 20);
-      A.drawText(ctx, cur.name + " " + cur.title, 8, H - 14, "#ffffff", { outline: A.OUTLINE });
+      A.drawText(ctx, (cur.name ? cur.name + " " : "") + cur.title, 8, H - 14, "#ffffff", { outline: A.OUTLINE });
       ctx.font = JP_FONT;
       ctx.fillStyle = "#ffd0e8";
       ctx.fillText(cur.jp, 196, H - 17);
       if (!st.walk && !st.reveal && Math.floor(st.t * 2) % 2 === 0) {
-        A.drawText(ctx, "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
+        A.drawText(ctx, curI < 0 ? "A: ENTER" : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
       }
       // ステージに入るときは白くなる
       if (st.enterT >= 0) {
