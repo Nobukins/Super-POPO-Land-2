@@ -1,24 +1,118 @@
 # Super POPO Land II
 
-ポポの 8bit 横スクロールアクション、ポポランドの 2 作目です。
-何人ものエージェントが役割ごとに分かれて、同じファイルをいっしょに触らずに作れるようにしてあります。
+ピンクのひとつ目モンスター「ポポ」が冒険する、8bit 風の横スクロールアクションゲームの 2 作目です。
+[Super POPO Land](https://github.com/Nobukins/Super-POPO-Land) の本体を土台に、1 つの Claude Code セッションで作っています (作り方は [CLAUDE.md](CLAUDE.md)、これから入れるアイデアは [docs/ideas.md](docs/ideas.md))。
+ブラウザだけで動き、ビルドやインストールは不要です。
 
-## 遊ぶ
+![ポポのスプライト](assets/popo_frames_preview.png)
 
-- `index.html` をブラウザで開く (ビルド不要)。または `npm run serve` で `http://localhost:8000/`
-- 操作: ← → 移動、Z / スペース ジャンプ、X 走る、Enter ポーズ。スマホは画面のボタン
-- `index.html?stage=stage-01` でそのステージだけ、`?bot=1` でボットが自動で遊ぶ
+## あそびかた
 
-## 作る
+| 操作 | キーボード | タッチ | ゲームパッド |
+| --- | --- | --- | --- |
+| 移動 | `←` `→` / `A` `D` | ◀ ▶ | 十字キー / スティック |
+| しゃがむ | `↓` / `S` | ▼ | 下 |
+| ジャンプ（長押しで高く） | `Space` / `Z` | A | A / B |
+| ダッシュ | `X` / `Shift` | B | X / Y / RT |
+| ポーズ | `Enter` / `Esc` / `P` | II | START |
+| 音のオンオフ | `M` | 右上のボタン | – |
 
-はじめに [AGENTS.md](AGENTS.md) を読んでください。役割ごとの説明は [roles/](roles/)、データの形は [docs/contracts.md](docs/contracts.md)、面白さの確かめ方は [docs/playtest.md](docs/playtest.md) にあります。
+- **プロローグ（紙芝居）**: タイトルで START を押すと物語が始まる。A / タップで次のページ、START でスキップ。BGM はクリスタル洞窟の曲のオルゴール版
+- **全 6 ステージ**: 1-1 ポポの丘 / 1-2 クリスタル洞窟 / 1-3 くものうえ / 1-4 毒沼 / 1-5 溶岩城 / 1-6 UFO アタック
+- **毒沼（1-4）**: 落ちるとアウトの毒の沼。敵も毒沼仕様（ドクグミ・コケカラ・ドクトゲ・カパタ）
+- **溶岩城（1-5）**: 溶岩の城。敵も溶岩仕様（マグマグミ・ヨウガンカラ・ホノオトゲ・ヒパタ）
+  - 最後にボス「キングメテオ」。燃えている間は触れるとアウト。着地して灰色に冷えた瞬間だけ踏める。3 回踏むと扉が開く
+- **UFO アタック（1-6）**: ポポが UFO に乗るスペースインベーダー風のシューティング。ジャンプ・ダッシュボタンでショット
+  - WAVE 1・2 は隊列で迫る敵を撃ち落とす（減るほど速くなる・下まで来られたらアウト）。緑のかべは弾で削れる
+  - 金色の UFO を撃つとアイテムが落ちる: ポポベリー＝バリア、スター＝10 秒間 3 方向ショット
+  - 敵は宇宙仕様（グミ・アストロ・カラ・ソーサー・トゲ・メテオ・パタ・ジェット）
+  - WAVE 3 はボス「メカキングメテオ」。半分が機械のサイボーグ隕石。赤いレーザーと隕石の雨に注意。ボスまで行けば、ミスしてもボスから再開
+- **ポポベリー**（むらさきの実）: アンテナが金色になり、1 回だけダメージをふせぐ
+- **スター**: 10 秒間無敵。さわった敵をやっつける
+- **敵**: グミ（ふめる）、カラ（ふむと甲羅になって蹴れる）、パタ（飛ぶ・ふめる）、トゲ（ふめない！）
+- コイン 100 枚で 1UP。中間フラッグ（チェックポイント）あり。ゲームオーバー後は同じステージからコンティニューできます
+- ハイスコアはブラウザに保存されます
+
+## 起動方法
+
+### ローカル（第一段階）
+
+`index.html` をブラウザで開くだけで遊べます（`file://` のままで動作します）。
+
+ローカルサーバーを使う場合:
+
+```bash
+python3 -m http.server 8000
+# http://localhost:8000 を開く
+```
+
+### オンライン公開（第二段階）
+
+**GitHub Pages（推奨・無料）**
+
+`.github/workflows/pages.yml` が入っているので、`main` ブランチに push すると自動で公開されます。
+初回だけリポジトリで次の設定をしてください。
+
+1. GitHub のリポジトリ → **Settings** → **Pages**
+2. **Build and deployment** の **Source** を **GitHub Actions** にする
+3. `main` に push（または Actions タブから「Deploy to GitHub Pages」を手動実行）
+
+公開先: `https://<ユーザー名>.github.io/Super-POPO-Land-2/`
+
+> 無料プランの GitHub Pages は **公開リポジトリ** が対象です（非公開リポジトリで使うには有料プランが必要）。
+
+**1 ファイル版**
+
+```bash
+python3 tools/build_single.py   # → dist/super-popo-land-2.html
+```
+
+CSS・JS・アイコンをすべて埋め込んだ 1 つの HTML ができます。Claude の成果物 (Artifact) や、
+Netlify Drop などの静的ホスティングにそのまま置けます。
+
+## キャラクター画像の 8bit 化
+
+ポポのドット絵は `assets/popo_sheet.png`（32×32 px × 7 コマ: idle / jump / crouch / right1 / right2 / left1 / left2）から
+`tools/make_sprites.py` で変換しています。
+
+```bash
+python3 tools/make_sprites.py            # assets/popo_sheet.png → js/sprites.js
+```
+
+- 拡大済みの画像でも 1 ドットの大きさを自動検出して 32 px に縮小（例: `assets/popo_original.png` は 10 倍拡大）
+- 最大 8 色のパレットに減色し、パレット番号の文字列として JS に書き出し（`file://` でも読み込める）
+- 走りコマのスピード線を取り除いた「歩き」コマも自動生成（ダッシュ中だけスピード線付きのコマを表示）
+- パレット番号なので、ゲーム中に色の差し替えができます（ポポベリーで金色アンテナ、スター中は虹色）
+
+キャラを描き直したときは `assets/popo_sheet.png` を置き換えて上のコマンドを実行するだけで反映されます。
+
+## ファイル構成
 
 ```
-npm run check          # まちがい・ゴールまで行けるか・ボットがクリアできるかを調べて、写真を撮る
-npm run owner -- --role stage-builder --stage stage-03   # 自分の持ち物だけ変えたか
-npm run manifest       # 部品の一覧を作り直す
+index.html          画面とタッチボタン
+style.css           見た目
+js/sprites.js       ポポのドット絵データ（自動生成）
+js/art.js           タイル・敵・アイテム・背景・ドットフォントをコードで生成
+js/audio.js         効果音と BGM（WebAudio のチップチューン、すべてオリジナル曲）
+js/input.js         キーボード / タッチ / ゲームパッド入力
+js/levels.js        ステージデータ（ここを編集すればステージを作れます）
+js/shooter.js       UFO シューティングステージ（WAVE の構成は先頭の WAVES で変更可）
+tools/export_enemy_textures.js  敵キャラの切り抜き PNG を assets/enemy_textures/ に書き出す
+js/game.js          ゲーム本体（物理・敵・アイテム・画面遷移・描画）
+tools/              スプライト変換・1 ファイル版ビルド
+assets/             元画像・アイコン
 ```
 
-## もとにしたもの
+## ステージの作り方
 
-ポポの絵・音・操作は [Super POPO Land](https://github.com/Nobukins/Super-POPO-Land) から持ってきています。
+`js/levels.js` の各 `level*` 関数でブロックや敵を配置しています（座標はタイル単位、縦は 0〜13 行、地面は 12 行目）。
+
+```js
+b.ground(0, 40);          // 0〜40 列に地面
+b.row(20, 8, "B?BPB");    // B=レンガ ?=コイン P=ポポベリー S=スター b=連続コイン X=かたいブロック
+b.pipe(29, 10);           // 土管（上端の行）
+b.enemy("gumi", 24);      // 敵: gumi / kara / toge / pata
+b.lift(81, 9, 3, "x", 5); // 動く足場（x: 横、y: 縦）
+b.checkpoint(97);         // 中間フラッグ
+b.goal(200);              // ゴールの旗
+```
