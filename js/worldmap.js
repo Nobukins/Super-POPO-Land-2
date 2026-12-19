@@ -331,7 +331,7 @@
     }
 
     // ステージの目じるし: 1 目で どんなステージか わかる 小さい たてもの・地形
-    const LANDMARKS = ["hill", "cave", "cloud", "swamp", "castle", "ufo"];
+    const LANDMARKS = ["hill", "pochi", "cave", "swamp", "castle", "ufo"];
 
     // まだ 行けない ステージは 灰色にする
     function shade(col, locked) {
@@ -367,6 +367,23 @@
           for (const [dx, h] of [[4, 9], [8, 6], [-1, 5]]) {
             rect(x + dx - 1, y - 14 - h + 4, 3, h, O);
             rect(x + dx, y - 13 - h + 4, 1, h - 1, k(glow ? "#c0f8ff" : "#6ad8f0"));
+          }
+          break;
+        }
+        case "pochi": { // ポチッと はしれ!: 大きな 赤い スイッチと、点線の 橋
+          for (let q = 0; q < 3; q++) {
+            const on = !locked && Math.floor(t * 1.2) % 2 === 1;
+            ctx.strokeStyle = k(on ? "#3ab8ff" : "#ffffff"); ctx.lineWidth = 1;
+            if (on) { rect(x + 6 + q * 5, y - 5, 5, 4, k("#3ab8ff")); rect(x + 6 + q * 5, y - 5, 5, 1, k("#b8ecff")); }
+            else { ctx.setLineDash([1, 1]); ctx.strokeRect(x + 6.5 + q * 5, y - 4.5, 4, 3); ctx.setLineDash([]); }
+          }
+          const down = !locked && Math.floor(t * 1.2) % 2 === 1;
+          rect(x - 13, y - 4, 18, 4, O); rect(x - 12, y - 3, 16, 3, k("#9a98a8"));
+          if (down) { rect(x - 10, y - 7, 12, 3, O); rect(x - 9, y - 6, 10, 2, k("#ff4a78")); }
+          else {
+            ell(x - 4, y - 8, 8, 6, O, Math.PI, 0); rect(x - 12, y - 8, 16, 4, O);
+            ell(x - 4, y - 8, 7, 5, k("#ff4a78"), Math.PI, 0); rect(x - 11, y - 8, 14, 3, k("#ff4a78"));
+            rect(x - 8, y - 11, 3, 2, k("#ffffff"));
           }
           break;
         }

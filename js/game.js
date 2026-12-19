@@ -58,7 +58,7 @@
   const berryArt = A.berry();
 
   // ---- ワールドマップ (js/worldmap.js)。点の上の小さい目じるしと、日本語の名前
-  const MAP_JP = ["ポポの丘", "クリスタル洞窟", "くものうえ", "毒沼", "溶岩城", "UFOアタック"];
+  const MAP_JP = ["ポポの丘", "ポチッと はしれ!", "クリスタル洞窟", "毒沼", "溶岩城", "UFOアタック"];
   const worldMap = window.PopoWorldMap.create({
     ctx, W, H, A, Input, Snd, berry: berryArt,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
@@ -147,6 +147,9 @@
       items: [],
       lifts: [],
       nises: [],
+      switches: [],
+      pblocks: [],
+      ptime: 0,
       particles: [],
       popups: [],
       bumps: new Map(),
@@ -168,6 +171,11 @@
       else if (e.kind === "nise") {
         L.nises.push({ cx: e.x, cy: e.y, x: e.x * TILE, y: e.y * TILE, state: "sleep", t: 0, runs: 0, dir: 1, tx: 0, peekT: 2 + Math.random() * 2 });
         L.tiles[e.y * L.cols + e.x] = T.NISE;
+      } else if (e.kind === "pochi") {
+        L.switches.push({ cx: e.x, cy: e.y, x: e.x * TILE + 1, y: e.y * TILE + 8, mode: e.mode, on: null, armed: true, tick: null });
+      } else if (e.kind === "pblock") {
+        L.pblocks.push({ cx: e.x, cy: e.y, type: e.type, sw: null, blink: false });
+        L.tiles[e.y * L.cols + e.x] = e.type === "kabe" ? T.KABE : T.YUKA_OFF;
       } else if (e.kind === "lift") {
         const w = e.w * TILE;
         L.lifts.push({
@@ -175,6 +183,14 @@
           x0: e.x * TILE, y0: e.y * TILE, range: e.range * TILE, speed: e.speed,
           t: 0, dx: 0, dy: 0, art: tilesets[lv.theme].lift(w),
         });
+      }
+    }
+    // ブロックは 左にあって いちばん近い スイッチに つながる
+    for (const bl of L.pblocks) {
+      for (const sw of L.switches) {
+        if (sw.cx > bl.cx) continue;
+        const best = bl.sw;
+        if (!best || sw.cx > best.cx || (sw.cx === best.cx && Math.abs(sw.cy - bl.cy) < Math.abs(best.cy - bl.cy))) bl.sw = sw;
       }
     }
     let sx = lv.start.x * TILE;
@@ -261,6 +277,112 @@
     spawnCoinPop(n.x, n.y);
     Snd.play("kick");
     puff(n.x + 8, n.y + 8, 6, "#f4a070");
+  }
+
+  // ------------------------------------------------------------ ポチッとスイッチ (1-2)
+  const POCHI = { dur: 6, blink: 1.5, dashDelay: 0.9, dashSpeed: 130 };
+
+  function pblockState(bl) {
+    const g = bl.sw && bl.sw.on;
+    if (!g) return { on: false, blink: false };
+    let end = g.end;
+    if (g.mode === "dash") end = g.t0 + POCHI.dashDelay + Math.max(0, bl.cx * TILE - g.sx) / POCHI.dashSpeed;
+    if (L.ptime >= end) return { on: false, blink: false };
+    const left = end - L.ptime;
+    return { on: true, blink: left < POCHI.blink && Math.floor(left * 8) % 2 === 0 };
+  }
+
+  function updatePochi(dt) {
+    if (!L.switches.length) return;
+    L.ptime += dt;
+    const p = player;
+    const now = L.ptime;
+    for (const sw of L.switches) {
+      if (sw.on && now >= sw.on.end) sw.on = null;
+      const over = p.x < sw.x + 14 && p.x + p.w > sw.x && p.y < sw.y + 8 && p.y + p.h > sw.y - 2;
+      if (!over) sw.armed = true;
+      // 上から ふむと ポチッ
+      if (over && sw.armed && !sw.on && p.vy >= 0 && !p.dead) {
+        sw.armed = false;
+        sw.tick = null;
+        let end = now + POCHI.dur;
+        if (sw.mode === "dash") {
+          let far = sw.x;
+          for (const bl of L.pblocks) if (bl.sw === sw) far = Math.max(far, bl.cx * TILE);
+          end = now + POCHI.dashDelay + (far - sw.x) / POCHI.dashSpeed + 0.6;
+        }
+        sw.on = { mode: sw.mode, t0: now, end, sx: sw.x };
+        p.vy = -120; // ぴょこっと はねる
+        Snd.play("stomp");
+        L.popups.push({ x: sw.x - 6, y: sw.y - 22, text: sw.mode === "dash" ? "はしれ!" : "ポチッ", t: 0, jp: true });
+      }
+      // のこり 3・2・1
+      if (sw.on && sw.mode === "time") {
+        const left = Math.ceil(sw.on.end - now);
+        if (left <= 3 && left !== sw.tick) {
+          sw.tick = left;
+          L.popups.push({ x: p.x + 5, y: p.y - 12, text: String(left), t: 0 });
+          Snd.play("pochiTick");
+        }
+      }
+    }
+    for (const bl of L.pblocks) {
+      const s = pblockState(bl);
+      bl.blink = s.blink;
+      const solid = bl.type === "yuka" ? s.on : !s.on;
+      const idx = bl.cy * L.cols + bl.cx;
+      const want = bl.type === "yuka" ? (solid ? T.YUKA : T.YUKA_OFF) : (solid ? T.KABE : T.KABE_OFF);
+      if (L.tiles[idx] === want) continue;
+      // かたくなる時、ポポが 中にいたら 待つ (はまらないように)
+      if (solid && p.x < bl.cx * TILE + TILE && p.x + p.w > bl.cx * TILE && p.y < bl.cy * TILE + TILE && p.y + p.h > bl.cy * TILE) continue;
+      L.tiles[idx] = want;
+    }
+  }
+
+  function drawSwitches() {
+    const cam = Math.floor(L.cam);
+    for (const sw of L.switches) {
+      const x = Math.round(sw.x - 1 - cam), y = sw.cy * TILE;
+      if (x < -20 || x > W + 4) continue;
+      const dash = sw.mode === "dash";
+      const body = dash ? "#ffd23a" : "#ff4a78", dark = dash ? "#c07a10" : "#a01a40";
+      ctx.fillStyle = A.OUTLINE; ctx.fillRect(x, y + 13, 16, 3);
+      ctx.fillStyle = "#9a98a8"; ctx.fillRect(x + 1, y + 13, 14, 2);
+      if (sw.on) {
+        ctx.fillStyle = A.OUTLINE; ctx.fillRect(x + 2, y + 10, 12, 3);
+        ctx.fillStyle = body; ctx.fillRect(x + 3, y + 11, 10, 1);
+        ctx.fillStyle = dark; ctx.fillRect(x + 3, y + 12, 10, 1);
+      } else {
+        ctx.fillStyle = A.OUTLINE; ctx.fillRect(x + 4, y + 4, 8, 1); ctx.fillRect(x + 3, y + 5, 1, 1); ctx.fillRect(x + 12, y + 5, 1, 1); ctx.fillRect(x + 2, y + 6, 1, 7); ctx.fillRect(x + 13, y + 6, 1, 7);
+        ctx.fillStyle = body; ctx.fillRect(x + 4, y + 5, 8, 1); ctx.fillRect(x + 3, y + 6, 10, 6);
+        ctx.fillStyle = dark; ctx.fillRect(x + 3, y + 12, 10, 1); ctx.fillRect(x + 11, y + 6, 2, 6);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(x + 5, y + 6, 2, 2);
+        // はしれスイッチには 「→」
+        if (dash) { ctx.fillStyle = A.OUTLINE; ctx.fillRect(x + 5, y + 9, 5, 1); ctx.fillRect(x + 8, y + 8, 1, 3); }
+      }
+    }
+  }
+
+  // スイッチの ブロック: ゆか (青) と かべ (赤むらさき)。出ていない時は 点線の わくだけ
+  function drawPblock(t, x, y, cx, cy) {
+    const yuka = t === T.YUKA || t === T.YUKA_OFF;
+    const on = t === T.YUKA || t === T.KABE;
+    const bl = L.pblocks.find((b) => b.cx === cx && b.cy === cy);
+    const main = yuka ? "#3ab8ff" : "#c84ab8", dark = yuka ? "#1a5aa8" : "#6a1a6a", light = yuka ? "#b8ecff" : "#f0a8e8";
+    if (on) {
+      if (bl && bl.blink) { ctx.fillStyle = "#ffffff"; ctx.fillRect(x, y, 16, 16); ctx.fillStyle = main; ctx.fillRect(x + 2, y + 2, 12, 12); return; }
+      ctx.fillStyle = A.OUTLINE; ctx.fillRect(x, y, 16, 16);
+      ctx.fillStyle = main; ctx.fillRect(x + 1, y + 1, 14, 14);
+      ctx.fillStyle = light; ctx.fillRect(x + 1, y + 1, 14, 2); ctx.fillRect(x + 1, y + 1, 2, 14);
+      ctx.fillStyle = dark; ctx.fillRect(x + 1, y + 13, 14, 2); ctx.fillRect(x + 13, y + 1, 2, 14);
+      ctx.fillStyle = dark; ctx.fillRect(x + 6, y + 6, 4, 4);
+    } else {
+      ctx.fillStyle = bl && bl.blink ? "#ffffff" : main;
+      for (let k = 0; k < 16; k += 4) {
+        ctx.fillRect(x + k, y, 2, 1); ctx.fillRect(x + k, y + 15, 2, 1);
+        ctx.fillRect(x, y + k, 1, 2); ctx.fillRect(x + 15, y + k, 1, 2);
+      }
+    }
   }
 
   function updateNises(dt) {
@@ -1351,6 +1473,7 @@
         updatePlayer(dt);
         if (game.mode === "play") {
           updateNises(dt);
+          updatePochi(dt);
           updateEnemies(dt);
           updateBoss(dt);
           updateItems(dt);
@@ -1518,6 +1641,7 @@
             break;
           }
           case T.COIN: img = ts.coin[anim % 4]; break;
+          case T.YUKA: case T.YUKA_OFF: case T.KABE: case T.KABE_OFF: drawPblock(t, x, y, cx, cy); break;
         }
         if (img) ctx.drawImage(img, x, y);
       }
@@ -1683,6 +1807,12 @@
       ctx.fillRect(x, y, pt.size, pt.size);
     }
     for (const pp of L.popups) {
+      if (pp.jp) { // 日本語の 文字 (ポチッ など)
+        ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "left";
+        ctx.fillStyle = A.OUTLINE; ctx.fillText(pp.text, Math.round(pp.x - L.cam) + 1, Math.round(pp.y) + 1);
+        ctx.fillStyle = "#ffe878"; ctx.fillText(pp.text, Math.round(pp.x - L.cam), Math.round(pp.y));
+        continue;
+      }
       A.drawText(ctx, pp.text, Math.round(pp.x - L.cam), Math.round(pp.y), "#ffffff", { shadow: A.OUTLINE });
     }
   }
@@ -1725,6 +1855,7 @@
     drawDeco();
     drawTiles();
     drawNises();
+    drawSwitches();
     drawLifts();
     drawItems();
     drawEnemies();

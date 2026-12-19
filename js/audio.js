@@ -158,6 +158,8 @@
     select() { tone("square", 880, ac.currentTime, 0.08, 0.2, sfxGain, 1320); },
     check() { seq(["C6", "E6", "G6", "C7"], 0.07, "square", 0.2); },
     hurry() { seq(["C6", "G5", "C6", "G5", "C6", "G5"], 0.07, "square", 0.2); },
+    // ポチッとスイッチの のこり 3・2・1
+    pochiTick() { const t = ac.currentTime; tone("square", 880, t, 0.08, 0.2, sfxGain); tone("square", 1320, t + 0.08, 0.06, 0.15, sfxGain); },
     tick() { tone("square", 1760, ac.currentTime, 0.02, 0.12, sfxGain); },
     shoot() { tone("square", 1200, ac.currentTime, 0.08, 0.14, sfxGain, 500); },
     laser() { tone("sawtooth", 500, ac.currentTime, 0.12, 0.08, sfxGain, 160); },
