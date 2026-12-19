@@ -109,6 +109,15 @@
 
   const SFX = {
     jump() { tone("square", 260, ac.currentTime, 0.16, 0.25, sfxGain, 720); },
+    // 水の中で およぐ: ぽこっ
+    swim() { tone("sine", 420, ac.currentTime, 0.12, 0.22, sfxGain, 900); },
+    // 池に とびこむ: ざぶーん
+    splash() {
+      const t = ac.currentTime;
+      tone("triangle", 900, t, 0.25, 0.25, sfxGain, 120);
+      tone("sine", 300, t + 0.08, 0.3, 0.2, sfxGain, 1200);
+      tone("sine", 500, t + 0.2, 0.2, 0.15, sfxGain, 1400);
+    },
     // 村の鐘: カーン… と 長く ひびく
     bell() {
       const t = ac.currentTime;
@@ -182,6 +191,15 @@
       bass: "C3 . G3 . E3 . G3 . F2 . C3 . C3 . G3 . C3 . G3 . A2 . E3 . G2 . D3 . G2 . B2 . " +
         "C3 . G3 . E3 . G3 . F2 . C3 . F2 . A2 . G2 . D3 . G2 . B2 . C3 . G3 . C3 . . .",
       drums: "k . h . s . h .",
+    },
+    // ひみつの池: ゆらゆら ただよう 水の中の曲 (ゆっくり、ひくめ)
+    pond: {
+      bpm: 96,
+      lead: "E5 - G5 - B5 - A5 G5 E5 - - - D5 - E5 - G5 - - - F#5 - E5 - D5 - B4 - - - . . " +
+        "E5 - G5 - B5 - D6 - C6 - B5 A5 G5 - - - A5 - G5 - F#5 - D5 - E5 - - - - - . .",
+      bass: "E3 . B3 . G3 . B3 . C3 . G3 . E3 . G3 . D3 . A3 . F#3 . A3 . B2 . F#3 . B2 . D3 . " +
+        "E3 . B3 . G3 . B3 . C3 . G3 . E3 . G3 . A2 . E3 . B2 . F#3 . E3 . B3 . E3 . . .",
+      drums: "k . . . h . . . s . . . h . . .",
     },
     // ポポむら: のどかで ほっとする曲 (3 拍子っぽく ゆれる)
     village: {

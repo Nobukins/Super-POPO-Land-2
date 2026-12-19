@@ -364,6 +364,29 @@
     b.goal(198);
   }
 
+  // ------------------------------------------------------------ ひみつの池 (かくしステージ)
+  // ワールドマップの 池の橋の上で ↓ を押すと とびこめる。水の中なので、A で何回でも およげる。
+  // コインがいっぱいの ごほうびステージ。まん中の 宝のへやには コインで ポポの顔
+  function levelPond(b) {
+    b.map([
+      "..........................XXXXXXXXXXXXXXX.........................................................................................",
+      ".................?........XXXXXXXXXXXXXXX.........................................................................................",
+      "..........................XXXXXXXXXXXXXXX..............................p............ooooo.........................................",
+      ".....................XX...XXXXXXXXXXXXXXX..........................................o.....o........................................",
+      "..................o..XX...XXXXXXXXXXXXXXX.........p...............................o..ooo..o..................b....................",
+      "..................oo.XX............................................oooooooooo.....o.o.o.o.o.......................................",
+      "...............XX.o..XX.....................?B?B..................................o..ooo..o.......................................",
+      ".........oo....XX.oo.XX....o.o.o.o.o.o.o...........................................o.....o........................................",
+      "........o..o...XX.o..XX..........g.....................p............................ooooo..................XXXX...................",
+      ".......o....o..XX.oo.XX...XXXXXXXXXXXXXXX.............................................?...................XXXXX...................",
+      "...............XX....XX...XXXXXXXXXXXXXXX.......................................XXXXXXXXXXXXX............XXXXXX...................",
+      "...P...........XX....XX...XXXXXXXXXXXXXXX.......g........C..........^^^^^^^^....XXXXXXXXXXXXX..g....g...XXXXXXX.......G...........",
+      "##############################################################.....###############################################################",
+      "##############################################################.....###############################################################",
+    ]);
+    b.row(45, 6, "P"); // はてなブロックの 1 つは パワーアップ
+  }
+
   const DEFS = [
     { name: "1-1", title: "POPO HILLS", theme: "grass", width: 120, time: 400, music: "hill2", build: level1 },
     { name: "1-2", title: "CRYSTAL CAVE", theme: "cave", width: 188, time: 400, music: "cave", build: level2 },
@@ -372,7 +395,11 @@
     { name: "1-5", title: "LAVA CASTLE", theme: "castle", width: 216, time: 400, music: "castle", build: level4 },
     // UFO に乗ってシューティング (中身は js/shooter.js)。最後はメカキングメテオ
     { name: "1-6", title: "UFO ATTACK", theme: "space", kind: "shooter", width: 24, time: 0, music: "space", build: (b) => { b.start = { x: 11, y: 10 }; } },
+    // ここから下は マップの点に ならない かくしステージ
+    { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
+  const MAIN = DEFS.filter((d) => !d.secret).length; // ふつうの ステージの数
+  const SECRET_POND = DEFS.findIndex((d) => d.name === "1-?");
 
   function buildLevel(index) {
     const def = DEFS[index];
@@ -396,9 +423,15 @@
       start: b.start,
       goalX: b.goalX,
       arena: b.arena || null,
-      last: index === DEFS.length - 1,
+      last: index === MAIN - 1,
+      swim: !!def.swim,
+      secret: !!def.secret,
     };
   }
 
-  window.PopoLevels = { count: DEFS.length, build: buildLevel, ROWS, info: DEFS.map((d) => ({ name: d.name, title: d.title })) };
+  window.PopoLevels = {
+    count: MAIN, build: buildLevel, ROWS, SECRET_POND,
+    info: DEFS.filter((d) => !d.secret).map((d) => ({ name: d.name, title: d.title })),
+    secretInfo: { name: DEFS[SECRET_POND].name, title: DEFS[SECRET_POND].title },
+  };
 })();

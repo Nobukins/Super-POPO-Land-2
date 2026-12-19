@@ -38,6 +38,9 @@
     buffer: 0.12,
   };
 
+  // 水の中 (ひみつの池)
+  const SWIM = { stroke: 170, gravity: 320, maxFall: 70, sinkFast: 150 };
+
   const PLAYER_W = 18;
   const PLAYER_H = 26;
   const CROUCH_H = 15;
@@ -407,6 +410,10 @@
       });
     }
   }
+  // あわ (水の中): ゆらゆら 上に のぼる 白い わ
+  function bubble(x, y) {
+    L.particles.push({ x, y, vx: (Math.random() - 0.5) * 10, vy: -30 - Math.random() * 20, g: -20, life: 1.6, t: 0, bubble: true, size: 2 + Math.floor(Math.random() * 3) });
+  }
   function sparkle(x, y, color) {
     L.particles.push({ x, y, vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 30, g: 0, life: 0.4, t: 0, color, size: 1 });
   }
@@ -591,6 +598,7 @@
     if (dir !== 0 && !(p.crouch && p.onGround && Math.abs(p.vx) > PHYS.crawl)) p.facing = dir;
     let maxSpeed = run ? PHYS.run : PHYS.walk;
     if (p.crouch && p.onGround) maxSpeed = PHYS.crawl;
+    if (L.swim) maxSpeed *= 0.75; // 水の中は ゆっくり
 
     if (p.crouch && p.onGround && Math.abs(p.vx) > PHYS.crawl) {
       // スライディング
@@ -613,7 +621,25 @@
       p.vx = Math.abs(p.vx) <= f ? 0 : p.vx - Math.sign(p.vx) * f;
     }
 
+    if (L.swim) {
+      // 水の中: A で何回でも 上に およぐ。しずむのは ゆっくり
+      if (Input.pressed("jump") && !p.crouch) {
+        p.vy = Input.held("down") ? -60 : -SWIM.stroke;
+        p.onGround = false;
+        p.onLift = null;
+        p.swimT = 0.25;
+        Snd.play("swim");
+        for (let k = 0; k < 3; k++) bubble(p.x + p.w / 2 + (Math.random() - 0.5) * 10, p.y + 6);
+      }
+      if (p.swimT > 0) p.swimT -= dt;
+      p.vy = Math.min(p.vy + SWIM.gravity * dt, Input.held("down") ? SWIM.sinkFast : SWIM.maxFall);
+      if (!p.onGround) p.vx *= 1 - 1.2 * dt; // 水の ていこう
+      if (p.y < 14) { p.y = 14; if (p.vy < 0) p.vy = 0; } // 水面より上には 出ない
+      if (game.frame % 50 === 0) bubble(p.x + p.w / 2 + p.facing * 6, p.y + 4);
+    }
+
     // ジャンプ (コヨーテタイム + 先行入力)
+    if (!L.swim) {
     p.coyote = p.onGround ? PHYS.coyote : p.coyote - dt;
     p.buffer = Input.pressed("jump") ? PHYS.buffer : p.buffer - dt;
     if (p.buffer > 0 && p.coyote > 0) {
@@ -629,6 +655,7 @@
     let g = PHYS.gravityFall;
     if (p.vy < 0) g = p.jumping && Input.held("jump") ? PHYS.gravityHold : PHYS.gravity;
     p.vy = Math.min(p.vy + g * dt, PHYS.maxFall);
+    }
 
     // リフトに乗っていたら一緒に動く
     if (p.onLift) {
@@ -1255,6 +1282,11 @@
           game.mode = "ending";
           game.modeTime = 0;
           Snd.playMusic("title");
+        } else if (L.secret) {
+          // ひみつの池から もどる: 池の そばの 1-3 に
+          game.checkpoint = null;
+          worldMap.pondCleared();
+          openMap(2);
         } else {
           game.checkpoint = null;
           openMap(game.levelIndex, game.levelIndex + 1);
@@ -1370,12 +1402,16 @@
           game.score = 0;
           game.coins = 0;
           game.checkpoint = null;
-          openMap(game.levelIndex);
+          openMap(game.levelIndex === Levels.SECRET_POND ? 2 : game.levelIndex);
         }
         break;
       case "map": {
         const pick = worldMap.update(dt, tap);
-        if (pick === -2) {
+        if (pick === -3) { // 池に とびこんだ → ひみつの池
+          game.levelIndex = Levels.SECRET_POND;
+          game.checkpoint = null;
+          startIntro();
+        } else if (pick === -2) {
           game.mode = "village";
           game.modeTime = 0;
           village.open();
@@ -1636,6 +1672,15 @@
       const y = Math.round(pt.y);
       if (pt.coin) {
         ctx.drawImage(ts.coin[Math.floor(pt.t * 20) % 4], x, y);
+        continue;
+      }
+      if (pt.bubble) {
+        if (pt.y < 6) continue; // 水面で われる
+        const bx = x + Math.round(Math.sin(pt.t * 6) * 2), r = pt.size;
+        ctx.fillStyle = "rgba(220,250,255,0.85)";
+        ctx.fillRect(bx - r, y - r + 1, 1, r * 2 - 2); ctx.fillRect(bx + r, y - r + 1, 1, r * 2 - 2);
+        ctx.fillRect(bx - r + 1, y - r, r * 2 - 1, 1); ctx.fillRect(bx - r + 1, y + r, r * 2 - 1, 1);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(bx - r + 1, y - r + 1, 1, 1);
         continue;
       }
       if (pt.outline) {

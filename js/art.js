@@ -103,6 +103,16 @@
       // 毒の沼 (溶岩タイルの色違い)
       liquid: { base: "#3a8a2a", spot: "#b070e0", fill: "#6ad040", crest: "#d0ff8a" },
     },
+    // ひみつの池 (水の中)
+    pond: {
+      bands: ["#3aa0d8", "#3090c8", "#2a80b8", "#2470a8", "#1e6098"],
+      ground: "#d8c088", groundDark: "#9a8050", groundLight: "#f0dca8",
+      top: "#5ab89a", topDark: "#2a7a6a", topLight: "#9ae8c8",
+      brick: "#4a8ab0", brickDark: "#1a4060", brickLight: "#8ac8e8",
+      hard: "#6a8a9a", hardDark: "#34505e", hardLight: "#a8c8d8",
+      pipe: "#5ac8a0", pipeDark: "#1a6a50", pipeLight: "#b0f0d8",
+      lift: "#d0b080", liftDark: "#6a5030",
+    },
     space: {
       bands: ["#05030f", "#080520", "#0c072a", "#120a36", "#180e40"],
       ground: "#5a5a8a", groundDark: "#363660", groundLight: "#8a8ab8",
@@ -484,6 +494,30 @@
     });
   }
 
+  // 池の中: 上から さしこむ 光と、ゆれる 水草のかげ
+  function pondLayer() {
+    return paint(384, 224, (g, p, r) => {
+      // 光の すじ
+      g.fillStyle = "rgba(255,255,255,0.07)";
+      for (const [x, w] of [[40, 18], [130, 10], [220, 24], [320, 12]]) {
+        g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w, 0); g.lineTo(x + w + 50, 224); g.lineTo(x + 30, 224); g.fill();
+      }
+      // 水面の ゆらゆら
+      for (let x = 0; x < 384; x += 2) {
+        const y = 3 + Math.round(Math.sin(x * 0.12) * 1.5);
+        r(x, 0, 2, y, "#8ad8ff");
+        r(x, y, 2, 1, "#c8f0ff");
+      }
+      // 水草 (遠くの かげ)
+      for (const [x, h] of [[20, 70], [34, 50], [96, 90], [110, 60], [190, 76], [262, 96], [276, 66], [350, 80]]) {
+        for (let y = 0; y < h; y++) {
+          const sx = x + Math.round(Math.sin(y * 0.15 + x) * 3);
+          r(sx, 224 - 32 - y, 4, 1, y % 9 < 5 ? "#1e6a8a" : "#1a5e7c");
+        }
+      }
+    });
+  }
+
   function buildBackground(themeName) {
     const th = THEMES[themeName];
     const layers = [];
@@ -499,6 +533,8 @@
     } else if (themeName === "castle") {
       layers.push({ c: castleLayer(), par: 0.4, y: 0 });
       layers.push({ c: lavaFallLayer(), par: 0.25, y: 0 });
+    } else if (themeName === "pond") {
+      layers.push({ c: pondLayer(), par: 0.3, y: 0 });
     } else if (themeName === "swamp") {
       layers.push({ c: cloudsLayer("#4a5a58", "#3e4c4a", 5, 3, 70), par: 0.1, y: 6 });
       layers.push({ c: swampLayer(), par: 0.35, y: 0 });
