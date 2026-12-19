@@ -1664,7 +1664,7 @@
     { scene: "peace", text: "キングメテオを やっつけて、\nポポランドに 平和が もどった。\nポポたちは また のんびり くらしていた。" },
     { scene: "parts", text: "でも、メカキングメテオの こわれた部品を\nこっそり 拾い集める ロボが いた。\nナゾのロボ「クレイン」だ！" },
     { scene: "factory", text: "クレインは 大きな メカこうじょうを 作った。\nゼロワン、ロケットン、ボムが 次々に出てくる。\nレンガまで ニセブロックに されてしまった！" },
-    { scene: "crown", text: "ばくだん軍団の ボス「ドクロボム」は、\nグミの王さま グミキングの 王かんを ぬすんだ。\nおこった グミたちは 大あばれ！" },
+    { scene: "crown", text: "クレインの 子分の ドクロボムたちは、\nグミの王さま グミキングの 王かんを ぬすんだ！\nおこった グミたちは 大あばれ！" },
     { scene: "egg", text: "さらに トサカピヨの 大事なタマゴまで、\nロケットンが 工場へ 運んでいった。\nタマゴの パワーで 工場を 動かすつもりだ！" },
     { scene: "piyo", text: "「タマゴを 返してピヨ〜！」\n泣きながら 走ってきた トサカピヨ。" },
     { scene: "wani", text: "「まかせるポ！ 王かんも タマゴも、\nぜんぶ 取り返すポ！」 ポポは ワニカーに\n飛び乗った。新しい ぼうけんの はじまりだ！" },
@@ -1981,7 +1981,7 @@
       const q = (t * 30) % 220;
       chr("zeroone", Math.floor(t * 4) % 2, 210 - q, gy - 29, true);
       chr("bomb", Math.floor(t * 4) % 2, 250 - ((t * 22) % 240), gy - 30, true);
-      chr("rocketon", Math.floor(t * 8) % 2, 300 - ((t * 70) % 380), 50 + Math.sin(t * 3) * 4, true);
+      chr("rocketon", Math.floor(t * 8) % 2, 300 - ((t * 70) % 380), 50 + Math.sin(t * 3) * 4);
     },
     crown(t) {
       sceneBands(["#5cb8ff", "#72c4ff", "#8ad0ff", "#a4dcff", "#bfe8ff"]);
@@ -2019,7 +2019,7 @@
       ctx.fillStyle = "#5a5a6a";
       ctx.fillRect(Math.round(rx + 20), Math.round(ry + 18), 1, 8);
       drawEgg(rx + 20, ry + 36, Math.sin(t * 5) * 0.2);
-      chr("rocketon", Math.floor(t * 8) % 2, rx, ry);
+      chr("rocketon", Math.floor(t * 8) % 2, rx, ry, true);
       // 地面で見上げる小さいトサカピヨ
       chr("piyo_small", Math.floor(t * 6) % 2, 40, gy - 20 - Math.abs(Math.sin(t * 8)) * 6);
       if (Math.floor(t * 4) % 2 === 0) A.drawText(ctx, "PIYO!?", 50, gy - 34, "#ff5a3a", { align: "center", outline: A.OUTLINE });
@@ -2057,8 +2057,8 @@
       const bump = Math.floor(t * 8) % 2;
       const x = PW / 2 - 50;
       // ワニカー (2 倍) の背中にポポ
-      ctx.drawImage(A.popoFrame("right1"), x + 34, gy - 54 - 22 - bump);
-      chr("wanicar", Math.floor(t * 8) % 2, x, gy - 54 - bump, false, 2);
+      ctx.drawImage(A.popoFrame("right1"), x + 18, gy - 54 - 22 - bump);
+      chr("wanicar", Math.floor(t * 8) % 2, x, gy - 54 - bump, true, 2);
       for (let k = 0; k < 3; k++) puffDot(x - 6 - k * 10 - ((t * 60) % 10), gy - 6 - k * 2);
       // うしろから ついてくる 小さいトサカピヨ
       chr("piyo_small", Math.floor(t * 8) % 2, x - 40, gy - 20 - Math.abs(Math.sin(t * 9)) * 8);
