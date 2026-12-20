@@ -2515,7 +2515,8 @@
       p.onGround = res.hitBottom;
       p.animT += dt * 1.6;
       const door = (L.goalX + 7) * TILE;
-      if (p.x + p.w / 2 >= door) {
+      // とびらに ついたら (とびらが ステージの はしより 先でも、はしに ついたら) つぎへ
+      if (p.x + p.w / 2 >= door || p.x + p.w >= L.cols * TILE - 2 || game.modeTime > 8) {
         p.hidden = true;
         game.goalPhase = "tally";
         game.modeTime = 0;
