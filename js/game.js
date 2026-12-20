@@ -1447,7 +1447,8 @@
 
   // ------------------------------------------------------------ ドクロボム たいちょう (2-B せきしょの ボス)
   //   のしのし 近づいて ドクロばくだんを なげる → なげおわると 「!」で おこって 体あたりダッシュ → かべに ぶつかって 目を まわす
-  //   たおしかた: 地面で ジジジと している ばくだんに さわると、けりかえせる。けった ばくだんが たいちょうに あたると 1 ダメージ。3 回で たおれる
+  //   たおしかた: 地面で ジジジと している ばくだんに さわると、けりかえせる。とんでくる ばくだんに ジャンプで ぶつかると、はねかえせる。
+  //   けった / はねかえした ばくだんが たいちょうに あたると 1 ダメージ。3 回で たおれる
   //   上から ふんでも、あたまの かたい パトランプで はねかえされる
   const DOKURO_HP = 3;
   const DK_S = 1.5; // 絵の 大きさ (ドクロボムの 1.5 ばい)
@@ -1616,14 +1617,37 @@
     // ドクロばくだん: とんで → 地面で ジジジ → どかーん
     for (const b of L.dkBombs) {
       b.t += dt;
-      if (b.fuse < 0) {
+      if (b.back) {
+        // ジャンプで はねかえした ばくだん: たいちょうへ とんでいく (ポポには きかない)
+        b.vy += b.gy * dt;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        const hitBoss = d.state !== "wait" && d.state !== "defeat" && d.inv <= 0 && overlap(b, d);
+        if (hitBoss || b.y + b.h >= d.floorY || b.x < d.minX - 16 || b.x > d.maxX + d.w + 6) {
+          b.dead = true;
+          dkBoom(b.x + 5, b.y + 5, true);
+          if (hitBoss) dkHit();
+        }
+      } else if (b.fuse < 0) {
         b.vy += b.gy * dt;
         b.x += b.vx * dt;
         b.y += b.vy * dt;
         if (b.y + b.h >= d.floorY) { b.y = d.floorY - b.h; b.fuse = 1.5; b.vx = 0; }
         if (b.x < d.minX - 14) { b.x = d.minX - 14; b.vx = Math.abs(b.vx) * 0.5; }
         if (b.x > d.maxX + d.w + 4) { b.x = d.maxX + d.w + 4; b.vx = -Math.abs(b.vx) * 0.5; }
-        if (game.mode === "play" && overlap(p, b)) { b.dead = true; dkBoom(b.x + 5, b.y + 5); }
+        if (game.mode === "play" && overlap(p, b)) {
+          if (!p.onGround) {
+            // ジャンプで はねかえす！ たいちょうめがけて とんでいく
+            const T = 0.55;
+            const tx = kcx(d), ty = d.y + d.h / 2;
+            b.back = true;
+            b.vx = (tx - (b.x + 5)) / T;
+            b.vy = (ty - (b.y + 5) - 0.5 * b.gy * T * T) / T;
+            Snd.play("kick");
+            sparkle(b.x + 5, b.y + 5, "#ffd23a");
+            if (p.vy < 0) p.vy = Math.max(p.vy, -120); // ポポは すこし とまる
+          } else { b.dead = true; dkBoom(b.x + 5, b.y + 5); }
+        }
       } else if (b.kicked) {
         // けりかえした ばくだん: ゴロゴロ ころがって、たいちょうか かべに あたると どかーん (ポポには きかない)
         b.x += b.vx * dt;
@@ -1747,7 +1771,7 @@
     const O = A.OUTLINE;
     for (const b of L.dkBombs) {
       const x = Math.round(b.x - cam), y = Math.round(b.y);
-      const red = !b.kicked && b.fuse >= 0 && b.fuse < 0.5 && Math.floor(b.fuse * 16) % 2 === 0;
+      const red = !b.kicked && !b.back && b.fuse >= 0 && b.fuse < 0.5 && Math.floor(b.fuse * 16) % 2 === 0;
       ctx.fillStyle = O; ctx.beginPath(); ctx.arc(x + 5, y + 5, 6, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = red ? "#ff3a3a" : "#3a3a4c"; ctx.beginPath(); ctx.arc(x + 5, y + 5, 5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#ffffff"; ctx.fillRect(x + 3, y + 4, 2, 2); ctx.fillRect(x + 6, y + 4, 2, 2); ctx.fillRect(x + 4, y + 7, 3, 1);
