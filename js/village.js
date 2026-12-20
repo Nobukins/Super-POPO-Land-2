@@ -51,7 +51,7 @@
 
   // 村の ポポたち (外を歩いている)
   const NPCS = [
-    { x: 70, range: 20, speed: 14, pal: BLUE, name: "門番ポポ",
+    { x: 70, range: 20, speed: 14, pal: BLUE, guard: true, name: "門番ポポ",
       talk: ["ようこそ ポポむらへ！", "右へ行くと 村の おくだポ。\nはしまで行くと マップに もどれるポ。"] },
     { x: 270, range: 40, speed: 30, pal: YELLOW, hop: true, name: "ちびポポ",
       talk: ["ねえねえ！ 海の むこうの\nこうじょう、見た？", "ないしょ だよ…\nみずうみの 橋の上で ↓ を おすと\nいいこと あるかもポ！"] },
@@ -466,6 +466,7 @@
       }
       const hop = n.hop && !talking ? Math.abs(Math.sin(st.t * 5)) * 6 : 0;
       popo(n.pal, sx, GROUND, n.face || 1, moving, hop, "v" + n.name);
+      if (n.guard) A.popoGear(ctx, "guard", Math.round(sx - 16), Math.round(GROUND - 32 - hop)); // 中世の 兵隊
       if (n.elder) {
         // 白いおひげと つえ
         ctx.fillStyle = "#ffffff";
@@ -798,8 +799,7 @@
       ctx.fillStyle = "#e86a5a"; ctx.fillRect(-16, -23, 28, 1);
       // おじいちゃん
       popo(r.pal, -1, -21, r.face || -1, false, 0, "in" + r.name);
-      ctx.fillStyle = "#ffffff"; // おひげ
-      ctx.fillRect(-7, -34, 12, 4); ctx.fillRect(-5, -30, 8, 3); ctx.fillRect(-3, -27, 4, 2);
+      A.popoGear(ctx, "lincoln", -17, -53); // リンカーンひげ
       // ひじかけ (前)
       box(-21, -28, 12, 3, light);
       box(-19, -25, 3, 4, wood);
@@ -841,10 +841,6 @@
         const up = !talking && t % 1.2 > 0.9;
         ctx.fillStyle = "#6a3a18"; ctx.fillRect(x - 22, up ? g - 34 : g - 24, 15, 2);
         box(x - 26, up ? g - 38 : g - 28, 6, 8, "#7a7a8a");
-      }
-      if (h.room.beard) {
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(x - 6, g - 13, 12, 4); ctx.fillRect(x - 4, g - 9, 8, 3); ctx.fillRect(x - 2, g - 6, 4, 2);
       }
     }
 

@@ -1447,6 +1447,57 @@
     return width;
   }
 
+
+  // ---------------------------------------------------------------- ポポの そうび (ポポむらの ポポたち)
+  // ox, oy = 32x32 の ポポの 絵の 左上。kind:
+  //   "lincoln" = リンカーンひげ (口ひげ なしで、あごの まわりを ぐるっと かこむ ひげ)
+  //   "guard"   = 中世の 兵隊 (はねかざりの かぶと・やり・まるい たて)
+  function popoGear(ctx, kind, ox, oy) {
+    const P = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(ox + x, oy + y, w, h); };
+    if (kind === "lincoln") {
+      const W1 = "#f4f4f8", S1 = "#bfc0cc";
+      // ほっぺの よこ (もみあげ) から、あごの 下へ ぐるっと。口ひげは なし
+      for (let y = 10; y <= 21; y++) {
+        const w = y < 14 ? 2 : 3;
+        const l = y < 19 ? 7 : 8, r = y < 19 ? 26 - w : 25 - w;
+        P(l, y, w, 1, W1); P(r, y, w, 1, W1);
+        if (y % 3 === 0) { P(l + w, y, 1, 1, W1); P(r - 1, y, 1, 1, W1); } // もじゃもじゃ
+      }
+      P(9, 22, 15, 1, W1); P(10, 23, 13, 1, W1); P(11, 24, 11, 1, W1);
+      for (const x of [11, 14, 17, 20]) P(x, 25, 2, 1, W1); // ギザギザの さき
+      for (const x of [12, 18]) P(x + 1, 26, 1, 1, W1);
+      P(7, 10, 1, 11, S1); P(25, 10, 1, 11, S1);
+      P(10, 24, 1, 1, S1); P(22, 24, 1, 1, S1);
+      for (const x of [12, 15, 18, 21]) P(x, 25, 1, 1, S1);
+      P(13, 23, 7, 1, S1); // 口の すぐ下の かげ
+      return;
+    }
+    if (kind === "guard") {
+      const O = OUTLINE, ST = "#a8b0c4", SL = "#e4eaf6", SD = "#6a7088";
+      // やり (うしろ)
+      P(27, -10, 3, 40, O); P(28, -9, 1, 38, "#8a5a2a");
+      P(28, -19, 1, 1, O); P(27, -18, 3, 2, O); P(26, -16, 5, 6, O);
+      P(28, -18, 1, 2, SL); P(27, -16, 3, 3, SL); P(28, -13, 1, 2, SL); P(29, -16, 1, 3, ST);
+      P(29, -8, 7, 5, O); P(30, -7, 5, 3, "#e83a4a"); P(30, -7, 5, 1, "#ff7a8a"); // 小さな はた
+      // かぶと: まるい てっぺんと つば、まん中に はなあて
+      P(10, -1, 13, 2, O); P(8, 1, 17, 2, O); P(7, 3, 19, 3, O); P(5, 6, 23, 3, O);
+      P(11, 0, 11, 1, SL); P(9, 1, 15, 2, ST); P(8, 3, 17, 3, ST); P(6, 7, 21, 1, ST);
+      P(10, 1, 4, 1, SL); P(9, 2, 2, 3, SL);
+      P(8, 5, 17, 1, SD); P(6, 6, 21, 1, SD);
+      P(15, 6, 3, 4, O); P(16, 6, 1, 3, SD);  // はなあて
+      // はねかざり (赤)
+      P(14, -6, 6, 6, O); P(15, -5, 4, 5, "#e83a4a"); P(16, -5, 2, 2, "#ff7a8a"); P(18, -8, 3, 4, O); P(19, -7, 1, 2, "#e83a4a");
+      // まるい たて (ポポベリーの もよう)
+      P(1, 17, 10, 12, O); P(0, 19, 12, 8, O);
+      P(2, 18, 8, 10, "#3a6ad8"); P(1, 20, 10, 6, "#3a6ad8");
+      P(2, 18, 8, 1, "#7aa0f0"); P(1, 20, 1, 6, "#7aa0f0");
+      P(4, 21, 4, 4, "#ffd23a"); P(5, 20, 2, 6, "#ffd23a"); P(3, 22, 6, 2, "#ffd23a");
+      P(5, 22, 2, 2, "#e83a4a");
+      // ベルト
+      P(10, 23, 14, 2, "#6a3a18"); P(16, 23, 2, 2, "#ffd23a");
+    }
+  }
+
   // ---------------------------------------------------------------- POPO
   const POPO = window.POPO_SPRITES;
   const popoCache = new Map();
@@ -1472,7 +1523,7 @@
     castle: (theme) => castleCanvas(THEMES[theme]),
     checkpoint: (on) => checkpointCanvas(on),
     sign: (kind) => signCanvas(kind),
-    drawText, popoFrame, paint, flipped, fromRows,
+    drawText, popoFrame, popoGear, paint, flipped, fromRows,
     buildSpaceEnemies, meteorFrames, mechaMeteorFrames, ringedBoss, crown, gumiKingFrames, kurageFrames,
   };
 })();
