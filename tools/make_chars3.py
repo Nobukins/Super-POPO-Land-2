@@ -342,30 +342,50 @@ def giramid():  # ギラミッド: 1 つ目の ピラミッド
     return p
 
 
-def karatree():  # カラツリー: ツリーの カラの カタツムリ
-    p = Pic(40, 40)
-    B, BD = "#a8d8ff", "#6a9ad8"
-    G, GD, GL = "#3aa85a", "#1e6a3a", "#7ad87a"
-    p.poly([(8, 12), (14, 12), (16, 30), (36, 31), (37, 36), (5, 36)], B)  # 体
-    p.ell(11, 13, 4, 5, B)
-    p.rect(6, 33, 36, 36, BD)
-    p.ell(24, 21, 12, 11, G)  # カラ
-    p.shade(24, 21, 12, 11, GD, GL)
-    for gx in (20, 27):  # 金の かざり ひも
-        for y in range(10, 33):
-            if p.get(gx + (y - 10) // 6, y) in (G, GD, GL):
-                p.px(gx + (y - 10) // 6, y, "#ffd23a")
-    for bx, by, c in ((16, 17, "#ff5a6a"), (24, 26, "#5ac8ff"), (31, 18, "#ff5a6a"), (30, 27, "#ffd23a"), (19, 25, "#ffd23a")):
-        p.ell(bx, by, 1.6, 1.6, c)
-        p.px(bx, by - 2, O)
-    p.poly([(28, 11), (36, 4), (38, 8), (33, 12)], "#8a5428")  # 上の みき
-    p.poly([(36, 4), (39, 1), (39, 9), (38, 8)], "#8a5428")
-    p.poly([(5, 8), (10, 0), (16, 8)], "#e83a3a")  # サンタぼうし
-    p.rect(4, 7, 16, 9, "#ffffff")
-    p.ell(10, 1, 1.5, 1.5, "#ffffff")
-    for ex in (8, 12):
-        p.ell(ex, 13, 1.5, 3, O)
-        p.rect(ex, 12, ex, 13, "#ffffff")
+KARA_PAL = {"1": O, "2": "#f0902a", "3": "#a85010", "4": "#ffe08a", "5": "#ffffff", "6": O}
+
+
+def karatree():  # カラツリー: カラの カラが クリスマスツリー。サンタぼうしを かぶっている (カラの 2 ばい)
+    p = Pic(36, 40)
+    ox, oy = 0, 8
+    pal = dict(KARA_PAL, **{"2": "#3aa85a", "3": "#1e6a3a"})
+    stamp(p, load_art_rows("karaA"), pal, 2, ox, oy)
+    # 金の かざり ひもと かざり玉
+    for x in range(14, 30):
+        y = oy + 13 + (x - 14) * 0.45
+        if p.get(x, int(y)) in ("#3aa85a",):
+            p.px(x, y, "#ffd23a")
+    for bx, by, c in ((17, 17, "#ff5a6a"), (26, 15, "#5ac8ff"), (21, 25, "#ffd23a"), (27, 23, "#ff5a6a")):
+        p.rect(bx + ox, by + oy - 4, bx + ox + 1, by + oy - 3, c)
+    # カラの てっぺんに 星
+    sx, sy = 23, oy + 4
+    p.poly([(sx, sy - 6), (sx + 2, sy - 2), (sx + 6, sy - 2), (sx + 3, sy + 1), (sx + 4, sy + 5), (sx, sy + 2), (sx - 4, sy + 5), (sx - 3, sy + 1), (sx - 6, sy - 2), (sx - 2, sy - 2)], "#ffd23a")
+    # サンタぼうし (あたまの 上)
+    p.poly([(1, oy + 13), (7, oy + 1), (12, oy + 13)], "#e83a3a")
+    p.rect(1, oy + 11, 12, oy + 13, "#ffffff")
+    p.ell(7, oy + 1, 1.6, 1.6, "#ffffff")
+    p.outline()
+    return p
+
+
+def jetkara():  # ジェットカラ: カラの カラが ジェットエンジン。サングラスを かけている (カラの 2 ばい)
+    p = Pic(44, 34)
+    ox, oy = 0, 2
+    # うしろの ほのお
+    p.poly([(28, oy + 12), (42, oy + 8), (39, oy + 13), (43, oy + 16), (37, oy + 20), (28, oy + 20)], "#ff8a2a")
+    p.poly([(28, oy + 14), (38, oy + 12), (36, oy + 16), (28, oy + 18)], "#ffd23a")
+    pal = dict(KARA_PAL, **{"2": "#b8b8c8", "3": "#5a5a6a"})
+    stamp(p, load_art_rows("karaA"), pal, 2, ox, oy)
+    # エンジンの すいこみ口 (カラの 中)
+    p.ell(ox + 21, oy + 15, 4.5, 4.5, "#3a3a4a")
+    for a in range(0, 360, 60):
+        p.line(ox + 21, oy + 15, ox + 21 + math.cos(math.radians(a)) * 3.6, oy + 15 + math.sin(math.radians(a)) * 3.6, "#8a8a9a")
+    p.px(ox + 21, oy + 15, "#ffd23a")
+    p.rect(ox + 28, oy + 10, ox + 30, oy + 20, "#7a7a8a")  # うしろの つつ
+    # サングラス (目の ところ)
+    p.rect(1, oy + 14, 9, oy + 17, O)
+    p.rect(2, oy + 15, 4, oy + 16, "#3a6ad8"); p.rect(6, oy + 15, 8, oy + 16, "#3a6ad8")
+    p.px(2, oy + 15, "#9ad8ff"); p.px(6, oy + 15, "#9ad8ff")
     p.outline()
     return p
 
@@ -380,32 +400,6 @@ def hovertoge():  # ホバートゲ: むらさきの トゲ。足の かわり�
         p.rect(jx - 1, 24, jx, 26, "#e8e8f0")
         p.rect(jx - 1, 27, jx, 28, "#ffd23a")
         p.px(jx - 1, 29, "#ff8a2a"); p.px(jx, 30, "#ff8a2a")
-    p.outline()
-    return p
-
-
-def jetkara():  # ジェットカラ: サングラスの カタツムリ、カラは ジェットエンジン
-    p = Pic(46, 34)
-    B, BD = "#c8e85a", "#8aa82a"
-    M, MD, ML = "#a8a8b8", "#6a6a7a", "#e8e8f0"
-    # ジェットの ほのお
-    p.poly([(34, 8), (45, 2), (43, 7), (46, 10), (40, 16), (34, 16)], "#ff8a2a")
-    p.poly([(34, 10), (42, 6), (41, 11), (35, 14)], "#ffd23a")
-    p.poly([(6, 6), (12, 6), (14, 28), (34, 29), (35, 33), (3, 33)], B)
-    p.ell(9, 7, 4, 5, B)
-    p.rect(4, 31, 35, 33, BD)
-    p.ell(21, 18, 11, 10, M)  # エンジンの カラ
-    p.shade(21, 18, 11, 10, MD, ML)
-    p.ell(19, 18, 6, 6, "#4a4a5a")
-    p.ring(19, 18, 6, 6, "#2a2a38", 1)
-    for a in range(0, 360, 60):
-        p.line(19, 18, 19 + math.cos(math.radians(a)) * 5, 18 + math.sin(math.radians(a)) * 5, "#8a8a9a")
-    p.ell(19, 18, 1.5, 1.5, "#ffd23a")
-    p.poly([(28, 10), (35, 8), (35, 16), (29, 17)], MD)  # うしろの つつ
-    p.rect(4, 5, 14, 8, O)  # サングラス
-    p.rect(5, 6, 8, 7, "#3a6ad8"); p.rect(10, 6, 13, 7, "#3a6ad8")
-    p.px(5, 6, "#9ad8ff"); p.px(10, 6, "#9ad8ff")
-    p.rect(6, 11, 9, 11, O)  # 口
     p.outline()
     return p
 
