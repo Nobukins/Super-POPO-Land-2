@@ -96,6 +96,46 @@ def inside(x, y, pts):
     return c
 
 
+def load_art_rows(name, nth=0):
+    # js/art.js の 絵 (文字の ならび) を とりだす。nth = 何番目の ものか (0: ふつうの 敵、1: 宇宙版)
+    import re
+    src = open(os.path.join(ROOT, "js", "art.js")).read()
+    blocks = re.findall(r"\b" + name + r": \[\n(.*?)\n\s*\],", src, re.S)
+    return re.findall(r'"([^"]*)"', blocks[nth])
+
+
+def load_popo(frame="idle"):
+    import json
+    src = open(os.path.join(ROOT, "js", "sprites.js")).read()
+    d = json.loads(src[src.index("{"):src.rindex("}") + 1])
+    return d["frames"][frame], d["palette"]
+
+
+def stamp(p, rows, pal, scale=1, ox=0, oy=0):
+    # 文字の 絵を Pic に はる (pal: 文字 → 色、None は とうめい)
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            c = pal.get(ch)
+            if ch == "." or c is None:
+                continue
+            for yy in range(scale):
+                for xx in range(scale):
+                    p.px(ox + x * scale + xx, oy + y * scale + yy, c)
+
+
+def crown(p, ox, oy):  # キングメテオと おなじ 王かん (28x14)
+    p.rect(ox + 2, oy + 6, ox + 25, oy + 13, O)
+    p.rect(ox + 3, oy + 7, ox + 24, oy + 12, "#ffd23a")
+    for x in (2, 12, 22):
+        p.rect(ox + x, oy, ox + x + 3, oy + 6, O)
+        p.rect(ox + x + 1, oy + 1, ox + x + 2, oy + 6, "#ffd23a")
+    p.rect(ox + 6, oy + 9, ox + 8, oy + 10, "#ff4a6a"); p.rect(ox + 13, oy + 9, ox + 15, oy + 10, "#6af0ff"); p.rect(ox + 20, oy + 9, ox + 22, oy + 10, "#9aff6a")
+    p.rect(ox + 3, oy + 7, ox + 24, oy + 7, "#fff2b0")
+
+
+TOGE_PAL = {"1": O, "2": "#e8403a", "3": "#f4f4f4", "4": "#ffffff", "5": O, "6": "#ffb040"}
+
+
 def spike(p, bx, by, ang, ln, wd, c):
     # ねもと (bx,by) から ang の むきに のびる トゲ
     a = math.radians(ang)
@@ -105,9 +145,10 @@ def spike(p, bx, by, ang, ln, wd, c):
 
 
 # ------------------------------------------------------------------ 1 人ずつ
-def cookie():  # クッキー: 1 つ目で、うでと たこ足の 宇宙人
+def cookie():  # クッキー: クリスマスの ジンジャークッキーの ポポ (1 つ目、うでと たこ足)
     p = Pic(34, 34)
-    B, D, L = "#8ad0ff", "#4a90d8", "#d8f4ff"
+    B, D, L = "#c8823a", "#8a5020", "#e8a860"
+    W = "#ffffff"
     for sx in (9, 25):  # しょっかくの わっか
         p.ell(sx, 5, 4, 4, B)
         p.ell(sx, 5, 2, 2, None)
@@ -121,41 +162,35 @@ def cookie():  # クッキー: 1 つ目で、うでと たこ足の 宇宙人
     p.ell(17, 16, 11, 11, B)
     p.shade(17, 16, 11, 11, D, L)
     for lx in (12, 17, 22):
-        p.line(lx, 26, lx, 31, D)
-    p.ell(17, 13, 6, 6, O)  # 大きい 目
-    p.ell(17, 13, 5, 5, "#ffffff")
-    p.ring(17, 13, 3.6, 3.6, "#7ac8a8", 1)
-    p.rect(16, 12, 17, 14, "#2a8a5a")
-    p.px(15, 11, "#ffffff")
-    p.rect(14, 21, 20, 21, O)  # 口と したべろ
-    p.rect(13, 20, 13, 20, O)
-    p.rect(21, 20, 21, 20, O)
-    p.rect(16, 22, 18, 23, "#ff7a9a")
-    p.px(17, 22, "#ffb0c8")
+        p.line(lx, 27, lx, 31, D)
+    # しろい アイシング (ぎざぎざの 線)
+    for x in (2, 3, 4, 5, 6):
+        p.px(x, 24 + (x % 2), W)
+    for x in (28, 29, 30, 31, 32):
+        p.px(x, 24 + (x % 2), W)
+    for lx in (10, 14.5, 19.5, 24):
+        p.px(lx - 1, 30, W); p.px(lx, 29, W); p.px(lx + 1, 30, W)
+    for sx in (9, 25):
+        p.px(sx - 1, 2, W); p.px(sx, 2, W); p.px(sx + 1, 2, W)
+    p.ell(17, 13, 6.5, 6.5, W)  # 目 (まわりも アイシング)
+    p.ell(17, 13, 5.2, 5.2, O)
+    p.ell(17, 13, 4.3, 4.3, "#ffffff")
+    p.rect(16, 12, 18, 14, "#3a2010")
+    p.px(16, 12, "#ffffff")
+    p.rect(14, 21, 20, 21, W)  # にっこり アイシング
+    p.px(13, 20, W); p.px(21, 20, W)
+    for bx, c in ((13, "#e83a3a"), (21, "#3aa85a")):  # キャンディの ボタン
+        p.ell(bx, 24, 1.6, 1.6, c)
+    p.ell(17, 25, 1.6, 1.6, "#ffd23a")
     p.outline()
     return p
 
 
-def togeking():  # トゲキング: トゲトゲの 王さま。王かんと 4 本足
-    p = Pic(50, 42)
-    B, D, L, S = "#6a5ac8", "#3e3488", "#9a8ae8", "#f0f0f8"
-    for bx, by, a in ((12, 14, 215), (8, 24, 190), (18, 8, 245), (36, 9, 300), (44, 26, 350), (12, 32, 160)):
-        spike(p, bx, by, a, 9, 3.5, S)
-    for fx in (12, 19, 30, 37):  # 足
-        p.ell(fx, 37, 4, 3, D)
-    p.ell(26, 22, 19, 15, B)
-    p.shade(26, 22, 19, 15, D, L, -2, -2)
-    # 王かん
-    p.poly([(19, 9), (19, 2), (22, 5), (25, 1), (28, 5), (31, 2), (31, 9)], "#ffd23a")
-    p.rect(19, 8, 31, 9, "#d8a020")
-    for cx in (19, 25, 31):
-        p.px(cx, 1 if cx == 25 else 2, "#ff5a6a")
-    # おこった 目
-    p.poly([(14, 22), (29, 14), (26, 28)], O)
-    p.poly([(16, 22), (27.5, 16), (25, 26.5)], "#ffffff")
-    p.rect(22, 19, 23, 24, "#2a2a48")
-    p.px(22, 19, "#ffffff")
-    p.outline()
+def togeking():  # トゲキング: 青い トゲに 王かんを かぶせた ボス (トゲの 3 ばい)
+    p = Pic(48, 56)
+    pal = dict(TOGE_PAL, **{"2": "#3a6ad8", "6": "#ffd23a"})
+    stamp(p, load_art_rows("togeA"), pal, 3, 0, 8)
+    crown(p, 11, 0)
     return p
 
 
@@ -168,26 +203,37 @@ def gumicat():  # グミウィール キャタピラー: グミの 体に さん
     p.poly([(12.5, 13), (19, 8), (16.5, 18.5)], "#ffffff")
     p.poly([(12.5, 13), (15.5, 11), (14.5, 16)], "#2a2a38")
     p.px(10, 22, O)  # はなの あな
-    # さんかくの キャタピラ
-    tri = [(31, 17), (42, 35), (20, 35)]
-    p.poly([(31, 15), (43, 36), (19, 36)], "#4a4a5a")
-    p.poly(tri, "#8a8a9a")
-    p.poly([(31, 23), (36, 32), (26, 32)], "#4a4a5a")
-    p.poly([(31, 26), (34, 31), (28, 31)], "#c8c8d8")
-    for i in range(8):  # キャタピラの みぞ
-        t = i / 8
-        p.px(20 + 22 * t, 35, "#2a2a38")
-    for wx, wy in ((31, 19), (23, 33), (39, 33)):
-        p.ell(wx, wy, 2.5, 2.5, "#2a2a38")
-        p.px(wx - 0.5, wy - 0.5, "#c8c8d8")
+    # まるっこい さんかくの キャタピラ (さんかくを ふくらませた 形)
+    C = [(31, 23), (25, 31), (37, 31)]
+
+    def dist_tri(x, y):
+        if inside(x, y, C):
+            return 0
+        best = 99
+        for i in range(3):
+            (x1, y1), (x2, y2) = C[i], C[(i + 1) % 3]
+            dx, dy = x2 - x1, y2 - y1
+            t = max(0, min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)))
+            best = min(best, math.hypot(x - x1 - t * dx, y - y1 - t * dy))
+        return best
+    for y in range(p.h):
+        for x in range(p.w):
+            d = dist_tri(x + 0.5, y + 0.5)
+            if d <= 6.5:
+                p.p[y][x] = "#4a4a5a" if d > 4.8 else "#8a8a9a" if d > 1.2 else "#c8c8d8"
+            if 5.2 < d <= 6.5 and (x + y) % 3 == 0:
+                p.p[y][x] = "#2a2a38"  # キャタピラの みぞ
+    for wx, wy in C:
+        p.ell(wx, wy, 2.4, 2.4, "#2a2a38")
+        p.px(wx - 0.5, wy - 0.5, "#e8e8f0")
     p.outline()
     return p
 
 
-def pata2():  # パタ (×2): まるい 体に つばさ 2 まい
+def pata2():  # パタ (メス): ピンクの まるい 体に しろい つばさ
     p = Pic(42, 28)
-    B, D, L = "#ffcf6a", "#e09a2a", "#fff0b0"
-    W, WD = "#ffffff", "#9ac8ff"
+    B, D, L = "#ff9ac8", "#e0609a", "#ffd0e8"
+    W, WD = "#ffffff", "#e8d0e0"
     for s in (-1, 1):  # つばさ
         cx = 21 + s * 13
         p.poly([(21 + s * 7, 13), (cx + s * 5, 2), (cx + s * 8, 6), (cx + s * 7, 16), (21 + s * 8, 17)], W)
@@ -207,34 +253,17 @@ def pata2():  # パタ (×2): まるい 体に つばさ 2 まい
     return p
 
 
-def meteo2():  # キングメテオ2: きずと 青い ほのお
-    p = Pic(52, 46)
-    R, RD, RL = "#c83a2a", "#7a1a1a", "#ff7a5a"
-    F1, F2, F3 = "#3a6aff", "#6ab8ff", "#d8f0ff"
-    # 青い ほのお (うしろ)
-    p.poly([(28, 6), (38, 2), (36, 10), (46, 8), (42, 18), (50, 20), (44, 28), (51, 36), (40, 38), (34, 40)], F1)
-    p.poly([(32, 10), (39, 7), (38, 14), (44, 14), (41, 22), (46, 26), (40, 32), (34, 34)], F2)
-    p.poly([(36, 16), (40, 18), (39, 24), (36, 28)], F3)
-    for bx, by, a in ((10, 14, 210), (7, 26, 180), (11, 37, 150), (20, 42, 110), (16, 7, 235), (26, 4, 265)):
-        spike(p, bx, by, a, 7, 3, R)
-    p.ell(24, 24, 17, 17, R)
-    p.shade(24, 24, 17, 17, RD, RL)
-    # おこった 目 (左は しろ、右は ひかる)
-    p.poly([(12, 17), (21, 22), (14, 27)], O)
-    p.poly([(13.5, 19), (19, 22), (15, 25.5)], "#ffffff")
-    p.rect(15, 22, 16, 24, O)
-    p.poly([(26, 21), (36, 15), (35, 26), (28, 27)], O)
-    p.poly([(27.5, 21.5), (34.5, 17), (34, 25), (29, 26)], "#c8ff5a")
-    p.rect(31, 20, 33, 22, "#ffffff")
-    # きず (ななめの 線)
-    for i in range(30):
-        x, y = 9 + i, 36 - i * 0.95
-        if p.get(int(x), int(y)) not in (None, O):
-            p.px(x, y, "#ffd0c0")
-            p.px(x + 1, y, RD)
-    p.rect(17, 33, 28, 34, O)  # へ の 口
-    p.px(16, 35, O); p.px(29, 35, O)
-    p.outline()
+METEO_PAL = {"1": O, "2": "#8a4a3a", "3": "#c87a4a", "4": "#5a2a22", "5": "#ffffff", "6": "#ff8a2a", "7": "#ffe85a", "8": "#f4f4f4"}
+
+
+def meteo2(frame=0):  # キングメテオ2: もとの キングメテオの ほのおの しっぽを 青く (3 ばい + 王かん)
+    p = Pic(48, 54)
+    pal = dict(METEO_PAL, **{"6": "#3a7aff", "7": "#a8e0ff"})
+    rows = load_art_rows("togeA", 1)
+    if frame:  # 2 コマ目: ほのおが ゆらぐ
+        rows = [r.translate(str.maketrans("67", "76")) for r in rows]
+    stamp(p, rows, pal, 3, 0, 6)
+    crown(p, 7, 0)
     return p
 
 
@@ -276,9 +305,9 @@ def zerotwo():  # ゼロツー: 02 の 体、うしろに ロケット
     p.poly([(30, 14), (38, 6), (38, 26), (30, 20)], "#8a8a9a")  # ロケット
     p.rect(35, 9, 36, 23, "#5a5a6a")
     p.rect(28, 13, 31, 21, "#4a4a5a")
-    for fx in (11, 18):  # 足
-        p.rect(fx, 25, fx + 2, 29, D)
-        p.ell(fx - 1, 31, 4, 2, D)
+    for fx in (11, 18):  # 足 (黄色)
+        p.rect(fx, 25, fx + 2, 29, "#ffd23a")
+        p.ell(fx - 1, 31, 4, 2, "#e8a820")
     p.ell(17, 15, 13, 12, B)
     p.shade(17, 15, 13, 12, D, L)
     p.line(7, 9, 13, 8, O)  # とじた 目
@@ -313,7 +342,7 @@ def giramid():  # ギラミッド: 1 つ目の ピラミッド
     return p
 
 
-def karatree():  # カラッツリー: ツリーの カラの カタツムリ
+def karatree():  # カラツリー: ツリーの カラの カタツムリ
     p = Pic(40, 40)
     B, BD = "#a8d8ff", "#6a9ad8"
     G, GD, GL = "#3aa85a", "#1e6a3a", "#7ad87a"
@@ -341,24 +370,16 @@ def karatree():  # カラッツリー: ツリーの カラの カタツムリ
     return p
 
 
-def hovertoge():  # ホバートゲ: ゴーグルの 1 つ目、下から ジェット
-    p = Pic(42, 40)
-    B, D, L, S = "#c85aa8", "#8a2a6a", "#f09ad8", "#f0f0f8"
-    for bx, by, a in ((10, 12, 215), (17, 6, 250), (27, 6, 290), (34, 12, 320), (6, 20, 185), (38, 23, 5)):
-        spike(p, bx, by, a, 7, 3, S)
-    for jx in (15, 26):  # ジェット と ほのお
-        p.poly([(jx - 3, 32), (jx + 3, 32), (jx + 1, 39), (jx - 1, 39)], "#5ac8ff")
-        p.poly([(jx - 1.5, 32), (jx + 1.5, 32), (jx, 37)], "#ffffff")
-        p.ell(jx, 30, 4.5, 3, "#8a8a9a")
-        p.rect(jx - 4, 30, jx + 4, 31, "#5a5a6a")
-    p.ell(21, 19, 16, 12, B)
-    p.shade(21, 19, 16, 12, D, L)
-    p.ell(13, 17, 6, 6, O)  # ゴーグル
-    p.ell(13, 17, 5, 5, "#c8c8d8")
-    p.ell(13, 17, 3.6, 3.6, "#3a6ad8")
-    p.ell(13, 18, 3.6, 2, "#1e3a8a", only=True)
-    p.rect(11, 15, 12, 15, "#ffffff")
-    p.rect(19, 16, 36, 17, "#2a2a38")  # ゴーグルの ベルト
+def hovertoge():  # ホバートゲ: むらさきの トゲ。足の かわりに 小さい ロケット (トゲの 2 ばい)
+    p = Pic(32, 34)
+    rows = [r for r in load_art_rows("togeA")]
+    rows = rows[:12] + ["." * 16] * 4  # 足を とる
+    stamp(p, rows, dict(TOGE_PAL, **{"2": "#8a4ac8"}), 2, 0, 0)
+    for jx in (9, 21):  # 小さい ロケット
+        p.rect(jx - 2, 24, jx + 1, 26, "#a8a8b8")
+        p.rect(jx - 1, 24, jx, 26, "#e8e8f0")
+        p.rect(jx - 1, 27, jx, 28, "#ffd23a")
+        p.px(jx - 1, 29, "#ff8a2a"); p.px(jx, 30, "#ff8a2a")
     p.outline()
     return p
 
@@ -463,31 +484,35 @@ def ohana():  # オハナーちゃん & カビーン: 顔の ある 花と、目
     return p
 
 
-def metalpopo():  # メタルポポ: ねじの ポポ。目は ねらいの まと、うでは ドリル
-    p = Pic(38, 40)
-    M, MD, ML = "#a8b0c0", "#5a6070", "#e8f0ff"
-    for sx in (11, 25):  # しょっかく
-        p.rect(sx - 1, 4, sx + 1, 10, M)
-        p.ell(sx, 4, 3, 2.5, M)
-    p.ell(12, 33, 5, 4, M)  # くつの 足
-    p.rect(9, 27, 13, 31, M)
-    p.rect(16, 27, 19, 36, M)  # まん中の 足
-    p.ell(17.5, 36, 2, 2, M)
-    p.poly([(23, 27), (31, 27), (29, 33), (27, 38), (25, 33)], "#ffd23a")  # ドリル
+def metalpopo():  # メタルポポ: ポポの 絵を 金ぞくに。目は ねらいの まと、右足は ドリル
+    p = Pic(36, 36)
+    rows, pal = load_popo("idle")
+    M, MD, ML = "#b8c0d0", "#7a8294", "#f0f6ff"
+    mp = {"0": M, "1": O, "2": "#9098a8", "3": "#ffffff", "4": "#c8d0e0", "5": "#ff5a6a"}
+    rows = [r[:21] + "." * 11 if y >= 25 else r for y, r in enumerate(rows)]  # 右の 足は ドリルに する
+    stamp(p, rows, mp, 1, 0, 2)
+    # まとの 目 (もとの 目の ところ)
+    for y in range(11, 20):
+        for x in range(12, 23):
+            if p.get(x, y) in ("#ffffff", O) and ((x - 17) ** 2 + (y - 15) ** 2) < 22:
+                p.px(x, y, "#ffffff")
+    p.ring(17.5, 15.5, 4, 4, "#3a3a4a", 1)
+    p.line(17, 11, 17, 19, "#3a3a4a"); p.line(13, 15, 21, 15, "#3a3a4a")
+    p.rect(17, 15, 17, 15, "#ff3a3a")
+    # ねじ (ぽつぽつ) と つなぎめ
+    for x, y in ((9, 13), (9, 17), (25, 13), (25, 17), (12, 23), (16, 24), (20, 23), (16, 8)):
+        if p.get(x, y) == M:
+            p.px(x, y, MD)
+    for y in range(7, 10):
+        p.px(16, y, MD)
+    for x, y in ((11, 9), (12, 9), (10, 10), (8, 12), (8, 13)):  # ぴかっ
+        if p.get(x, y) == M:
+            p.px(x, y, ML)
+    # ドリル
+    p.poly([(21, 27), (29, 27), (27, 32), (25, 36), (23, 32)], "#ffd23a")
     for y in (29, 31, 33):
-        p.line(24, y, 30, y - 1, "#c89a20")
-    p.ell(18, 17, 12, 11, M)
-    p.shade(18, 17, 12, 11, MD, ML)
-    for x in range(8, 29, 3):  # ねじ
-        if p.get(x, 24) not in (None, O):
-            p.px(x, 24, MD)
-    p.line(18, 6, 18, 9, MD)
-    p.ell(18, 15, 6, 6, O)  # まとの 目
-    p.ell(18, 15, 5, 5, "#e8f0ff")
-    p.ring(18, 15, 3.5, 3.5, "#3a3a4a", 1)
-    p.line(18, 10, 18, 20, "#3a3a4a"); p.line(13, 15, 23, 15, "#3a3a4a")
-    p.ell(18, 15, 1.3, 1.3, "#ff3a3a")
-    p.rect(17, 22, 19, 22, O); p.px(18, 23, "#ff7a9a")
+        p.line(22, y, 28, y - 1, "#c89a20")
+    p.rect(21, 26, 29, 27, MD)
     p.outline()
     return p
 
@@ -517,8 +542,8 @@ def saboru():  # サボール: トゲの はえた サボテンの おばけ
 
 CHARS = [
     ("cookie", "クッキー", cookie), ("togeking", "トゲキング", togeking), ("gumicat", "グミウィール キャタピラー", gumicat),
-    ("pata2", "パタ (×2)", pata2), ("meteo2", "キングメテオ2", meteo2), ("dj", "DJ", dj),
-    ("zerotwo", "ゼロツー", zerotwo), ("giramid", "ギラミッド", giramid), ("karatree", "カラッツリー", karatree),
+    ("pata2", "パタ (メス)", pata2), ("meteo2", "キングメテオ2", meteo2), ("dj", "DJ", dj),
+    ("zerotwo", "ゼロツー", zerotwo), ("giramid", "ギラミッド", giramid), ("karatree", "カラツリー", karatree),
     ("hovertoge", "ホバートゲ", hovertoge), ("jetkara", "ジェットカラ", jetkara), ("tanker", "タンカー", tanker),
     ("takibee", "タキビー", takibee), ("ohana", "オハナーちゃん & カビーン", ohana), ("metalpopo", "メタルポポ", metalpopo),
     ("saboru", "サボール", saboru),
