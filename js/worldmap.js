@@ -22,6 +22,9 @@
     { x: 258, y: 158, bend: -12 },
     { x: 292, y: 104, bend: -16 },  // 1-5 グミキングは 一だん高い台地の上
   ];
+  // ポポみなと (1-5 の おく。ワールド 1 を クリアするまでは てきに せんりょう されている)
+  const PORT = { x: 344, y: 76 };
+  const PORT_I = NODES.length;     // みなとの 点の番号
 
   // 地面 (だ円をかさねた形)。下にがけ (茶色) が見える
   const LAND = [[70, 140, 64, 56], [150, 140, 76, 62], [236, 156, 82, 46], [206, 112, 58, 38], [300, 146, 62, 44]];
@@ -70,7 +73,7 @@
         const b = NODES[0];
         return { x: VNODE.x + (b.x - VNODE.x) * u, y: VNODE.y + (b.y - VNODE.y) * u };
       }
-      const a = NODES[seg], b = NODES[seg + 1];
+      const a = NODES[seg], b = seg + 1 === PORT_I ? PORT : NODES[seg + 1];
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + a.bend;
       const x = (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * mx + u * u * b.x;
       const y = (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * my + u * u * b.y;
@@ -132,7 +135,7 @@
       }
       if (st.enterT >= 0) {
         st.enterT += dt;
-        return st.enterT > 0.7 ? (st.at < 0 ? -2 : st.at) : -1;
+        return st.enterT > 0.7 ? (st.at < 0 ? -2 : st.at === PORT_I ? -5 : st.at) : -1;
       }
       if (st.reveal) {
         st.reveal.t += dt;
@@ -156,7 +159,9 @@
         }
         return -1;
       }
-      if ((Input.pressed("right") || Input.pressed("up")) && st.at < unlocked) {
+      if (Input.pressed("up") && st.at === PORT_I - 1 && w2()) { // 1-5 から ↑ で みなとへ
+        st.walk = { from: st.at, to: PORT_I, t: 0 };
+      } else if ((Input.pressed("right") || Input.pressed("up")) && st.at < unlocked) {
         st.walk = { from: st.at, to: st.at + 1, t: 0 };
       } else if (Input.pressed("right") && st.at === stages.length - 1 && w2()) {
         st.sail = { t: 0 };
@@ -354,7 +359,7 @@
     }
 
     // ステージの目じるし: 1 目で どんなステージか わかる 小さい たてもの・地形
-    const LANDMARKS = ["hill", "pochi", "kabe", "uforide", "gumiking", "ufo"];
+    const LANDMARKS = ["hill", "pochi", "kabe", "uforide", "gumiking"];
 
     // まだ 行けない ステージは 灰色にする
     function shade(col, locked) {
@@ -497,22 +502,44 @@
           if (!locked) { ctx.fillStyle = "rgba(255,120,30,0.35)"; ctx.fillRect(x - 15, y - 2, 30, 3); }
           break;
         }
-        case "ufo": { // UFOアタック: 発しゃ台の 上に うかぶ UFO と 光の ビーム
-          ell(x, y + 1, 13, 4, O);
-          ell(x, y, 12, 3, k("#9a9aaa"));
-          rect(x - 8, y - 1, 2, 1, k("#ffd23a")); rect(x + 6, y - 1, 2, 1, k("#ffd23a"));
-          const b = locked ? 0 : Math.round(Math.sin(t * 3) * 2);
-          const uy = y - 18 + b;
-          if (!locked) {
-            ctx.fillStyle = "rgba(160,240,255,0.35)";
-            ctx.beginPath(); ctx.moveTo(x - 4, uy + 3); ctx.lineTo(x + 4, uy + 3); ctx.lineTo(x + 10, y); ctx.lineTo(x - 10, y); ctx.fill();
-          }
-          ell(x, uy - 3, 6, 5, O); ell(x, uy - 3, 5, 4, k("#7ad0ff"));
-          ell(x, uy + 1, 14, 4, O); ell(x, uy + 1, 13, 3, k("#c8c8d8"));
-          for (let q = 0; q < 4; q++) rect(x - 9 + q * 6, uy + 1, 2, 1, k(!locked && (Math.floor(t * 6) + q) % 2 ? "#ffd23a" : "#ff8ac0"));
+        case "port": { // ポポみなと: 倉庫と 灯台。はたは てき (ドクロ) か ポポ (ピンク)
+          const free = !locked;
+          rect(x - 16, y - 13, 18, 13, O); rect(x - 15, y - 12, 16, 12, k("#c88a4a"));
+          for (let q = 0; q < 4; q++) rect(x - 15, y - 10 + q * 3, 16, 1, k("#a86a38"));
+          ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(x - 18, y - 12); ctx.lineTo(x - 7, y - 19); ctx.lineTo(x + 4, y - 12); ctx.fill();
+          ctx.fillStyle = k("#e85a4a"); ctx.beginPath(); ctx.moveTo(x - 16, y - 13); ctx.lineTo(x - 7, y - 18); ctx.lineTo(x + 2, y - 13); ctx.fill();
+          rect(x - 10, y - 6, 5, 6, O);
+          // 灯台
+          rect(x + 5, y - 22, 8, 22, O); rect(x + 6, y - 21, 6, 21, k("#ffffff"));
+          rect(x + 6, y - 15, 6, 3, k("#e83a4a")); rect(x + 6, y - 7, 6, 3, k("#e83a4a"));
+          rect(x + 4, y - 27, 10, 6, O); rect(x + 5, y - 26, 8, 4, k(free && Math.floor(t * 2) % 2 ? "#fff6a0" : "#ffd23a"));
+          if (free && Math.floor(t * 2) % 2) { ctx.fillStyle = "rgba(255,246,160,0.35)"; ctx.beginPath(); ctx.moveTo(x + 13, y - 25); ctx.lineTo(x + 30, y - 31); ctx.lineTo(x + 30, y - 19); ctx.fill(); }
+          // はた
+          rect(x - 22, y - 26, 1, 26, O);
+          const wv = Math.round(Math.sin(t * 5));
+          if (free) { rect(x - 21, y - 26 + wv, 9, 6, O); rect(x - 21, y - 25 + wv, 8, 4, "#ff69b4"); rect(x - 18, y - 24 + wv, 2, 2, "#ffffff"); }
+          else { rect(x - 21, y - 26 + wv, 9, 7, O); rect(x - 21, y - 25 + wv, 8, 5, "#3a3440"); rect(x - 19, y - 24 + wv, 4, 2, "#ffffff"); rect(x - 18, y - 22 + wv, 2, 1, "#ffffff"); }
           break;
         }
       }
+    }
+
+    // みなとの 点 (さん橋と 灯台)。ワールド 1 を クリアするまでは てきの はた
+    function drawPort() {
+      const n = PORT, open = w2();
+      // さん橋 (海へ のびる 木の みち)
+      ctx.fillStyle = "#1a1030"; ctx.fillRect(n.x + 18, n.y - 1, 22, 5);
+      ctx.fillStyle = shade("#c88a4a", !open); ctx.fillRect(n.x + 18, n.y, 21, 3);
+      ctx.fillStyle = shade("#8a5428", !open); for (let q = 0; q < 5; q++) ctx.fillRect(n.x + 20 + q * 4, n.y + 3, 1, 4);
+      ctx.fillStyle = "#1a1030";
+      ctx.beginPath(); ctx.ellipse(n.x, n.y + 3, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = open ? "#6ad0ff" : "#8a8a96";
+      ctx.beginPath(); ctx.ellipse(n.x, n.y + 2, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+      landmark("port", n.x, n.y, !open, st.t);
+      ctx.font = JP_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center";
+      ctx.fillStyle = "#1a1030"; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText("みなと", n.x + dx, n.y + 7 + dy);
+      ctx.fillStyle = open ? "#ffffff" : "#c8c8d0"; ctx.fillText("みなと", n.x, n.y + 7);
+      ctx.textAlign = "left";
     }
 
     function drawNode(i) {
@@ -615,10 +642,12 @@
         if (s + 1 <= unlocked && !(st.reveal && st.reveal.seg === s)) drawPath(s, 1);
         else if (st.reveal && st.reveal.seg === s) drawPath(s, Math.min(1, st.reveal.t));
       }
+      if (w2()) drawPath(PORT_I - 1, 1);
       for (let i = 0; i < NODES.length; i++) drawNode(i);
+      drawPort();
       if (w2()) drawBoat();
       // ポポ
-      const here = st.at < 0 ? VNODE : NODES[st.at];
+      const here = st.at < 0 ? VNODE : st.at === PORT_I ? PORT : NODES[st.at];
       let px = here.x, py = here.y, frame = "idle", flip = false;
       if (st.walk) {
         const seg = Math.min(st.walk.from, st.walk.to);
@@ -647,7 +676,7 @@
       ctx.fillText("ポポのはらっぱ", 70, 3);
       // 下の看板: いまいるステージ
       const curI = st.walk ? st.walk.to : st.at;
-      const cur = curI < 0 ? { name: "", title: "POPO VILLAGE", jp: "ポポむら" } : stages[curI];
+      const cur = curI < 0 ? { name: "", title: "POPO VILLAGE", jp: "ポポむら" } : curI === PORT_I ? { name: "", title: "POPO PORT", jp: w2() ? "ポポみなと" : "ポポみなと (てきが いる!)" } : stages[curI];
       ctx.fillStyle = "rgba(26,16,48,0.85)";
       ctx.fillRect(0, H - 20, W, 20);
       A.drawText(ctx, (cur.name ? cur.name + " " : "") + cur.title, 8, H - 14, "#ffffff", { outline: A.OUTLINE });
@@ -668,6 +697,8 @@
         ctx.fillStyle = "#1a1030";
         for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText("→: ポポビーチへ", W - 6 + dx, H - 36 + dy);
         ctx.fillStyle = "#ffe08a"; ctx.fillText("→: ポポビーチへ", W - 6, H - 36);
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { ctx.fillStyle = "#1a1030"; ctx.fillText("↑: ポポみなと", W - 6 + dx, H - 52 + dy); }
+        ctx.fillStyle = "#ffe08a"; ctx.fillText("↑: ポポみなと", W - 6, H - 52);
         ctx.textAlign = "left";
       }
       if (st.sail) { // 白く なって ポポビーチへ
@@ -675,7 +706,7 @@
         ctx.fillRect(0, 0, W, H);
       }
       if (!st.walk && !st.reveal && !st.dive && !st.sail && Math.floor(st.t * 2) % 2 === 0) {
-        A.drawText(ctx, curI < 0 ? "A: ENTER" : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
+        A.drawText(ctx, curI < 0 || curI === PORT_I ? "A: ENTER" : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
       }
       // ステージに入るときは白くなる
       if (st.enterT >= 0) {

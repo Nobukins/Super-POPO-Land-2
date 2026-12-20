@@ -68,6 +68,8 @@
     ctx, W, H, A, Input, Snd, berry: berryArt,
     bg: A.buildBackground("grass"), tiles: A.buildTileset("grass"),
   });
+  // ---- ポポみなと (js/harbor.js)。ワールド 1 を クリアすると 入れる
+  const harbor = window.PopoHarbor.create({ ctx, W, H, A, Input, Snd });
   // ---- ワールド 2 ポポビーチ (js/beachmap.js)
   const W2_JP = ["ゆうやけ クラゲかいがん", "しおの みちひき"];
   const beachMap = window.PopoBeachMap.create({
@@ -2701,6 +2703,10 @@
           game.levelIndex = Levels.SECRET_POND;
           game.checkpoint = null;
           startIntro();
+        } else if (pick === -5) {
+          game.mode = "harbor";
+          game.modeTime = 0;
+          harbor.open();
         } else if (pick === -2) {
           game.mode = "village";
           game.modeTime = 0;
@@ -2733,6 +2739,9 @@
         }
         break;
       }
+      case "harbor":
+        if (harbor.update(dt, tap) === true) openMap(Levels.count); // みなとの 点に もどる
+        break;
       case "village":
       {
         const r = village.update(dt, tap);
@@ -3791,6 +3800,7 @@
       case "beach": beachMap.draw(); return;
       case "snow": snowMap.draw(); return;
       case "village": village.draw(); return;
+      case "harbor": harbor.draw(); return;
     }
     drawWorld();
     drawHUD();
@@ -3885,7 +3895,7 @@
   }
 
   // デバッグ・テスト用
-  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, newGame, loadLevel, update, draw };
+  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, newGame, loadLevel, update, draw };
 
   requestAnimationFrame(frame);
 })();

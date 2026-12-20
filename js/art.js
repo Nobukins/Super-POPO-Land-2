@@ -1490,6 +1490,32 @@
       P(13, 21, 1, 5, S1); P(19, 21, 1, 5, S1);
       return;
     }
+    if (kind === "captain") {
+      // せんちょうの ぼうし: 白い ぼうしに 金の いかりの マーク、黒い つば (しょっかくの あいだに のる)
+      const O = OUTLINE;
+      P(12, -2, 9, 1, O); P(11, -1, 11, 6, O);
+      P(12, -1, 9, 4, "#ffffff"); P(12, -1, 9, 1, "#e4eaf6");
+      P(12, 2, 9, 1, "#2a3a6a");
+      P(15, 0, 3, 1, "#ffd23a"); P(16, 0, 1, 2, "#ffd23a");
+      P(9, 4, 15, 2, O); P(10, 4, 13, 1, "#2a2a3a");
+      return;
+    }
+    if (kind === "sailor") {
+      // せんいんの ぼうし: 白い まるい ぼうしに 青い ライン
+      const O = OUTLINE;
+      P(12, 0, 9, 1, O); P(11, 1, 11, 5, O);
+      P(12, 1, 9, 3, "#ffffff"); P(12, 4, 9, 1, "#3a6ad8");
+      P(13, 1, 2, 1, "#e4eaf6");
+      return;
+    }
+    if (kind === "bandana") {
+      // 赤い バンダナ (白い 水玉、右に むすびめ)
+      const O = OUTLINE;
+      P(10, 5, 13, 4, O); P(11, 6, 11, 2, "#e83a4a");
+      P(13, 6, 1, 1, "#ffffff"); P(17, 7, 1, 1, "#ffffff"); P(20, 6, 1, 1, "#ffffff");
+      P(22, 6, 4, 3, O); P(23, 7, 2, 1, "#e83a4a"); P(25, 8, 2, 3, O); P(25, 9, 1, 1, "#e83a4a");
+      return;
+    }
     if (kind === "guard") {
       const O = OUTLINE, ST = "#a8b0c4", SL = "#e4eaf6", SD = "#6a7088";
       // やり (うしろ)
@@ -1516,6 +1542,72 @@
     }
   }
 
+
+  // ---------------------------------------------------------------- うちゅうじん (ポポみなと)
+  // ポポと おなじ 足と しょっかくの 形で、目の 数 (1〜4)・しょっかくの 数 (1〜4)・色が ちがう うちゅうじん。
+  // ポポの ドット絵 (sprites.js) の からだと 足を つかい、目と 口を けして かきなおす。
+  // 32x32 の 3 コマ: [0] たちどまり、[1][2] あるき。それぞれ { r: 右むき, l: 左むき }
+  function alienFrames(o) {
+    const { eyes = 2, ant = 2, col = "#7ae0a0", dark = "#3a9a68", light = "#c8ffe0", tip = "#ffd23a" } = o;
+    const SRC = window.POPO_SPRITES;
+    // しょっかく: [あたまの つけね x, たまの x]
+    const ANT = { 1: [[16, 16]], 2: [[11, 11], [21, 21]], 3: [[11, 10], [16, 16], [21, 22]], 4: [[11, 7], [14, 12], [18, 20], [21, 25]] }[ant];
+    const EYES = {
+      1: [[12, 11, 8, 8, true]],
+      2: [[10, 12, 5, 6], [18, 12, 5, 6]],
+      3: [[8, 14, 5, 5], [14, 10, 5, 5], [20, 14, 5, 5]],
+      4: [[9, 11, 5, 5], [18, 11, 5, 5], [10, 17, 4, 4], [18, 17, 4, 4]],
+    }[eyes];
+    const mouthY = { 1: 22, 2: 21, 3: 21, 4: 23 }[eyes];
+    return ["idle", "walk_right1", "walk_right2"].map((name) => {
+      const g = Array.from({ length: 32 }, () => Array(32).fill("."));
+      const src = SRC.frames[name];
+      // からだと 足 (ポポの 7 行目から下を 2 マス 下げて うつす)。目と 口は けす
+      for (let y = 7; y < 30; y++) for (let x = 0; x < 32; x++) {
+        let v = src[y][x];
+        if (v === ".") continue;
+        if (y >= 8 && y <= 18 && x >= 11 && x <= 21 && (v === "1" || v === "3")) v = "0";
+        if (y >= 19 && y <= 23 && x >= 13 && x <= 19 && (v === "1" || v === "5")) v = "0";
+        if (v === "3" || v === "5" || v === "4") v = "0";
+        g[y + 2][x] = v;
+      }
+      for (let x = 11; x <= 21; x++) g[8][x] = "1"; // あたまの てっぺん
+      // しょっかく: ポポと おなじ 「まるい たま + ほそい くき」
+      const put = (x, y, v) => { if (x >= 0 && x < 32 && y >= 0 && y < 32 && (v !== "1" || g[y][x] === ".")) g[y][x] = v; };
+      for (const [base, bx] of ANT) {
+        for (let y = 4; y <= 7; y++) {
+          const x = Math.round(bx + ((base - bx) * (y - 3)) / 5);
+          put(x, y, "4"); put(x - 1, y, "1"); put(x + 1, y, "1");
+        }
+        g[8][base] = "4";
+        put(bx - 1, 0, "1"); put(bx, 0, "1"); put(bx + 1, 0, "1");
+        for (let y = 1; y <= 3; y++) { put(bx - 2, y, "1"); put(bx + 2, y, "1"); for (let x = bx - 1; x <= bx + 1; x++) g[y][x] = "4"; }
+      }
+      const pal = { 0: col, 1: OUTLINE, 2: dark, 4: tip };
+      const c = document.createElement("canvas"); c.width = 32; c.height = 32;
+      const ctx = c.getContext("2d");
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+        const v = g[y][x]; if (v === ".") continue;
+        ctx.fillStyle = pal[v] || col; ctx.fillRect(x, y, 1, 1);
+      }
+      const P = (x, y, w, h, cc) => { ctx.fillStyle = cc; ctx.fillRect(x, y, w, h); };
+      P(10, 11, 2, 1, light); P(9, 12, 1, 2, light); // ひかり
+      for (const [bx] of ANT.map((a) => [a[1]])) P(bx - 1, 1, 1, 1, "#ffffff");
+      // 目
+      for (const [ex, ey, w, h, big] of EYES) {
+        P(ex, ey - 1, w, h + 2, OUTLINE); P(ex - 1, ey, w + 2, h, OUTLINE);
+        P(ex, ey, w, h, "#ffffff");
+        const pw = big ? 3 : 2, ph = big ? 4 : Math.min(3, h - 1);
+        const px = ex + Math.floor((w - pw) / 2) + (big ? 1 : 0), py = ey + h - ph - (h > 4 ? 1 : 0);
+        P(px, py, pw, ph, OUTLINE);
+        P(px, py, 1, 1, "#ffffff");
+      }
+      // 口 (にっこり)
+      P(14, mouthY, 1, 1, OUTLINE); P(15, mouthY + 1, 2, 1, OUTLINE); P(17, mouthY, 1, 1, OUTLINE);
+      if (eyes <= 2) { P(7, mouthY - 1, 2, 1, "#ff8ac0"); P(23, mouthY - 1, 2, 1, "#ff8ac0"); }
+      return { r: c, l: flipped(c) };
+    });
+  }
 
   // ---------------------------------------------------------------- 海の なかま (ひみつの うみの そこ から 登場)
   // ピカイカ: ピンクと 青の 2色に ひかる イカ。ゴーグルン: ゴーグルを つけた まるい さかな
@@ -1651,6 +1743,6 @@
     checkpoint: (on) => checkpointCanvas(on),
     sign: (kind) => signCanvas(kind),
     drawText, popoFrame, popoGear, paint, flipped, fromRows,
-    buildSpaceEnemies, meteorFrames, mechaMeteorFrames, ringedBoss, crown, gumiKingFrames, kurageFrames, seaFrames,
+    buildSpaceEnemies, meteorFrames, mechaMeteorFrames, ringedBoss, crown, gumiKingFrames, kurageFrames, seaFrames, alienFrames,
   };
 })();
