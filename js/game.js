@@ -76,13 +76,19 @@
     ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
     stages: Levels.world2Info.map((s, i) => ({ ...s, jp: W2_JP[i] || "" })),
-    nextOpen: () => w2Cleared || snowMap.isOpen,
+    // ゆきやまへの 道の せきしょ (2-2 から ↑)。2-2 を クリアすると 行ける。ボスを たおすと 道が ひらく
+    gate: {
+      index: Levels.byName("2-B"), name: "2-B", title: "SEKISHO BOSS", jp: "せきしょの ドクロボム たいちょう",
+      open: () => w2Cleared || snowMap.isOpen, beaten: () => gateBeaten,
+    },
     // ひみつの うみの そこ (2-2 の ひみつの はたで 道が ひらく)
     secret: { index: Levels.byName("2-?"), name: "2-?", title: "SECRET REEF", jp: "ひみつの うみの そこ" },
   });
-  // ワールド 2 の さいごの コースを クリアすると、ゆきやまへの ふねが 出る
+  // ワールド 2 の さいごの コースを クリアすると、せきしょへの 道が ひらく
   let w2Cleared = false;
   try { w2Cleared = localStorage.getItem("popo2.w2clear") === "1"; } catch (e) { /* storage unavailable */ }
+  let gateBeaten = false; // せきしょの ボスを たおした
+  try { gateBeaten = localStorage.getItem("popo2.w2gate") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ワールド 3 ポポゆきやま (js/beachmap.js の kind: "snow")
   const W3_JP = ["つるつる こおりの みち"];
   const snowMap = window.PopoBeachMap.create({
@@ -96,10 +102,10 @@
     snowMap.open(at, revealTo, arrive);
   }
   const w3Local = (index) => Levels.WORLD3.indexOf(index);
-  function openBeach(at, revealTo, arrive, secretReveal) {
+  function openBeach(at, revealTo, arrive, secretReveal, gateReveal) {
     game.mode = "beach";
     game.modeTime = 0;
-    beachMap.open(at, revealTo, arrive, secretReveal);
+    beachMap.open(at, revealTo, arrive, secretReveal, gateReveal);
   }
   const w2Local = (index) => Levels.WORLD2.indexOf(index); // ステージ全体の 番号 → ワールド 2 の 中の 番号
 
@@ -266,6 +272,7 @@
     if (lv.cave) tilesetFor("cave");
     if (lv.ride) rideInit(lv, fromCheckpoint && game.checkpoint !== null);
     if (lv.king) kingInit(lv);
+    if (lv.dokuro) dokuroInit(lv);
   }
 
   function makePlayer(x, y) {
@@ -1346,8 +1353,11 @@
       else if (overlap(p, c)) { c.dead = true; addCoin(c.x, c.y - 8); }
     }
     L.kingCoins = L.kingCoins.filter((c) => !c.dead);
-    // 出口の ビリビリ: さわると いたい。とおれない
-    const g = L.gate;
+    updateGate();
+  }
+  // 出口の ビリビリ: さわると いたい。とおれない
+  function updateGate() {
+    const g = L.gate, p = player;
     if (g && !g.open && game.mode === "play" && overlap(p, g)) {
       hurt();
       if (p.x + p.w / 2 < g.x + g.w / 2) { p.x = g.x - p.w; if (p.vx > 0) p.vx = -80; }
@@ -1374,6 +1384,10 @@
   function drawKing() {
     const k = L.king;
     if (!k) return;
+    drawGate();
+    drawKingRest(k);
+  }
+  function drawGate() {
     const cam = L.cam;
     const g = L.gate;
     if (g && !g.open) {
@@ -1389,6 +1403,9 @@
         ctx.fillRect(x + 5, y + yy + (1 - zig) * 2, 3, 2);
       }
     }
+  }
+  function drawKingRest(k) {
+    const cam = L.cam;
     for (const w of L.kingWaves) {
       const x = Math.round(w.x - cam), y = Math.round(w.y);
       const [c1, c2] = kingArt.MOOD[w.mood];
@@ -1425,6 +1442,342 @@
     if (k.state === "crouch" && Math.floor(k.t * 8) % 2 === 0) {
       // 合図: 「!」
       A.drawText(ctx, "!", x + 16, y - 16, "#ff5a3a", { align: "center", outline: A.OUTLINE });
+    }
+  }
+
+  // ------------------------------------------------------------ ドクロボム たいちょう (2-B せきしょの ボス)
+  //   のしのし 近づいて ドクロばくだんを なげる → なげおわると 「!」で おこって 体あたりダッシュ
+  //   → かべに ぶつかって 目を まわす。目を まわしている 時に 上から ふむと 1 ダメージ (ほかの 時は かたい ぼうしで はねかえる)。3 回で たおれる
+  const DOKURO_HP = 3;
+  const DK_S = 1.5; // 絵の 大きさ (ドクロボムの 1.5 ばい)
+  function dokuroInit(lv) {
+    const D = lv.dokuro;
+    const floorY = (D.y + 1) * TILE;
+    const row = D.y - 3;
+    let l = D.x, r = D.x;
+    while (l > 0 && !isSolid(tileAt(l, row))) l--;
+    while (r < L.cols - 1 && !isSolid(tileAt(r, row))) r++;
+    L.dokuro = {
+      x: D.x * TILE, y: -80, w: 34, h: 30, vx: 0, vy: 0, onGround: false,
+      hp: DOKURO_HP, inv: 0, state: "wait", t: 0, flip: false, floorY,
+      minX: (l + 1) * TILE + 2, maxX: r * TILE - 34 - 2, throws: 0, throwT: 0, dashDir: 1, recoilDir: 1, step: 0,
+    };
+    L.dkBombs = [];
+    L.dkBooms = [];
+    L.kingCoins = L.kingCoins || [];
+    L.gate = lv.gate ? { x: lv.gate.x * TILE + 3, y: (lv.gate.y - 1) * TILE, w: 10, h: 32, open: false } : null;
+  }
+  const dkMood = (d) => DOKURO_HP - d.hp;
+  function dkGo(d, state, extra) { d.state = state; d.t = 0; Object.assign(d, extra || {}); }
+  function dkFace(d) { d.flip = kcx(player) > kcx(d); }
+
+  function dkThrow(d) {
+    const p = player, mood = dkMood(d);
+    const n = 1 + mood; // おこるほど たくさん なげる
+    const sx = kcx(d) + (d.flip ? 10 : -10), sy = d.y - 4;
+    for (let i = 0; i < n; i++) {
+      const spread = (i - (n - 1) / 2) * 44;
+      const tx = Math.max(d.minX - 10, Math.min(d.maxX + d.w, kcx(p) + p.vx * 0.3 + spread));
+      const T = 0.95 + i * 0.08;
+      const gy = 900;
+      const vy = (d.floorY - 10 - sy - 0.5 * gy * T * T) / T;
+      L.dkBombs.push({ x: sx - 5, y: sy, w: 10, h: 10, vx: (tx - sx) / T, vy, gy, t: 0, fuse: -1, tx });
+    }
+    Snd.play("kick");
+  }
+
+  function dkBoom(x, y) {
+    L.dkBooms.push({ x, y, t: 0, r: 24 });
+    L.shake = 0.2;
+    Snd.play("explode");
+    puff(x, y, 8, "#ffb050");
+  }
+
+  function updateDokuro(dt) {
+    const d = L.dokuro, p = player;
+    if (!d) return;
+    if (L.shake > 0) L.shake -= dt;
+    const mood = dkMood(d);
+    d.t += dt;
+    d.inv = Math.max(0, d.inv - dt);
+    const fall = () => {
+      d.vy = Math.min(d.vy + 1500 * dt, 520);
+      d.y += d.vy * dt;
+      d.onGround = false;
+      if (d.y + d.h >= d.floorY) { d.y = d.floorY - d.h; d.vy = 0; d.onGround = true; }
+    };
+    const moveX = (vx) => { d.x = Math.max(d.minX, Math.min(d.maxX, d.x + vx * dt)); };
+    switch (d.state) {
+      case "wait": {
+        d.y = -80;
+        const onFloor = p.onGround && p.y + p.h >= d.floorY - 3;
+        if (onFloor && p.x > d.minX - 4 && p.x < d.maxX + d.w + 40) {
+          d.x = kcx(p) < (d.minX + d.maxX + d.w) / 2 ? d.maxX : d.minX;
+          d.y = -40;
+          d.vy = 0;
+          dkGo(d, "drop");
+          L.bossLock = clampCam((d.minX + d.maxX + d.w) / 2 - W / 2);
+          Snd.stopMusic();
+          Snd.playMusic("boss");
+        }
+        break;
+      }
+      case "drop":
+        fall();
+        if (d.onGround) { Snd.play("kingLand"); L.shake = 0.3; puff(kcx(d), d.floorY, 10); dkGo(d, "laugh", { laughFor: 1.1 }); Snd.play("kingRoar"); }
+        break;
+      case "laugh": // わっはっは
+        fall();
+        dkFace(d);
+        if (d.t > d.laughFor) dkGo(d, "walk", { throws: 0, throwT: 0.6 });
+        break;
+      case "walk": {
+        fall();
+        dkFace(d);
+        // ポポと すこし はなれた ところまで のしのし 歩く
+        const dx = kcx(p) - kcx(d);
+        if (Math.abs(dx) > 120) moveX(Math.sign(dx) * (40 + 15 * mood));
+        else if (Math.abs(dx) < 80) moveX(-Math.sign(dx || 1) * (35 + 10 * mood));
+        d.step += dt;
+        d.throwT -= dt;
+        if (d.throwT <= 0) {
+          if (d.throws >= 3) dkGo(d, "angry", { angryFor: 0.8 - 0.15 * mood });
+          else dkGo(d, "throw");
+        }
+        break;
+      }
+      case "throw":
+        fall();
+        dkFace(d);
+        if (d.t > 0.35 && !d.thrown) { d.thrown = true; dkThrow(d); }
+        if (d.t > 0.6) { d.thrown = false; d.throws++; dkGo(d, "walk", { throwT: 1.3 - 0.25 * mood }); }
+        break;
+      case "angry": // 「!」 → 体あたり
+        fall();
+        dkFace(d);
+        if (d.t > d.angryFor) { dkGo(d, "dash", { dashDir: d.flip ? 1 : -1 }); Snd.play("kingJump"); }
+        break;
+      case "dash": {
+        fall();
+        const before = d.x;
+        moveX(d.dashDir * (230 + 40 * mood));
+        d.step += dt * 2;
+        if (d.x === before && d.t > 0.1) { // かべに どーん
+          L.shake = 0.35;
+          Snd.play("kingLand");
+          puff(d.dashDir > 0 ? d.x + d.w : d.x, d.y + 10, 8);
+          d.vy = -220;
+          dkGo(d, "dizzy", { dizzyFor: 1.9 - 0.25 * mood });
+        }
+        break;
+      }
+      case "dizzy": // 目を まわしている
+        fall();
+        if (d.t > d.dizzyFor) dkGo(d, "walk", { throws: 0, throwT: 0.4 });
+        break;
+      case "recoil":
+        if (!d.onGround) moveX(d.recoilDir * 150);
+        fall();
+        if (d.onGround && d.t > 0.1) dkGo(d, "laugh", { laughFor: 0.5 });
+        break;
+      case "defeat":
+        d.vy += 900 * dt;
+        d.y += d.vy * dt;
+        d.x += d.recoilDir * 40 * dt;
+        break;
+    }
+    // ふむ / ぶつかる
+    if (game.mode === "play" && d.state !== "wait" && d.state !== "defeat" && d.inv <= 0 && overlap(p, d)) {
+      const prevBottom = p.y + p.h - p.vy * dt;
+      if (p.vy > 0 && prevBottom <= d.y + 10 && d.state !== "dizzy") {
+        // かたい ぼうしで カキーン (目を まわしている 時しか きかない)
+        player.vy = -300;
+        player.onGround = false;
+        player.y = d.y - player.h;
+        Snd.play("bump");
+        sparkle(kcx(d), d.y - 4, "#ffffff");
+      } else if (p.vy > 0 && prevBottom <= d.y + 10) {
+        d.hp--;
+        d.inv = 1.1;
+        player.vy = Input.held("jump") ? -420 : -360;
+        player.jumping = Input.held("jump");
+        Snd.play("kingStomp");
+        addScore(1000, d.x, d.y - 8);
+        d.recoilDir = kcx(d) - d.minX > d.maxX + d.w - kcx(d) ? -1 : 1;
+        d.vy = -330;
+        d.onGround = false;
+        if (d.hp <= 0) dokuroDefeat(d);
+        else dkGo(d, "recoil");
+      } else if (d.state !== "dizzy" && d.state !== "laugh") hurt();
+      else if (p.star > 0) { d.hp = 0; dokuroDefeat(d); }
+    }
+    // ドクロばくだん: とんで → 地面で ジジジ → どかーん
+    for (const b of L.dkBombs) {
+      b.t += dt;
+      if (b.fuse < 0) {
+        b.vy += b.gy * dt;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        if (b.y + b.h >= d.floorY) { b.y = d.floorY - b.h; b.fuse = 0.9; b.vx = 0; }
+        if (b.x < d.minX - 14) { b.x = d.minX - 14; b.vx = Math.abs(b.vx) * 0.5; }
+        if (b.x > d.maxX + d.w + 4) { b.x = d.maxX + d.w + 4; b.vx = -Math.abs(b.vx) * 0.5; }
+        if (game.mode === "play" && overlap(p, b)) { b.dead = true; dkBoom(b.x + 5, b.y + 5); }
+      } else {
+        b.fuse -= dt;
+        if (b.fuse <= 0) { b.dead = true; dkBoom(b.x + 5, b.y + 5); }
+      }
+    }
+    L.dkBombs = L.dkBombs.filter((b) => !b.dead);
+    for (const e of L.dkBooms) {
+      e.t += dt;
+      if (e.t > 0.4) e.dead = true;
+      else if (game.mode === "play" && e.t < 0.25) {
+        const dx = kcx(p) - e.x, dy = p.y + p.h / 2 - e.y;
+        if (dx * dx + dy * dy < (e.r + 4) * (e.r + 4)) hurt();
+      }
+    }
+    L.dkBooms = L.dkBooms.filter((e) => !e.dead);
+    // ごほうびコイン
+    for (const c of L.kingCoins) {
+      c.t += dt;
+      const before = c.vy;
+      c.vy += 1200 * dt;
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      if (c.x < d.minX - 16 || c.x > d.maxX + d.w + 6) c.vx = -c.vx;
+      if (c.y + c.h >= d.floorY) { c.y = d.floorY - c.h; c.vx *= 0.9; c.vy = before > 80 ? -before * 0.45 : 0; }
+      if (c.t > 10) c.dead = true;
+      else if (overlap(p, c)) { c.dead = true; addCoin(c.x, c.y - 8); }
+    }
+    L.kingCoins = L.kingCoins.filter((c) => !c.dead);
+    updateGate();
+  }
+
+  function dokuroDefeat(d) {
+    dkGo(d, "defeat");
+    d.vy = -330;
+    L.dkBombs = [];
+    for (let i = 0; i < 8; i++) {
+      L.kingCoins.push({ x: kcx(d) - 5, y: d.y + 4, w: 10, h: 12, vx: (i % 2 ? 1 : -1) * (25 + (i >> 1) * 28), vy: -(300 + ((i * 37) % 5) * 30), t: 0 });
+    }
+    if (L.gate) L.gate.open = true;
+    L.bossLock = null;
+    game.score += 5000;
+    L.popups.push({ x: d.x - 4, y: d.y - 20, text: "5000", t: 0 });
+    Snd.stopMusic();
+    Snd.play("kingDown");
+    setTimeout(() => { if (game.mode === "play") Snd.playMusic(L.music); }, 1600);
+  }
+
+  // せきしょの たてもの (出口の かべの 上に かぶせて かく)。はたは ドクロ → たおすと ピンクの ポポの はた
+  function drawSekisho() {
+    const g = L.gate;
+    if (!g) return;
+    const cam = L.cam;
+    const O = A.OUTLINE;
+    const gx = Math.round(g.x - 3 - cam); // かべの 右はし
+    const wx = gx - 32, top = 0, bot = g.y; // かべ (3 マス): wx 〜 gx+16
+    // 木の かべ
+    ctx.fillStyle = O; ctx.fillRect(wx - 2, top, 52, bot + 1);
+    ctx.fillStyle = "#a86a38"; ctx.fillRect(wx, top, 48, bot - 1);
+    ctx.fillStyle = "#8a5428";
+    for (let x = wx + 5; x < wx + 48; x += 8) ctx.fillRect(x, top, 2, bot - 1);
+    // しろい かべと 黒い はり
+    ctx.fillStyle = "#f4ead8"; ctx.fillRect(wx + 4, 70, 40, 46);
+    ctx.fillStyle = O; ctx.fillRect(wx + 4, 92, 40, 3); ctx.fillRect(wx + 22, 70, 3, 46);
+    // かわらの やね
+    ctx.fillStyle = O; ctx.fillRect(wx - 10, 56, 68, 14);
+    ctx.fillStyle = "#4a5a7a"; ctx.fillRect(wx - 8, 58, 64, 10);
+    ctx.fillStyle = "#6a7a9a"; for (let x = wx - 8; x < wx + 56; x += 6) ctx.fillRect(x, 58, 3, 10);
+    // たての かんばん「せきしょ」
+    ctx.fillStyle = O; ctx.fillRect(wx + 15, 4, 18, 50);
+    ctx.fillStyle = "#e8c888"; ctx.fillRect(wx + 16, 5, 16, 48);
+    ctx.font = '12px "DotGothic16", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    ctx.textBaseline = "top"; ctx.textAlign = "center";
+    ctx.fillStyle = "#5a3418";
+    [..."せきしょ"].forEach((c, i) => ctx.fillText(c, wx + 24, 6 + i * 11 + (i === 3 ? -3 : 0)));
+    ctx.textAlign = "left";
+    // 出口の 柱
+    ctx.fillStyle = O; ctx.fillRect(wx - 2, bot, 6, 32); ctx.fillRect(wx + 44, bot, 6, 32);
+    ctx.fillStyle = "#8a5428"; ctx.fillRect(wx - 1, bot, 4, 32); ctx.fillRect(wx + 45, bot, 4, 32);
+    // はた
+    const fx = wx + 24, fy = 124;
+    ctx.fillStyle = "#3a2410"; ctx.fillRect(fx, fy, 2, 20);
+    const wave = Math.floor(game.frame / 8) % 2;
+    if (g.open) {
+      ctx.fillStyle = O; ctx.fillRect(fx + 2, fy, 18, 13);
+      ctx.fillStyle = "#ff69b4"; ctx.fillRect(fx + 2, fy + 1, 17 - wave, 11);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(fx + 8, fy + 4, 5, 5);
+    } else {
+      ctx.fillStyle = O; ctx.fillRect(fx + 2, fy, 18, 13);
+      ctx.fillStyle = "#3a3a4c"; ctx.fillRect(fx + 2, fy + 1, 17 - wave, 11);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(fx + 8, fy + 3, 6, 5); ctx.fillRect(fx + 9, fy + 8, 4, 2);
+      ctx.fillStyle = "#3a3a4c"; ctx.fillRect(fx + 9, fy + 5, 1, 1); ctx.fillRect(fx + 12, fy + 5, 1, 1);
+    }
+  }
+
+  function drawDokuro() {
+    const d = L.dokuro;
+    if (!d) return;
+    const cam = L.cam;
+    drawSekisho();
+    drawGate();
+    const O = A.OUTLINE;
+    for (const b of L.dkBombs) {
+      const x = Math.round(b.x - cam), y = Math.round(b.y);
+      const red = b.fuse >= 0 && b.fuse < 0.5 && Math.floor(b.fuse * 16) % 2 === 0;
+      ctx.fillStyle = O; ctx.beginPath(); ctx.arc(x + 5, y + 5, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = red ? "#ff3a3a" : "#3a3a4c"; ctx.beginPath(); ctx.arc(x + 5, y + 5, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(x + 3, y + 4, 2, 2); ctx.fillRect(x + 6, y + 4, 2, 2); ctx.fillRect(x + 4, y + 7, 3, 1);
+      ctx.fillStyle = "#c8a060"; ctx.fillRect(x + 7, y - 2, 1, 3);
+      ctx.fillStyle = Math.floor(b.t * 20) % 2 ? "#ffd23a" : "#ff8a2a"; ctx.fillRect(x + 7, y - 4, 2, 2);
+    }
+    for (const e of L.dkBooms) {
+      const x = Math.round(e.x - cam), y = Math.round(e.y);
+      const r = e.r * Math.min(1, e.t / 0.12 + 0.3);
+      ctx.globalAlpha = e.t > 0.25 ? 1 - (e.t - 0.25) / 0.15 : 1;
+      ctx.fillStyle = "#ff5a1a"; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffd23a"; ctx.beginPath(); ctx.arc(x, y, r * 0.65, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, r * 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    for (const c of L.kingCoins) {
+      if (c.t > 8 && Math.floor(c.t * 8) % 2) continue;
+      const x = Math.round(c.x - cam), y = Math.round(c.y);
+      const wv = [8, 5, 2, 5][Math.floor(c.t * 10) % 4];
+      ctx.fillStyle = O; ctx.fillRect(x + 5 - wv / 2 - 1, y - 1, wv + 2, c.h + 2);
+      ctx.fillStyle = "#ffd23a"; ctx.fillRect(x + 5 - wv / 2, y, wv, c.h);
+    }
+    if (d.state === "wait" || d.y > H + 40) return;
+    if (d.inv > 0 && d.state !== "defeat" && Math.floor(d.inv * 14) % 2 === 0) return;
+    const walking = d.state === "walk" || d.state === "dash";
+    const fr = walking ? Math.floor(d.step * 6) % 2 : 0;
+    const img = PopoChars.img("dokurobom", fr, d.flip);
+    const iw = Math.round(32 * DK_S), ih = Math.round(26 * DK_S);
+    let x = Math.round(kcx(d) - iw / 2 - cam), y = Math.round(d.y + d.h - ih);
+    if (d.state === "laugh") y -= Math.abs(Math.round(Math.sin(d.t * 18) * 2));
+    if (d.state === "angry") x += Math.round(Math.sin(d.t * 60) * 1.5);
+    ctx.save();
+    if (d.state === "defeat") { ctx.translate(x + iw / 2, y + ih / 2); ctx.scale(1, -1); ctx.translate(-x - iw / 2, -y - ih / 2); }
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, x, y, iw, ih);
+    // たいちょうの ぼうし (赤くて 金の 星)
+    const hx = x + iw / 2 + (d.flip ? 3 : -3), hy = y - 3;
+    ctx.fillStyle = O; ctx.fillRect(hx - 12, hy - 1, 24, 6); ctx.fillRect(hx - 8, hy - 8, 16, 8);
+    ctx.fillStyle = "#d8343a"; ctx.fillRect(hx - 7, hy - 7, 14, 7);
+    ctx.fillStyle = "#3a3a4c"; ctx.fillRect(hx - 11, hy, 22, 4);
+    ctx.fillStyle = "#ffd23a"; ctx.fillRect(hx - 2, hy - 6, 4, 4); ctx.fillRect(hx - 3, hy - 5, 6, 2);
+    ctx.restore();
+    if (d.state === "angry" && Math.floor(d.t * 8) % 2 === 0) {
+      A.drawText(ctx, "!", x + iw / 2, y - 26, "#ff5a3a", { align: "center", outline: O });
+    }
+    if (d.state === "dizzy") { // 目の まわりを まわる 星
+      for (let i = 0; i < 3; i++) {
+        const a = d.t * 6 + (i * Math.PI * 2) / 3;
+        const sx = Math.round(x + iw / 2 + Math.cos(a) * 16), sy = Math.round(y - 6 + Math.sin(a) * 4);
+        ctx.fillStyle = O; ctx.fillRect(sx - 2, sy - 2, 5, 5);
+        ctx.fillStyle = "#ffd23a"; ctx.fillRect(sx - 1, sy - 1, 3, 3);
+      }
     }
   }
 
@@ -2512,6 +2865,13 @@
           game.mode = "ending";
           game.modeTime = 0;
           Snd.playMusic("title");
+        } else if (L.gateBoss) {
+          // せきしょの ボスを たおした → ゆきやまへの 道が ひらく
+          game.checkpoint = null;
+          const first = !gateBeaten;
+          gateBeaten = true;
+          try { localStorage.setItem("popo2.w2gate", "1"); } catch (e) { /* storage unavailable */ }
+          openBeach(beachMap.GATE, undefined, false, false, first);
         } else if (L.secret && L.world === 2) {
           // ひみつの うみの そこ から もどる
           game.checkpoint = null;
@@ -2612,6 +2972,7 @@
           updateBoss(dt);
           if (L.ride) updateRide(dt);
           if (L.king) updateKing(dt);
+          if (L.dokuro) updateDokuro(dt);
           if (L.jellies.length) updateJellies(dt);
           if (L.awas.length) updateAwas(dt);
           if (L.icicles.length) updateIcicles(dt);
@@ -2690,6 +3051,7 @@
           game.coins = 0;
           game.checkpoint = null;
           if (L.secret && L.world === 2) openBeach(beachMap.SECRET);
+          else if (L.gateBoss) openBeach(beachMap.GATE);
           else if (w2Local(game.levelIndex) >= 0) openBeach(w2Local(game.levelIndex));
           else if (w3Local(game.levelIndex) >= 0) openSnow(w3Local(game.levelIndex));
           else openMap(game.levelIndex === Levels.SECRET_POND ? 2 : game.levelIndex);
@@ -2719,7 +3081,7 @@
       case "beach": {
         const pick = beachMap.update(dt, tap);
         if (pick === -2) openMap(Levels.count, undefined, true); // ふねで はらっぱの みなとへ
-        else if (pick === -4) openSnow(-1, undefined, true); // ふねで ゆきやまへ
+        else if (pick === -4) openSnow(-1, undefined, true); // せきしょの 先の 道を とおって ゆきやまへ
         else if (pick >= 0) {
           game.levelIndex = pick;
           game.checkpoint = null;
@@ -2729,7 +3091,7 @@
       }
       case "snow": {
         const pick = snowMap.update(dt, tap);
-        if (pick === -2) openBeach(Levels.WORLD2.length - 1); // ふねで ポポ諸島へ
+        if (pick === -2) openBeach(beachMap.GATE); // 道を もどって せきしょへ
         else if (pick >= 0) {
           game.levelIndex = pick;
           game.checkpoint = null;
@@ -3123,6 +3485,7 @@
     drawBoss();
     if (L.ride) drawRide();
     if (L.king) drawKing();
+    if (L.dokuro) drawDokuro();
     if (L.jellies.length) drawJellies();
     if (L.icicles.length) drawIcicles();
     if (L.ukis.length) drawUkis();
@@ -3895,7 +4258,7 @@
   }
 
   // デバッグ・テスト用
-  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, newGame, loadLevel, update, draw };
+  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, beachMap, snowMap, openBeach, openSnow, newGame, loadLevel, update, draw };
 
   requestAnimationFrame(frame);
 })();

@@ -497,6 +497,36 @@
     b.map(rest);
   }
 
+  // ------------------------------------------------------------ 2-B せきしょ (ワールド 2 → 3 の とちゅう)
+  // ゆきやまへ つづく 道の せきしょが、ドクロボム たいちょうに のっとられている。
+  // たいちょうを 3 回 ふむと、せきしょの ビリビリが 消えて 先へ すすめる。
+  // D = ドクロボム たいちょう、z = 出口の ビリビリ
+  function levelSekisho(b) {
+    const lines = [
+      "........................................XXX...................",
+      "........................................XXX...................",
+      "........................................XXX...................",
+      "........................................XXX...................",
+      "........................................XXX...................",
+      "........................................XXX...................",
+      "....................C...................XXX...................",
+      ".............ooo..#####.................XXX...................",
+      "........B?B......X#####.................XXX...................",
+      "....ooo.........XX#####.................XXX...................",
+      "...............XXX#####.......................................",
+      "...P......g...XXXX#####............D......z...G...............",
+      "##############################################################",
+      "##############################################################",
+    ];
+    const rest = lines.map((line, y) => [...line].map((ch, x) => {
+      if (ch === "D") { b.dokuro = { x, y }; return "."; }
+      if (ch === "z") { b.gate = { x, y }; return "."; }
+      return ch;
+    }).join(""));
+    b.map(rest);
+    b.row(9, 8, "P"); // はてなブロックは パワーアップ
+  }
+
   // ------------------------------------------------------------ 2-2 しおの みちひき (ワールド 2 ポポ諸島)
   // 海の 水が 上がったり 下がったり する。しおが ひいている 間に ひくい すなはまを かけぬける。
   // R = いかだ (3 マス。しおと いっしょに うきしずみ する)
@@ -658,12 +688,13 @@
     // ここから下は マップの点に ならない かくしステージ
     { name: "2-1", title: "KURAGE BEACH", theme: "beach", width: 170, time: 300, music: "beach", world: 2, build: levelKurage },
     { name: "2-2", title: "TIDE BEACH", theme: "beach", width: 222, time: 300, music: "beach", world: 2, tide: { low: 13.3, high: 8.75 }, build: levelTide },
+    { name: "2-B", title: "SEKISHO BOSS", theme: "beach", width: 62, time: 300, music: "beach", world: 2, gateBoss: true, build: levelSekisho },
     { name: "3-1", title: "ICE ROAD", theme: "snow", width: 160, time: 300, music: "snow", world: 3, build: levelIce },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
   const MAIN = DEFS.filter((d) => !d.secret && !d.world).length; // ワールド 1 の ふつうの ステージの数
-  const WORLD2 = DEFS.map((d, i) => (d.world === 2 && !d.secret ? i : -1)).filter((i) => i >= 0); // ワールド 2 の ステージの 番号
+  const WORLD2 = DEFS.map((d, i) => (d.world === 2 && !d.secret && !d.gateBoss ? i : -1)).filter((i) => i >= 0); // ワールド 2 の ステージの 番号
   const WORLD3 = DEFS.map((d, i) => (d.world === 3 ? i : -1)).filter((i) => i >= 0); // ワールド 3 の ステージの 番号
   const SECRET_POND = DEFS.findIndex((d) => d.name === "1-?");
   const byName = (name) => DEFS.findIndex((d) => d.name === name);
@@ -696,6 +727,8 @@
       ride: b.ride || null,
       cave: b.cave || null,
       king: b.king || null,
+      dokuro: b.dokuro || null,
+      gateBoss: !!def.gateBoss,
       gate: b.gate || null,
       secret: !!def.secret,
       world: def.world || 1,
