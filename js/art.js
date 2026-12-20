@@ -1552,11 +1552,12 @@
     const SRC = window.POPO_SPRITES;
     // しょっかく: [あたまの つけね x, たまの x]
     const ANT = { 1: [[16, 16]], 2: [[11, 11], [21, 21]], 3: [[11, 10], [16, 16], [21, 22]], 4: [[11, 7], [14, 12], [18, 20], [21, 25]] }[ant];
+    // 目: [まん中 x, まん中 y, はんけい] (まるい 目)
     const EYES = {
-      1: [[12, 11, 8, 8, true]],
-      2: [[10, 12, 5, 6], [18, 12, 5, 6]],
-      3: [[8, 14, 5, 5], [14, 10, 5, 5], [20, 14, 5, 5]],
-      4: [[9, 11, 5, 5], [18, 11, 5, 5], [10, 17, 4, 4], [18, 17, 4, 4]],
+      1: [[16, 15, 4.6]],
+      2: [[11, 15, 2.8], [21, 15, 2.8]],
+      3: [[10, 17, 2.6], [16, 12, 2.6], [22, 17, 2.6]],
+      4: [[11, 12.5, 2.5], [21, 12.5, 2.5], [12, 19, 2.1], [20, 19, 2.1]],
     }[eyes];
     const mouthY = { 1: 22, 2: 21, 3: 21, 4: 23 }[eyes];
     return ["idle", "walk_right1", "walk_right2"].map((name) => {
@@ -1594,13 +1595,16 @@
       P(10, 11, 2, 1, light); P(9, 12, 1, 2, light); // ひかり
       for (const [bx] of ANT.map((a) => [a[1]])) P(bx - 1, 1, 1, 1, "#ffffff");
       // 目
-      for (const [ex, ey, w, h, big] of EYES) {
-        P(ex, ey - 1, w, h + 2, OUTLINE); P(ex - 1, ey, w + 2, h, OUTLINE);
-        P(ex, ey, w, h, "#ffffff");
-        const pw = big ? 3 : 2, ph = big ? 4 : Math.min(3, h - 1);
-        const px = ex + Math.floor((w - pw) / 2) + (big ? 1 : 0), py = ey + h - ph - (h > 4 ? 1 : 0);
-        P(px, py, pw, ph, OUTLINE);
-        P(px, py, 1, 1, "#ffffff");
+      for (const [ex, ey, er] of EYES) {
+        // ふちどり → 白目 の じゅんに まるく ぬる
+        for (let y = Math.floor(ey - er - 2); y <= ey + er + 2; y++) for (let x = Math.floor(ex - er - 2); x <= ex + er + 2; x++) {
+          const d = Math.hypot(x + 0.5 - ex, y + 0.5 - ey);
+          if (d <= er) P(x, y, 1, 1, "#ffffff");
+          else if (d <= er + 1.1) P(x, y, 1, 1, OUTLINE);
+        }
+        // 黒目: ポポと おなじ たて長の 小さい 四角 (まん中より 少し 下)
+        if (er >= 4) P(Math.round(ex) - 1, Math.round(ey) - 1, 2, 3, OUTLINE);
+        else P(Math.round(ex) - 1, Math.round(ey), 2, er >= 3 ? 2 : 1, OUTLINE);
       }
       // 口 (にっこり)
       P(14, mouthY, 1, 1, OUTLINE); P(15, mouthY + 1, 2, 1, OUTLINE); P(17, mouthY, 1, 1, OUTLINE);
