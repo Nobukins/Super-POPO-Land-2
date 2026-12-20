@@ -655,8 +655,6 @@
     { name: "1-3", title: "KABE KICK TOWER", theme: "grass", width: 150, time: 300, music: "tower", kabe: true, build: levelKabe },
     { name: "1-4", title: "POPO UFO SKY TRIP", theme: "grass", width: 208, time: 300, music: "sky", build: levelUfo },
     { name: "1-5", title: "GUMI KING", theme: "grass", width: 68, time: 300, music: "grass", build: levelKing },
-    // UFO に乗ってシューティング (中身は js/shooter.js)。最後はメカキングメテオ
-    { name: "1-6", title: "UFO ATTACK", theme: "space", kind: "shooter", width: 24, time: 0, music: "space", build: (b) => { b.start = { x: 11, y: 10 }; } },
     // ここから下は マップの点に ならない かくしステージ
     { name: "2-1", title: "KURAGE BEACH", theme: "beach", width: 170, time: 300, music: "beach", world: 2, build: levelKurage },
     { name: "2-2", title: "TIDE BEACH", theme: "beach", width: 222, time: 300, music: "beach", world: 2, tide: { low: 13.3, high: 8.75 }, build: levelTide },

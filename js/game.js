@@ -6,7 +6,6 @@
   const Snd = window.PopoAudio;
   const Input = window.PopoInput;
   const Levels = window.PopoLevels;
-  const Shooter = window.PopoShooter;
   const { T, TILE, SOLID } = A;
 
   const W = 384;
@@ -58,7 +57,7 @@
   const berryArt = A.berry();
 
   // ---- ワールドマップ (js/worldmap.js)。点の上の小さい目じるしと、日本語の名前
-  const MAP_JP = ["ポポの丘", "ポチッと はしれ!", "かべキックの とう", "ポポUFO そらの たび", "グミキング", "UFOアタック"];
+  const MAP_JP = ["ポポの丘", "ポチッと はしれ!", "かべキックの とう", "ポポUFO そらの たび", "グミキング"];
   const worldMap = window.PopoWorldMap.create({
     ctx, W, H, A, Input, Snd, berry: berryArt,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
@@ -265,28 +264,7 @@
     if (lv.cave) tilesetFor("cave");
     if (lv.ride) rideInit(lv, fromCheckpoint && game.checkpoint !== null);
     if (lv.king) kingInit(lv);
-    if (L.kind === "shooter") {
-      // シューティングではポポは UFO に乗るので、通常のプレイヤーは使わない
-      player.hidden = true;
-      Shooter.init(L, shooterApi, fromCheckpoint && game.checkpoint !== null ? game.checkpoint : 0);
-    }
   }
-
-  const shooterApi = {
-    addScore: (n, x, y) => addScore(n, x, y),
-    die: () => die(),
-    clear: () => {
-      game.mode = "goal";
-      game.goalPhase = "tally";
-      game.modeTime = 0;
-      L.timeLeft = 0;
-      Snd.stopMusic();
-      Snd.play("clear");
-    },
-    setCheckpoint: (wave) => { game.checkpoint = wave; },
-    play: (name) => Snd.play(name),
-    music: (name) => Snd.playMusic(name),
-  };
 
   function makePlayer(x, y) {
     return {
@@ -1440,9 +1418,7 @@
     ctx.save();
     if (k.state === "defeat") { ctx.translate(x + 16, y + 16); ctx.scale(1, -1); ctx.translate(-x - 16, -y - 16); }
     ctx.drawImage(img, x, y, 32, 32);
-    // かんむり (しゃがむと 下がる)
-    const cy = pose === "crouch" ? y + 6 : pose === "walk2" ? y + 2 : y;
-    ctx.drawImage(meteorArt.crown, x + 2, cy - 8);
+    // 王かんは ドクロボムに とられたので、あたまには なにも ない
     ctx.restore();
     if (k.state === "crouch" && Math.floor(k.t * 8) % 2 === 0) {
       // 合図: 「!」
@@ -2599,7 +2575,7 @@
       game.paused = !game.paused;
       Snd.play("pause");
       if (game.paused) Snd.stopMusic();
-      else if ((L.kind === "shooter" && Shooter.state.boss) || (L.boss && L.boss.state !== "dying") || (L.king && L.king.state !== "wait" && L.king.state !== "defeat")) Snd.playMusic("boss");
+      else if ((L.boss && L.boss.state !== "dying") || (L.king && L.king.state !== "wait" && L.king.state !== "defeat")) Snd.playMusic("boss");
       else Snd.playMusic(player.star > 0 ? "star" : L.music);
     }
     if (game.paused) return;
@@ -2624,11 +2600,6 @@
         }
         break;
       case "play":
-        if (L.kind === "shooter") {
-          Shooter.update(dt, "play");
-          updateParticles(dt);
-          break;
-        }
         if (L.tide) updateTide(dt);
         updateLifts(dt);
         updatePlayer(dt);
@@ -2684,8 +2655,7 @@
         }
         break;
       case "dying":
-        if (L.kind === "shooter") Shooter.update(dt, "dying");
-        else if (L.boss) updateBoss(dt, true);
+        if (L.boss) updateBoss(dt, true);
         if (game.modeTime > 0.5) {
           player.vy += 1300 * dt;
           player.y += player.vy * dt;
@@ -2704,7 +2674,6 @@
         }
         break;
       case "goal":
-        if (L.kind === "shooter") Shooter.update(dt, "goal");
         updateLifts(dt);
         updateNises(dt);
         updateEnemies(dt);
@@ -3120,15 +3089,9 @@
     A.drawText(ctx, "×" + pad(game.coins, 2), 132, 18, "#ffffff", sh);
     A.drawText(ctx, "WORLD", 206, 8, "#ffffff", sh);
     A.drawText(ctx, L.name, 212, 18, "#ffffff", sh);
-    if (L.kind === "shooter") {
-      const info = Shooter.hud();
-      A.drawText(ctx, info.label, 312, 8, "#ffffff", sh);
-      A.drawText(ctx, info.value, 318, 18, "#ffffff", sh);
-    } else {
-      A.drawText(ctx, "TIME", 312, 8, "#ffffff", sh);
-      const tcol = L.timeLeft <= 100 && Math.floor(game.frame / 15) % 2 === 0 ? "#ff6a6a" : "#ffffff";
-      A.drawText(ctx, pad(L.timeLeft, 3), 318, 18, tcol, sh);
-    }
+    A.drawText(ctx, "TIME", 312, 8, "#ffffff", sh);
+    const tcol = L.timeLeft <= 100 && Math.floor(game.frame / 15) % 2 === 0 ? "#ff6a6a" : "#ffffff";
+    A.drawText(ctx, pad(L.timeLeft, 3), 318, 18, tcol, sh);
     // 残機
     const icon = A.popoFrame("idle", "normal", null, false);
     ctx.drawImage(icon, 0, 0, 32, 32, 60, 5, 12, 12);
@@ -3137,11 +3100,6 @@
   }
 
   function drawWorld() {
-    if (L.kind === "shooter") {
-      Shooter.draw(ctx, game.frame);
-      drawParticles();
-      return;
-    }
     drawBackground();
     ctx.save();
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
@@ -3788,8 +3746,7 @@
     A.drawText(ctx, L.title, W / 2, 86, "#ffd23a", o);
     ctx.drawImage(A.popoFrame("idle"), W / 2 - 40, 108);
     A.drawText(ctx, "×  " + game.lives, W / 2 + 14, 122, "#ffffff", o);
-    if (game.checkpoint !== null) A.drawText(ctx, L.kind === "shooter" ? "FROM BOSS" : "CHECKPOINT", W / 2, 160, "#9aff6a", o);
-    if (L.kind === "shooter") A.drawText(ctx, "RIDE THE UFO!  MOVE: L/R  SHOOT: A/SPACE", W / 2, 144, "#6af0ff", o);
+    if (game.checkpoint !== null) A.drawText(ctx, "CHECKPOINT", W / 2, 160, "#9aff6a", o);
     A.drawText(ctx, "SCORE " + pad(game.score, 6), W / 2, 190, "#ffffff", o);
   }
 
@@ -3837,7 +3794,7 @@
     }
     drawWorld();
     drawHUD();
-    if (L && L.kind !== "shooter") drawBossHud();
+    if (L) drawBossHud();
     if (game.paused) {
       dim(0.5);
       A.drawText(ctx, "PAUSE", W / 2, H / 2 - 8, "#ffffff", { align: "center", scale: 2 });
@@ -3845,7 +3802,7 @@
     if (game.mode === "play" && game.modeTime < 1.2) {
       A.drawText(ctx, L.title, W / 2, 48, "#ffffff", { align: "center", outline: A.OUTLINE });
     }
-    if (game.mode === "goal" && game.goalPhase === "tally" && L.kind !== "shooter") {
+    if (game.mode === "goal" && game.goalPhase === "tally") {
       A.drawText(ctx, "COURSE CLEAR!", W / 2, 64, "#ffd23a", { align: "center", outline: A.OUTLINE, scale: 2 });
     }
   }
