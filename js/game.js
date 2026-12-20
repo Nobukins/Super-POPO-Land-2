@@ -1475,9 +1475,11 @@
     const p = player, mood = dkMood(d);
     const n = 1 + mood; // おこるほど たくさん なげる
     const sx = kcx(d) + (d.flip ? 10 : -10), sy = d.y - 4;
+    // ばくだんの あいだは 80 ドット。あいだの まん中に いれば あたらない (かべぎわでも つめない)
+    const lo = d.minX + 3, hi = d.maxX + d.w - 3, half = ((n - 1) / 2) * 80;
+    const c = Math.max(lo + half, Math.min(hi - half, kcx(p) + p.vx * 0.3));
     for (let i = 0; i < n; i++) {
-      const spread = (i - (n - 1) / 2) * 44;
-      const tx = Math.max(d.minX - 10, Math.min(d.maxX + d.w, kcx(p) + p.vx * 0.3 + spread));
+      const tx = c + (i - (n - 1) / 2) * 80;
       const T = 0.95 + i * 0.08;
       const gy = 900;
       const vy = (d.floorY - 10 - sy - 0.5 * gy * T * T) / T;
@@ -1487,7 +1489,7 @@
   }
 
   function dkBoom(x, y) {
-    L.dkBooms.push({ x, y, t: 0, r: 24 });
+    L.dkBooms.push({ x, y, t: 0, r: 22 });
     L.shake = 0.2;
     Snd.play("explode");
     puff(x, y, 8, "#ffb050");
@@ -1550,7 +1552,7 @@
         fall();
         dkFace(d);
         if (d.t > 0.35 && !d.thrown) { d.thrown = true; dkThrow(d); }
-        if (d.t > 0.6) { d.thrown = false; d.throws++; dkGo(d, "walk", { throwT: 1.3 - 0.25 * mood }); }
+        if (d.t > 0.6) { d.thrown = false; d.throws++; dkGo(d, "walk", { throwT: 1.6 - 0.2 * mood }); }
         break;
       case "angry": // 「!」 → 体あたり
         fall();
@@ -1618,7 +1620,7 @@
         b.vy += b.gy * dt;
         b.x += b.vx * dt;
         b.y += b.vy * dt;
-        if (b.y + b.h >= d.floorY) { b.y = d.floorY - b.h; b.fuse = 0.9; b.vx = 0; }
+        if (b.y + b.h >= d.floorY) { b.y = d.floorY - b.h; b.fuse = 0.75; b.vx = 0; }
         if (b.x < d.minX - 14) { b.x = d.minX - 14; b.vx = Math.abs(b.vx) * 0.5; }
         if (b.x > d.maxX + d.w + 4) { b.x = d.maxX + d.w + 4; b.vx = -Math.abs(b.vx) * 0.5; }
         if (game.mode === "play" && overlap(p, b)) { b.dead = true; dkBoom(b.x + 5, b.y + 5); }

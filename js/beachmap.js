@@ -71,7 +71,7 @@
     const gateOpen = () => !!(GATE && env.gate.open());
     const gateBeaten = () => !!(GATE && env.gate.beaten());
     const nodeAt = (i) => (i === SAT ? SEC : i === GI ? GATE : i < 0 ? DOCK : NODES[i]);
-    const stageAt = (i) => (i === SAT ? env.secret : i === GI ? { ...env.gate, jp: gateBeaten() ? "↑: ゆきやまへ  A: もう一回" : env.gate.jp } : stages[i]);
+    const stageAt = (i) => (i === SAT ? env.secret : i === GI ? { ...env.gate, jp: gateBeaten() ? "ひらいた せきしょ" : env.gate.jp } : stages[i]);
     const SAVE_KEY = K.saveKey, OPEN_KEY = K.openKey;
     const C = K.col;
     const nextOpen = () => !!(NEXT && env.nextOpen && env.nextOpen());
@@ -733,10 +733,11 @@
       });
       if (st.greveal && st.greveal.t > 0.8) {
         const msg = "せきしょが ひらいた！";
+        ctx.fillStyle = "rgba(26,16,48,0.85)"; ctx.fillRect(W / 2 - 80, 74, 160, 20);
         ctx.textAlign = "center";
         ctx.fillStyle = "#1a1030";
-        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(msg, W / 2 + dx, 80 + dy);
-        ctx.fillStyle = "#ffe08a"; ctx.fillText(msg, W / 2, 80);
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(msg, W / 2 + dx, 77 + dy);
+        ctx.fillStyle = "#ffe08a"; ctx.fillText(msg, W / 2, 77);
         ctx.textAlign = "left";
       }
       if (st.north) {
