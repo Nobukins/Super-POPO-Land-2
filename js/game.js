@@ -47,7 +47,7 @@
 
   // ------------------------------------------------------------ 共通アセット
   // ステージのテーマで敵の見た目が変わる (毒沼 / 溶岩城)
-  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow" };
+  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach" };
   const enemyArtSets = {};
   const enemyArtFor = (theme) => {
     const v = ENEMY_VARIANT[theme] || "normal";
@@ -76,6 +76,8 @@
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
     stages: Levels.world2Info.map((s, i) => ({ ...s, jp: W2_JP[i] || "" })),
     nextOpen: () => w2Cleared || snowMap.isOpen,
+    // ひみつの うみの そこ (2-2 の ひみつの はたで 道が ひらく)
+    secret: { index: Levels.byName("2-?"), name: "2-?", title: "SECRET REEF", jp: "ひみつの うみの そこ" },
   });
   // ワールド 2 の さいごの コースを クリアすると、ゆきやまへの ふねが 出る
   let w2Cleared = false;
@@ -93,10 +95,10 @@
     snowMap.open(at, revealTo, arrive);
   }
   const w3Local = (index) => Levels.WORLD3.indexOf(index);
-  function openBeach(at, revealTo, arrive) {
+  function openBeach(at, revealTo, arrive, secretReveal) {
     game.mode = "beach";
     game.modeTime = 0;
-    beachMap.open(at, revealTo, arrive);
+    beachMap.open(at, revealTo, arrive, secretReveal);
   }
   const w2Local = (index) => Levels.WORLD2.indexOf(index); // ステージ全体の 番号 → ワールド 2 の 中の 番号
 
@@ -184,6 +186,9 @@
       jellies: [],
       awas: [],
       icicles: [],
+      ukis: [],
+      fishes: [],
+      warps: [],
       tide: lv.tide ? { t: TIDE.start, y: lv.tide.high * TILE, low: lv.tide.low * TILE, high: lv.tide.high * TILE, phase: "high", msg: 0 } : null,
       ptime: 0,
       particles: [],
@@ -208,6 +213,12 @@
       else if (e.kind === "nise") {
         L.nises.push({ cx: e.x, cy: e.y, x: e.x * TILE, y: e.y * TILE, state: "sleep", t: 0, runs: 0, dir: 1, tx: 0, peekT: 2 + Math.random() * 2 });
         L.tiles[e.y * L.cols + e.x] = T.NISE;
+      } else if (e.kind === "ukiwa") {
+        L.ukis.push({ x: e.x * TILE, y: (e.y + 1) * TILE, vx: -16, state: "float", t: Math.random() * 3, vy: 0 });
+      } else if (e.kind === "fish") {
+        L.fishes.push({ type: e.type, hx: e.x * TILE, hy: e.y * TILE, x: e.x * TILE, y: e.y * TILE, w: 14, h: 14, t: Math.random() * 6, vx: e.type === "goggle" ? -32 : 0, push: 0, dead: false, vy: 0 });
+      } else if (e.kind === "warp") {
+        L.warps.push({ x: e.x * TILE, y: e.y * TILE, to: e.to, side: e.to === "cove" });
       } else if (e.kind === "icicle") {
         L.icicles.push({ x: e.x * TILE + 3, y: e.y * TILE, w: 10, h: 16, state: "hang", t: 0, vy: 0 });
       } else if (e.kind === "jelly") {
@@ -752,6 +763,7 @@
   }
   function updateTide(dt) {
     const td = L.tide;
+    if (L.secretZone && player.x > L.secretZone * TILE) { td.y = td.low; td.msg = 0; return; } // いりえは しずか
     td.t += dt;
     const { phase, k } = tidePhase(td.t);
     if (phase !== td.phase) {
@@ -809,6 +821,164 @@
     if (up) { ctx.fillRect(ax + 2, ay, 1, 1); ctx.fillRect(ax + 1, ay + 1, 3, 1); ctx.fillRect(ax, ay + 2, 5, 1); ctx.fillRect(ax + 2, ay + 3, 1, 5); }
     else if (dn) { ctx.fillRect(ax + 2, ay, 1, 5); ctx.fillRect(ax, ay + 5, 5, 1); ctx.fillRect(ax + 1, ay + 6, 3, 1); ctx.fillRect(ax + 2, ay + 7, 1, 1); }
     else { ctx.fillRect(ax, ay + 3, 5, 2); }
+  }
+
+  // ------------------------------------------------------------ ドカン (ひみつの ステージへ)
+  function enterPipe(w) {
+    game.mode = "pipe";
+    game.modeTime = 0;
+    game.pipe = w;
+    player.vx = 0; player.vy = 0;
+    if (w.side) { player.x = w.x - 3 - player.w; player.y = w.y + 2 * TILE - player.h; player.facing = 1; }
+    else player.x = w.x + 16 - player.w / 2;
+    Snd.stopMusic();
+    Snd.play("pipe");
+  }
+  // よこむきの ドカン (すなの はしらに めりこんでいる)。口は 左
+  function drawSidePipe(w) {
+    const th = tilesets[L.theme].theme, O = A.OUTLINE;
+    const x = Math.round(w.x - L.cam), y = w.y;
+    if (x < -40 || x > W) return;
+    // つつは すなの はしらの 中へ うまっている
+    ctx.fillStyle = O; ctx.fillRect(x + 6, y + 3, 22, 26);
+    ctx.fillStyle = th.pipe; ctx.fillRect(x + 7, y + 4, 21, 24);
+    ctx.fillStyle = th.pipeLight; ctx.fillRect(x + 7, y + 7, 21, 3);
+    ctx.fillStyle = th.pipeDark; ctx.fillRect(x + 7, y + 22, 21, 6);
+    // うまった ところの すな (ギザギザ)
+    for (let k = 0; k < 13; k++) {
+      const yy = y + 2 + k * 2, dx = (k * 5) % 4;
+      ctx.fillStyle = th.ground; ctx.fillRect(x + 22 + dx, yy, 8, 2);
+      ctx.fillStyle = th.groundDark; ctx.fillRect(x + 22 + dx, yy, 1, 2);
+    }
+    // 口の ふち
+    ctx.fillStyle = O; ctx.fillRect(x - 3, y, 10, 32);
+    ctx.fillStyle = th.pipe; ctx.fillRect(x - 2, y + 1, 8, 30);
+    ctx.fillStyle = th.pipeLight; ctx.fillRect(x - 1, y + 1, 2, 30);
+    ctx.fillStyle = th.pipeDark; ctx.fillRect(x + 4, y + 1, 2, 30);
+  }
+  function drawPipeFront() { // しずんでいく ポポの 前に ドカンを かさねる
+    if (game.pipe.side) { drawSidePipe(game.pipe); return; }
+    const w = game.pipe, ts = tilesets[L.theme], x = Math.round(w.x - L.cam);
+    ctx.drawImage(ts.pipe.TL, x, w.y); ctx.drawImage(ts.pipe.TR, x + TILE, w.y);
+    ctx.drawImage(ts.pipe.L, x, w.y + TILE); ctx.drawImage(ts.pipe.R, x + TILE, w.y + TILE);
+  }
+
+  // ------------------------------------------------------------ 海の なかま (ピカイカ / ゴーグルン)
+  const seaArt = A.seaFrames();
+  function updateFishes(dt) {
+    const p = player;
+    for (const f of L.fishes) {
+      f.t += dt;
+      if (f.dead) { f.vy += 500 * dt; f.y += f.vy * dt; continue; }
+      if (f.type === "ika") {
+        // ふわふわ 上下。ときどき ポポの ほうへ すいっと およぐ
+        f.push -= dt;
+        if (f.push <= -2.4 && Math.abs(p.x - f.x) < 140) { f.push = 0.6; f.vx = Math.sign(p.x - f.x) * 70; }
+        f.vx *= Math.pow(0.35, dt);
+        f.x += f.vx * dt;
+        f.x += (f.hx - f.x) * Math.min(1, dt * 0.25);
+        f.y = f.hy + Math.sin(f.t * 1.6) * 22;
+      } else {
+        // ゴーグルン: 左右に いったり きたり
+        f.x += f.vx * dt;
+        if (f.x < f.hx - 48 || f.x > f.hx + 48 || isSolid(tileAt(Math.floor((f.x + (f.vx < 0 ? 0 : 16)) / TILE), Math.floor((f.y + 8) / TILE)))) { f.vx = -f.vx; f.x += f.vx * dt * 2; }
+        f.y = f.hy + Math.sin(f.t * 3) * 3;
+      }
+      if (game.mode !== "play") continue;
+      const box = { x: f.x + 1, y: f.y + 2, w: 15, h: 13 };
+      if (!overlap(p, box)) continue;
+      const prevBottom = p.y + p.h - p.vy * dt;
+      if (p.star > 0 || (p.vy > 0 && prevBottom <= box.y + 7)) {
+        f.dead = true; f.vy = -120;
+        addScore(200, f.x + 4, f.y - 6);
+        Snd.play("stomp");
+        if (p.star <= 0) p.vy = -220;
+        for (let i = 0; i < 5; i++) sparkle(f.x + 8, f.y + 8, f.type === "ika" ? "#ffc0ec" : "#ffd08a");
+      } else hurt();
+    }
+  }
+  function drawFishes() {
+    for (const f of L.fishes) {
+      const x = Math.round(f.x - L.cam), y = Math.round(f.y);
+      if (x < -24 || x > W + 4 || y > H) continue;
+      const step = Math.floor(f.t * 4) % 2;
+      if (f.type === "ika") {
+        // ピンク ⇄ 青 に ひかる (まわりも ぼんやり ひかる)
+        const k = (Math.sin(f.t * 2.2) + 1) / 2;
+        ctx.globalAlpha = 0.25;
+        ctx.fillStyle = k < 0.5 ? "#ff8ad8" : "#7ad0ff";
+        ctx.beginPath(); ctx.arc(x + 9, y + 9, 15 + Math.sin(f.t * 4) * 2, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        const yy = y - 4;
+        if (f.dead) { ctx.save(); ctx.translate(x + 9, yy + 12); ctx.scale(1, -1); ctx.drawImage(seaArt.ikaPink[0], -9, -12); ctx.restore(); continue; }
+        ctx.drawImage(seaArt.ikaPink[step], x, yy);
+        ctx.globalAlpha = k;
+        ctx.drawImage(seaArt.ikaBlue[step], x, yy);
+        ctx.globalAlpha = 1;
+      } else {
+        const img = seaArt.goggle[step][f.vx > 0 ? "r" : "l"];
+        if (f.dead) { ctx.save(); ctx.translate(x + 11, y + 9); ctx.scale(1, -1); ctx.drawImage(img, -11, -9); ctx.restore(); continue; }
+        ctx.drawImage(img, x - 3, y - 2);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ うきわグミ (2-2)
+  // うきわに のって 海に うかんでいる グミ。しおと いっしょに 上がり下がり して、ゆっくり ただよう。
+  // 上から ふむと たおせる。よこから さわると いたい
+  function ukiFloor(cx, fromY) { // その 列で fromY より 下の いちばん上の 地面
+    for (let r = Math.max(0, Math.floor(fromY / TILE)); r < L.rows; r++) if (isSolid(tileAt(cx, r))) return r * TILE;
+    return H + 40;
+  }
+  function updateUkis(dt) {
+    const p = player;
+    for (const u of L.ukis) {
+      u.t += dt;
+      if (u.state === "dead") { u.vy += 900 * dt; u.y += u.vy * dt; continue; }
+      const sea = L.tide ? L.tide.y : 12 * TILE;
+      // かべ (すなの はしら) に ぶつかったら むきを かえる
+      const nx = u.x + u.vx * dt;
+      const ahead = Math.floor((u.vx < 0 ? nx + 1 : nx + 19) / TILE);
+      if (isSolid(tileAt(ahead, Math.floor((u.y - 6) / TILE))) || isSolid(tileAt(ahead, Math.floor((u.y - 14) / TILE)))) u.vx = -u.vx;
+      else u.x = nx;
+      const floor = ukiFloor(Math.floor((u.x + 10) / TILE), u.y - 12);
+      const target = Math.min(sea + 1, floor) + Math.round(Math.sin(u.t * 3) * 1);
+      u.y += (target - u.y) * Math.min(1, dt * 8);
+      if (game.mode !== "play") continue;
+      const box = { x: u.x + 2, y: u.y - 20, w: 16, h: 20 };
+      if (!overlap(p, box)) continue;
+      const prevBottom = p.y + p.h - p.vy * dt;
+      if (p.star > 0 || (p.vy > 0 && prevBottom <= box.y + 8)) {
+        u.state = "dead"; u.vy = -220;
+        addScore(200, u.x + 4, u.y - 24);
+        Snd.play("stomp");
+        if (p.star <= 0) { p.vy = -300; p.y = box.y - p.h; }
+        for (let i = 0; i < 5; i++) sparkle(u.x + 10, u.y - 10, "#ffffff");
+      } else hurt();
+    }
+  }
+  function drawUkis() {
+    const art = enemyArtFor(L.theme);
+    for (const u of L.ukis) {
+      const x = Math.round(u.x - L.cam), y = Math.round(u.y);
+      if (x < -24 || x > W + 4) continue;
+      const step = Math.floor(u.t * 3) % 2;
+      const img = art.gumi[step][u.vx > 0 ? "r" : "l"];
+      if (u.state === "dead") { // グミが ぽーんと とんで、うきわは のこる
+        ctx.save(); ctx.translate(x + 10, y - 12); ctx.scale(1, -1); ctx.drawImage(img, -8, -8); ctx.restore();
+        continue;
+      }
+      ctx.drawImage(img, x + 2, y - 19);
+    }
+    for (const u of L.ukis) { // うきわ (赤と 白)
+      const x = Math.round(u.x - L.cam), y = Math.round(u.y + (u.state === "dead" ? 0 : 0));
+      if (x < -24 || x > W + 4) continue;
+      const ry = u.state === "dead" ? Math.round((L.tide ? L.tide.y : 12 * TILE) + 1) : y;
+      ctx.fillStyle = A.OUTLINE; ctx.fillRect(x, ry - 7, 20, 7); ctx.fillRect(x + 2, ry - 8, 16, 9);
+      for (let k = 0; k < 4; k++) { ctx.fillStyle = k % 2 ? "#ffffff" : "#ff4a5a"; ctx.fillRect(x + 1 + k * 4.5, ry - 6, 5, 5); }
+      ctx.fillStyle = "#ff8a9a"; ctx.fillRect(x + 3, ry - 6, 3, 1);
+      ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.fillRect(x + 12, ry - 6, 2, 1);
+    }
   }
 
   // 氷の 上の すべりかた (ふつうの 何ばいか)
@@ -1753,6 +1923,14 @@
     // コイン
     collectCoins(p);
 
+    // ドカンに 入る (上で ↓ / よこむきの ドカンは → )
+    if (L.warps.length && p.onGround) {
+      for (const w of L.warps) {
+        if (w.side ? Input.held("right") && p.x + p.w >= w.x - 5 && p.x + p.w <= w.x + 6 && p.y >= w.y - 2 && p.y + p.h <= w.y + 2 * TILE + 1
+          : Input.held("down") && p.x + p.w / 2 > w.x + 6 && p.x + p.w / 2 < w.x + 26 && Math.abs(p.y + p.h - w.y) < 3) { enterPipe(w); return; }
+      }
+    }
+
     // しおが みちて しずんだ
     if (L.tide && p.y + p.h * 0.55 > L.tide.y) {
       Snd.play("splash");
@@ -1798,7 +1976,9 @@
     // ゴール
     if (L.goalX !== undefined) {
       // 旗の土台ブロックかポールに触れたらゴール
-      if (p.x + p.w >= L.goalX * TILE - 1) startGoal();
+      if (L.secretZone && p.x > L.secretZone * TILE) { // ひみつの はた
+        if (L.goal2 && p.x + p.w >= L.goal2 * TILE - 1) { L.goalX = L.goal2; L.secretExit = true; startGoal(); }
+      } else if (p.x + p.w >= L.goalX * TILE - 1) startGoal();
     }
   }
 
@@ -2266,6 +2446,12 @@
 
   // ------------------------------------------------------------ カメラ
   function clampCam(x) {
+    if (L.secretZone && player) { // ひみつの いりえ は かべの むこう。おたがいに 見えない
+      const cove = player.x > L.secretZone * TILE;
+      const lo = cove ? (L.secretZone - 2) * TILE : 0;
+      const hi = cove ? L.cols * TILE - W : (L.secretZone - 2) * TILE - W;
+      return Math.max(lo, Math.min(x, hi));
+    }
     return Math.max(0, Math.min(x, L.cols * TILE - W));
   }
   function updateCamera() {
@@ -2347,6 +2533,16 @@
           game.mode = "ending";
           game.modeTime = 0;
           Snd.playMusic("title");
+        } else if (L.secret && L.world === 2) {
+          // ひみつの うみの そこ から もどる
+          game.checkpoint = null;
+          openBeach(beachMap.SECRET);
+        } else if (L.secretExit) {
+          // ひみつの はたで ゴール: 2-2 クリア + ひみつの ステージへの 道が ひらく
+          game.checkpoint = null;
+          if (!w2Cleared) { w2Cleared = true; try { localStorage.setItem("popo2.w2clear", "1"); } catch (e) { /* storage unavailable */ } }
+          const k = w2Local(game.levelIndex);
+          openBeach(k, k + 1, false, true);
         } else if (L.world === 2) {
           game.checkpoint = null;
           const k = w2Local(game.levelIndex);
@@ -2445,11 +2641,46 @@
           if (L.jellies.length) updateJellies(dt);
           if (L.awas.length) updateAwas(dt);
           if (L.icicles.length) updateIcicles(dt);
+          if (L.ukis.length) updateUkis(dt);
+          if (L.fishes.length) updateFishes(dt);
           updateItems(dt);
           updateTimer(dt);
         }
         updateParticles(dt);
         updateCamera();
+        break;
+      case "pipe": // ドカンに しずんでいく
+        if (game.pipe.side) player.x += 30 * dt; else player.y += 34 * dt;
+        if (L.tide) updateTide(dt);
+        updateLifts(dt);
+        updateParticles(dt);
+        if (game.pipe.side && game.modeTime > 1.0) { // ひみつの いりえの ドカンから 出てくる
+          const o = L.secretOut;
+          game.pipe = { x: o.x * TILE, y: o.y * TILE };
+          player.x = o.x * TILE + 16 - player.w / 2;
+          player.y = o.y * TILE + 4;
+          player.facing = 1;
+          game.mode = "pipeout";
+          game.modeTime = 0;
+          L.cam = clampCam(player.x - W * 0.3);
+          Snd.play("pipe");
+        } else if (!game.pipe.side && game.modeTime > 1.1) {
+          game.levelIndex = Levels.byName(game.pipe.to);
+          game.checkpoint = null;
+          game.pipe = null;
+          startIntro();
+        }
+        break;
+      case "pipeout": // ドカンから 出てくる
+        player.y -= 34 * dt;
+        if (L.tide) updateTide(dt);
+        updateParticles(dt);
+        if (player.y <= game.pipe.y - player.h) {
+          player.y = game.pipe.y - player.h;
+          game.mode = "play";
+          game.pipe = null;
+          Snd.playMusic(L.music);
+        }
         break;
       case "dying":
         if (L.kind === "shooter") Shooter.update(dt, "dying");
@@ -2486,7 +2717,8 @@
           game.score = 0;
           game.coins = 0;
           game.checkpoint = null;
-          if (w2Local(game.levelIndex) >= 0) openBeach(w2Local(game.levelIndex));
+          if (L.secret && L.world === 2) openBeach(beachMap.SECRET);
+          else if (w2Local(game.levelIndex) >= 0) openBeach(w2Local(game.levelIndex));
           else if (w3Local(game.levelIndex) >= 0) openSnow(w3Local(game.levelIndex));
           else openMap(game.levelIndex === Levels.SECRET_POND ? 2 : game.levelIndex);
         }
@@ -2704,31 +2936,43 @@
       if (x > -16 && x < W) ctx.drawImage(checkpointArt[cp.on ? 1 : 0], x, (cp.y) * TILE);
     }
     if (L.goalX === undefined) return;
-    const gx = L.goalX * TILE - cam;
+    drawFlag(L.goalX * TILE - cam, L.flagY, L.secretExit);
+    if (L.goal2 && !L.secretExit) drawFlag(L.goal2 * TILE - cam, 2 * TILE + 4, true);
+  }
+  // ゴールの はた。secret = ひみつの はた (いつもと ちがう 青い はたに 金の ほし)
+  function drawFlag(gx, flagY, secret) {
+    if (gx < -140 || gx > W + 20) return;
     // 城
     const castle = castles[L.theme];
     ctx.drawImage(castle, gx + 4 * TILE + 8, 12 * TILE - castle.height);
     // ポール
-    ctx.fillStyle = "#e8f0e8";
+    ctx.fillStyle = secret ? "#fff0b0" : "#e8f0e8";
     ctx.fillRect(gx + 7, 2 * TILE + 6, 2, 9 * TILE - 6);
-    ctx.fillStyle = "#8aa08a";
+    ctx.fillStyle = secret ? "#c8a040" : "#8aa08a";
     ctx.fillRect(gx + 8, 2 * TILE + 6, 1, 9 * TILE - 6);
     ctx.fillStyle = A.OUTLINE;
     ctx.fillRect(gx + 4, 2 * TILE - 2, 8, 8);
-    ctx.fillStyle = "#5ad04a";
+    ctx.fillStyle = secret ? "#ffd23a" : "#5ad04a";
     ctx.fillRect(gx + 5, 2 * TILE - 1, 6, 6);
-    ctx.fillStyle = "#c8ffb0";
+    ctx.fillStyle = secret ? "#fff6c0" : "#c8ffb0";
     ctx.fillRect(gx + 6, 2 * TILE, 2, 2);
-    // 旗 (ポポの顔マーク)
-    const fy = Math.round(L.flagY);
+    const fy = Math.round(flagY);
     ctx.fillStyle = A.OUTLINE;
     ctx.fillRect(gx - 9, fy - 1, 16, 14);
-    ctx.fillStyle = "#ff69b4";
-    ctx.fillRect(gx - 8, fy, 15, 12);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(gx - 4, fy + 3, 6, 6);
-    ctx.fillStyle = A.OUTLINE;
-    ctx.fillRect(gx - 2, fy + 4, 2, 3);
+    if (secret) {
+      ctx.fillStyle = "#2a6ad8";
+      ctx.fillRect(gx - 8, fy, 15, 12);
+      ctx.fillStyle = "#ffd23a"; // ほし
+      ctx.fillRect(gx - 2, fy + 2, 2, 2); ctx.fillRect(gx - 5, fy + 4, 8, 2); ctx.fillRect(gx - 4, fy + 6, 6, 2); ctx.fillRect(gx - 5, fy + 8, 2, 2); ctx.fillRect(gx + 1, fy + 8, 2, 2);
+      if (game.frame % 30 < 15) { ctx.fillStyle = "#ffffff"; ctx.fillRect(gx - 7, fy + 1, 1, 1); }
+    } else {
+      ctx.fillStyle = "#ff69b4";
+      ctx.fillRect(gx - 8, fy, 15, 12);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(gx - 4, fy + 3, 6, 6);
+      ctx.fillStyle = A.OUTLINE;
+      ctx.fillRect(gx - 2, fy + 4, 2, 3);
+    }
   }
 
   function popoSprite() {
@@ -2866,7 +3110,7 @@
 
   function drawHUD() {
     const sh = { shadow: A.OUTLINE };
-    if (L.tide) drawTideMeter();
+    if (L.tide && !(L.secretZone && player.x > L.secretZone * TILE)) drawTideMeter();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
     // コイン
@@ -2902,6 +3146,7 @@
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
     drawDeco();
     drawTiles();
+    for (const w of L.warps) if (w.side) drawSidePipe(w);
     drawNises();
     drawSwitches();
     drawLifts();
@@ -2912,8 +3157,11 @@
     if (L.king) drawKing();
     if (L.jellies.length) drawJellies();
     if (L.icicles.length) drawIcicles();
+    if (L.ukis.length) drawUkis();
+    if (L.fishes.length) drawFishes();
     for (const a of L.awas) if (!a.ride) drawAwa(a);
     drawPlayer();
+    if ((game.mode === "pipe" || game.mode === "pipeout") && game.pipe) drawPipeFront();
     for (const a of L.awas) if (a.ride) drawAwa(a);
     if (L.tide) drawTide();
     drawParticles();

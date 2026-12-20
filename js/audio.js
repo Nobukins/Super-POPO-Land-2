@@ -204,6 +204,11 @@
     },
     // おおあわが われる: パチン
     pop() { tone("square", 1600, ac.currentTime, 0.05, 0.18, sfxGain, 400); },
+    // ドカンに 入る: ぷぷぷぷ (下がっていく)
+    pipe() {
+      const t = ac.currentTime;
+      [523, 392, 330, 262, 196, 165].forEach((f, i) => tone("square", f, t + i * 0.09, 0.08, 0.14, sfxGain));
+    },
     // しおが みちてくる: ザザーン と ほらがい
     tide() {
       const t = ac.currentTime;
