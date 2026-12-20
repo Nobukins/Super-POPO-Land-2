@@ -22,6 +22,8 @@ index.html          画面とタッチボタン (script の読み込み順もこ
 style.css           見た目
 js/sprites.js       ポポのドット絵 (tools/make_sprites.py で自動生成。手で直さない)
 js/art.js           タイル・敵・アイテム・背景・ドットフォントをコードで描く
+js/chars2.js        湊の スケッチから 描いた キャラの ドット絵 (手で 1 ドットずつ)
+js/chars3.js        湊の 新キャラ 16 人 (tools/make_chars3.py で 自動生成。手で 直さない)
 js/audio.js         効果音と BGM (WebAudio のチップチューン。すべてオリジナル曲)
 js/input.js         キーボード / タッチ / ゲームパッド
 js/levels.js        ステージデータ (b.ground / b.row / b.enemy / b.goal …)

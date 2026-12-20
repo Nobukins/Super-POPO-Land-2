@@ -828,5 +828,9 @@
     return c;
   }
 
-  window.PopoChars = { img, names: Object.keys(DATA), frames: (n) => (DATA[n] ? DATA[n].frames.length : 0) };
+  window.PopoChars = {
+    img, frames: (n) => (DATA[n] ? DATA[n].frames.length : 0),
+    get names() { return Object.keys(DATA); },
+    add(more) { Object.assign(DATA, more); }, // js/chars3.js などから キャラを たす
+  };
 })();
