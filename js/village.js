@@ -55,6 +55,8 @@
       talk: ["ようこそ ポポむらへ！", "右へ行くと 村の おくだポ。\nはしまで行くと マップに もどれるポ。"] },
     { x: 270, range: 40, speed: 30, pal: YELLOW, hop: true, name: "ちびポポ",
       talk: ["ねえねえ！ 海の むこうの\nこうじょう、見た？", "ないしょ だよ…\nみずうみの 橋の上で ↓ を おすと\nいいこと あるかもポ！"] },
+    { x: 335, range: 16, speed: 12, tako: true, name: "タコちゃん",
+      talk: ["あっ、ポポ！ ♡", "ぼうけん、 がんばってね！\nわたし ここで まってるから。", "かえってきたら いっしょに\nポポベリーの パイ 食べようね♡"] },
     { x: 500, range: 0, speed: 0, pal: ELDER, elder: true, name: "長老ポポ",
       talk: ["よく来たのう、ポポよ。", "クレインの 子分の ドクロボムが\nグミキングの 王かんを ぬすんだのじゃ。",
         "グミたちが あばれておるのは\nそのせいじゃ。 たのんだぞ！"] },
@@ -459,6 +461,18 @@
       if (sx < -40 || sx > W + 40) return;
       const talking = st.talk && st.talk.who === n;
       const moving = !talking && n.range > 0;
+      if (n.tako) { // タコちゃん: ふわふわ ゆれる。お話し中は ハートが うかぶ
+        const im = window.PopoChars && PopoChars.img("tako", 0, n.face < 0);
+        if (im) ctx.drawImage(im, Math.round(sx - im.width / 2), Math.round(GROUND - im.height - Math.abs(Math.sin(st.t * 3)) * 1.5));
+        if (talking || Math.floor(st.t * 0.5) % 3 === 0) {
+          const q = (st.t * 0.8) % 1, hx = Math.round(sx + 10 + Math.sin(st.t * 4) * 2), hy = Math.round(GROUND - 34 - q * 12);
+          ctx.globalAlpha = 1 - q;
+          ctx.fillStyle = "#ff4a7a";
+          ctx.fillRect(hx, hy, 2, 2); ctx.fillRect(hx + 3, hy, 2, 2); ctx.fillRect(hx - 1, hy + 1, 7, 2); ctx.fillRect(hx, hy + 3, 5, 1); ctx.fillRect(hx + 1, hy + 4, 3, 1); ctx.fillRect(hx + 2, hy + 5, 1, 1);
+          ctx.globalAlpha = 1;
+        }
+        return;
+      }
       if (n.piyo) {
         const im = window.PopoChars && PopoChars.img("piyo_small", Math.floor(st.t * 5) % 2, n.face > 0);
         if (im) ctx.drawImage(im, Math.round(sx - im.width / 2), Math.round(GROUND - im.height - Math.abs(Math.sin(st.t * 8)) * 2));
