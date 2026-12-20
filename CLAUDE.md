@@ -25,7 +25,7 @@ js/art.js           タイル・敵・アイテム・背景・ドットフォン
 js/audio.js         効果音と BGM (WebAudio のチップチューン。すべてオリジナル曲)
 js/input.js         キーボード / タッチ / ゲームパッド
 js/levels.js        ステージデータ (b.ground / b.row / b.enemy / b.goal …)
-js/beachmap.js      ワールド 2 ポポビーチ / ワールド 3 ポポゆきやま のマップ (ふねで 行き来する)
+js/beachmap.js      ワールド 2 ポポ諸島 / ワールド 3 ポポゆきやま のマップ (ふねで 行き来する)
 js/village.js       ポポむら (村の中を歩いて、村のポポとお話し)
 js/harbor.js        ポポみなと (1-5 の おくの みなと。船長・船員・うちゅうじんと お話し)
 js/game.js          本体 (物理・敵・アイテム・画面遷移・描画)

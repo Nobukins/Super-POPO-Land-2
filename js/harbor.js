@@ -25,7 +25,7 @@
       talk: ["よいしょ、よいしょ！\nにもつを はこぶポ〜。", "てきが いた ときは\nハコの 中に かくれてたポ…"] },
     { x: 482, range: 0, speed: 0, kind: "popo", pal: { 0: "#6a9af0", 2: "#2a4aa8" }, gear: "captain", name: "せんちょうポポ",
       talk: ["わしが この みなとの せんちょうじゃ！", "クレイン軍に みなとを とられて、\nずっと ふねを 出せなかったんじゃ。",
-        "ポポの おかげで また 海に 出られる！\nほんとうに ありがとうな！", "さあ、 ポポまるで\nポポビーチへ 行くかね？"],
+        "ポポの おかげで また 海に 出られる！\nほんとうに ありがとうな！", "さあ、 ポポまるで\nポポ諸島へ 行くかね？"],
       choice: ["のる！", "まだ いい"] },
     { x: 560, range: 22, speed: 18, kind: "popo", pal: { 0: "#ffb070", 2: "#d0702a" }, gear: "sailor", name: "ロープの せんいん",
       talk: ["ロープの むすびかた、\nおしえて あげるポ！", "ここを こうして… こうして…", "…あれ？ からまったポ〜。"] },
@@ -531,8 +531,8 @@
       ctx.fillStyle = "#ffd23a"; ctx.textAlign = "right"; ctx.fillText("↑ か A で おはなし", W - 8, 3); ctx.textAlign = "left";
       if (st.sail && st.sail.t > 1.0) {
         ctx.font = JP_FONT; ctx.textAlign = "center"; ctx.textBaseline = "top";
-        ctx.fillStyle = O; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText("しゅっこう！ ポポビーチへ", W / 2 + dx, 40 + dy);
-        ctx.fillStyle = "#ffd23a"; ctx.fillText("しゅっこう！ ポポビーチへ", W / 2, 40);
+        ctx.fillStyle = O; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText("しゅっこう！ ポポ諸島へ", W / 2 + dx, 40 + dy);
+        ctx.fillStyle = "#ffd23a"; ctx.fillText("しゅっこう！ ポポ諸島へ", W / 2, 40);
         ctx.textAlign = "left";
       }
       const fade = st.sail ? Math.max(0, (st.sail.t - 2.4) / 1.0) : st.leaveT >= 0 ? Math.min(1, st.leaveT / 0.6) : Math.max(0, 1 - st.enterT / 0.4);

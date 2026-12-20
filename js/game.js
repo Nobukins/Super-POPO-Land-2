@@ -70,7 +70,7 @@
   });
   // ---- ポポみなと (js/harbor.js)。ワールド 1 を クリアすると 入れる
   const harbor = window.PopoHarbor.create({ ctx, W, H, A, Input, Snd });
-  // ---- ワールド 2 ポポビーチ (js/beachmap.js)
+  // ---- ワールド 2 ポポ諸島 (js/beachmap.js)
   const W2_JP = ["ゆうやけ クラゲかいがん", "しおの みちひき"];
   const beachMap = window.PopoBeachMap.create({
     ctx, W, H, A, Input, Snd,
@@ -2729,7 +2729,7 @@
       }
       case "snow": {
         const pick = snowMap.update(dt, tap);
-        if (pick === -2) openBeach(Levels.WORLD2.length - 1); // ふねで ビーチへ
+        if (pick === -2) openBeach(Levels.WORLD2.length - 1); // ふねで ポポ諸島へ
         else if (pick >= 0) {
           game.levelIndex = pick;
           game.checkpoint = null;
@@ -2739,7 +2739,7 @@
       }
       case "harbor":
         const hr = harbor.update(dt, tap);
-        if (hr === "sail") openBeach(-1, undefined, true); // 船長の ふねで ポポビーチへ
+        if (hr === "sail") openBeach(-1, undefined, true); // 船長の ふねで ポポ諸島へ
         else if (hr === true) openMap(Levels.count); // みなとの 点に もどる
         break;
       case "village":
@@ -2753,7 +2753,7 @@
         updateParticles(dt);
         if (game.frame % 20 === 0) fireworks();
         if (game.modeTime > 3 && (tap || Input.pressed("jump") || Input.pressed("start"))) {
-          // つづきは ワールド 2 ポポビーチへ (ふねで つく)
+          // つづきは ワールド 2 ポポ諸島へ (ふねで つく)
           game.checkpoint = null;
           openBeach(-1, undefined, true);
         }
@@ -3783,8 +3783,8 @@
     A.drawText(ctx, "HI " + pad(hiScore, 6), W / 2, 174, "#ffd23a", o);
     // つづきは ワールド 2
     ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center";
-    ctx.fillStyle = A.OUTLINE; ctx.fillText("つづく… ふねで ポポビーチへ!", W / 2 + 1, 193);
-    ctx.fillStyle = "#ff9ad0"; ctx.fillText("つづく… ふねで ポポビーチへ!", W / 2, 192);
+    ctx.fillStyle = A.OUTLINE; ctx.fillText("つづく… ふねで ポポ諸島へ!", W / 2 + 1, 193);
+    ctx.fillStyle = "#ff9ad0"; ctx.fillText("つづく… ふねで ポポ諸島へ!", W / 2, 192);
     ctx.textAlign = "left";
   }
 

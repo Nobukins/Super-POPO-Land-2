@@ -1,5 +1,6 @@
-// 島の ワールドマップ (ワールド 2: ポポビーチ / ワールド 3: ポポゆきやま)
-// ポポビーチ: 南の 島の 白い すなはま。ヤシの木と パラソル、うきわで 泳ぐ ポポ、すなの お城。
+// 島の ワールドマップ (ワールド 2: ポポ諸島 / ワールド 3: ポポゆきやま)
+// ポポ諸島: 南の 海に 小さい 島と 岩礁 (がんしょう) が あつまった ところ。コースは 1 つずつ べつの 島に あって、
+//   木の 橋で つながっている。ヤシの木と パラソル、うきわで 泳ぐ ポポ、すなの お城、さんご、岩に くだける なみ。
 // ポポゆきやま: 北の 雪の 島。雪の つもった もみの木、かまくら、雪だるま、こおった 池で スケートする ポポ。
 // 前の ワールドを クリアすると、ふねで 来られる。ふなつきば (点の 番号 -1) から ふねで 前の ワールドへ もどれる。
 // さいごの コースの 点で → を おすと、つぎの ワールドへ ふねで 行ける (env.nextOpen() が true の とき)。
@@ -13,20 +14,27 @@
   // 点の 位置。作っていない コースは「?」の かんばん
   const KINDS = {
     beach: {
-      world: 2, name: "ポポビーチ", saveKey: "popo2.w2", openKey: "popo2.world2", music: "beachMap",
-      back: { title: "TO WORLD 1", jp: "ふねで はらっぱへ" }, nextJp: "→: ゆきやまへ", label: [190, 184],
-      DOCK: { x: 40, y: 168 }, NEXT: { x: 372, y: 168 },
+      world: 2, name: "ポポ諸島", saveKey: "popo2.w2", openKey: "popo2.world2", music: "beachMap",
+      back: { title: "TO WORLD 1", jp: "ふねで はらっぱへ" }, nextJp: "→: ゆきやまへ", label: [152, 176],
+      DOCK: { x: 40, y: 168 }, NEXT: { x: 370, y: 176 },
       SECRET: { x: 236, y: 74, from: 1, bend: 6 }, // ひみつの うみの そこ (2-2 から 上へ)
       NODES: [
         { x: 104, y: 150, bend: -14 }, { x: 168, y: 112, bend: 12 }, { x: 238, y: 140, bend: -14 },
         { x: 300, y: 98, bend: 10 }, { x: 346, y: 128, bend: 0 },
       ],
-      ISLAND: [[96, 140, 72, 44], [178, 120, 70, 50], [262, 128, 72, 46], [326, 112, 52, 44]],
+      // コースの 島 (ふなつきばと 2-1 は いっしょの 島) と、小さい 島
+      ISLAND: [[74, 158, 46, 20], [166, 110, 26, 18], [240, 146, 30, 18], [302, 96, 26, 16], [348, 134, 22, 16],
+        [36, 72, 14, 8], [112, 50, 10, 6], [206, 186, 12, 6], [300, 182, 16, 7], [362, 58, 12, 7]],
+      // 岩礁 (x, y, 大きさ)
+      ROCKS: [[20, 110, 5], [29, 117, 3], [86, 96, 4], [93, 100, 3], [148, 66, 5], [156, 70, 3], [272, 58, 4], [281, 63, 3],
+        [376, 98, 4], [338, 186, 4], [345, 190, 3], [252, 186, 3], [186, 158, 4], [192, 163, 2], [22, 192, 4], [236, 82, 9], [226, 80, 4], [246, 83, 4]],
+      // さんご (x, y)
+      CORALS: [[130, 178], [210, 96], [278, 160], [320, 66], [60, 108], [372, 120], [160, 190]],
       col: { sea: "#2a78c8", seaHi: "#5aa6e8", seaLo: "#1e64b0", ring: ["#3aa8d8", "#4ac8d8", "#7ae0d8"], edge: "#d8b070", land: "#f6dc9a", dot: ["#e8c888", "#fff4c8"], path: ["#b08040", "#fff0c8"], wave: "rgba(255,255,255,0.7)" },
     },
     snow: {
       world: 3, name: "ポポゆきやま", saveKey: "popo2.w3", openKey: "popo2.world3", music: "snowMap",
-      back: { title: "TO WORLD 2", jp: "ふねで ビーチへ" }, nextJp: "", label: [150, 186],
+      back: { title: "TO WORLD 2", jp: "ふねで ポポ諸島へ" }, nextJp: "", label: [150, 186],
       DOCK: { x: 40, y: 172 }, NEXT: null,
       NODES: [
         { x: 100, y: 156, bend: -12 }, { x: 150, y: 116, bend: 14 }, { x: 218, y: 150, bend: -16 },
@@ -37,9 +45,9 @@
     },
   };
   // ヤシの木 (x, y, 向き)
-  const PALMS = [[70, 118, 1], [140, 88, 1], [206, 86, -1], [282, 92, 1], [330, 78, -1], [360, 150, -1], [198, 168, 1]];
+  const PALMS = [[48, 150, 1], [114, 156, -1], [182, 104, -1], [262, 144, -1], [318, 94, -1], [330, 136, -1], [36, 72, 1], [300, 180, -1], [362, 58, 1], [206, 185, 1]];
   // パラソル (x, y, 色)
-  const PARASOLS = [[128, 186, "#ff5a6a"], [262, 182, "#5ac8ff"], [306, 170, "#ffd23a"]];
+  const PARASOLS = [[82, 182, "#ff5a6a"], [216, 164, "#5ac8ff"], [364, 150, "#ffd23a"]];
 
   function hash(a, b) {
     let h = (a * 374761393 + b * 668265263) | 0;
@@ -175,6 +183,7 @@
     }
 
     // ---------------------------------------------------------------- 絵
+    let landMask = null; // 島の 上か どうか (橋を かくのに つかう)
     function blobs(g, list, grow, color, dy = 0) {
       g.fillStyle = color;
       for (const [x, y, rx, ry] of list) { g.beginPath(); g.ellipse(x, y + dy, rx + grow, ry + grow, 0, 0, Math.PI * 2); g.fill(); }
@@ -194,7 +203,15 @@
       // すなはま / 雪原
       blobs(g, ISLAND, 1, C.edge);
       blobs(g, ISLAND, 0, C.land);
+      // さんご (あさせの 中の ピンクと オレンジ)
+      for (const [x, y] of K.CORALS || []) {
+        for (const [dx, dy, c] of [[0, 0, "#ff7a9a"], [3, 1, "#ffa860"], [-3, 2, "#ff9ac8"], [1, 3, "#ff7a9a"], [5, -1, "#ffd0e0"]]) {
+          g.fillStyle = "#c84a6a"; g.fillRect(x + dx - 1, y + dy, 3, 2);
+          g.fillStyle = c; g.fillRect(x + dx, y + dy - 1, 2, 2);
+        }
+      }
       const img = g.getImageData(0, 0, W, H).data;
+      landMask = (x, y) => { const k = (Math.round(y) * W + Math.round(x)) * 4; return img[k] === L0[0] && img[k + 1] === L0[1] && img[k + 2] === L0[2]; };
       const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
       const L0 = rgb(C.land), S0 = rgb(C.sea);
       const isLand = (x, y) => { const k = (y * W + x) * 4; return img[k] === L0[0] && img[k + 1] === L0[1] && img[k + 2] === L0[2]; };
@@ -275,6 +292,20 @@
       ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 7, y - 1, 10, 1);
     }
 
+    // 岩礁: ごつごつした 岩に、しろい なみが くだける
+    function rock(x, y, sz, t) {
+      const O = "#1a1030";
+      const f = (Math.sin(t * 2.2 + x * 0.3) + 1) / 2;
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.beginPath(); ctx.ellipse(x, y + sz * 0.5, sz + 2 + f * 2, sz * 0.5 + 1 + f, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = O;
+      ctx.beginPath(); ctx.moveTo(x - sz - 1, y + sz * 0.5); ctx.lineTo(x - sz * 0.6, y - sz * 0.6); ctx.lineTo(x - sz * 0.1, y - sz - 1); ctx.lineTo(x + sz * 0.5, y - sz * 0.7); ctx.lineTo(x + sz + 1, y + sz * 0.5); ctx.fill();
+      ctx.fillStyle = "#6a6a7a";
+      ctx.beginPath(); ctx.moveTo(x - sz, y + sz * 0.4); ctx.lineTo(x - sz * 0.55, y - sz * 0.5); ctx.lineTo(x - sz * 0.1, y - sz); ctx.lineTo(x + sz * 0.45, y - sz * 0.6); ctx.lineTo(x + sz, y + sz * 0.4); ctx.fill();
+      ctx.fillStyle = "#9a9aaa";
+      ctx.beginPath(); ctx.moveTo(x - sz * 0.55, y - sz * 0.5); ctx.lineTo(x - sz * 0.1, y - sz); ctx.lineTo(x, y - sz * 0.2); ctx.fill();
+    }
+
     // すなの お城
     function sandCastle(x, y) {
       const O = "#8a6030";
@@ -324,6 +355,12 @@
           if (Math.floor(u / 0.07) % 2) continue;
           ctx.fillStyle = kind === "snow" ? "rgba(90,120,170,0.6)" : "rgba(160,120,70,0.6)";
           ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y), 2, 2);
+          continue;
+        }
+        if (kind === "beach" && landMask && !landMask(p.x, p.y)) { // 海の 上は 木の 橋
+          ctx.fillStyle = "#5a3418"; ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 4, 5, 10);
+          ctx.fillStyle = "#c88a4a"; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 3, 3, 8);
+          ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) + 7, 3, 1);
           continue;
         }
         ctx.fillStyle = C.path[0];
@@ -461,21 +498,23 @@
       const t = st.t;
       // なみうちぎわの しろい なみ (ゆらゆら)
       ctx.fillStyle = C.wave;
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * Math.PI * 2;
+      const nw = ISLAND.length * 8;
+      for (let i = 0; i < nw; i++) {
+        const a = (i / nw) * Math.PI * 2 * ISLAND.length;
         const isl = ISLAND[i % ISLAND.length];
         const x = isl[0] + Math.cos(a) * (isl[2] + 6 + Math.sin(t * 2 + i) * 1.5);
         const y = isl[1] + Math.sin(a) * (isl[3] + 6 + Math.sin(t * 2 + i) * 1.5);
         ctx.fillRect(Math.round(x), Math.round(y), 4, 1);
       }
       const pals = env.popoPals || [];
+      for (const [x, y, sz] of K.ROCKS || []) rock(x, y, sz, t);
       if (kind === "beach") {
         // ポポたち: うきわで 泳ぐ、すなの お城
-        swimmer(300, 200, pals[0], "bswim0", t, 0);
-        swimmer(328, 192, pals[1], "bswim1", t, 2);
-        swimmer(54, 108, pals[0], "bswim2", t, 4);
-        sandCastle(172, 176);
-        ctx.drawImage(A.popoFrame(Math.floor(t * 2) % 2 ? "idle" : "jump", "bcastle", pals[1] || null), 182, 158, 16, 16);
+        swimmer(276, 192, pals[0], "bswim0", t, 0);
+        swimmer(318, 160, pals[1], "bswim1", t, 2);
+        swimmer(60, 124, pals[0], "bswim2", t, 4);
+        sandCastle(56, 170);
+        ctx.drawImage(A.popoFrame(Math.floor(t * 2) % 2 ? "idle" : "jump", "bcastle", pals[1] || null), 64, 152, 16, 16);
       } else {
         // ポポたち: こおった 池で スケート、かまくら、雪だるま
         skater(214, 188, pals[0], "sskate0", t, 0);

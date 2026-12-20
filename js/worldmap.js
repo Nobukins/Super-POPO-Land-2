@@ -318,7 +318,7 @@
       return dx * dx + dy * dy < 1;
     }
 
-    // ポポビーチへの ふね (ほの ついた 小さい ふね)。ゆらゆら
+    // ポポ諸島への ふね (ほの ついた 小さい ふね)。ゆらゆら
     function drawPath(seg, upto) {
       for (let u = 0; u <= upto; u += 0.07) {
         const p = pathPoint(seg, u);
@@ -678,8 +678,8 @@
       if (!st.walk && !st.reveal && !st.dive && st.at === PORT_I) {
         ctx.font = JP_FONT; ctx.textAlign = "right";
         ctx.fillStyle = "#1a1030";
-        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText("ふねで ポポビーチへ 行けるよ", W - 6 + dx, H - 36 + dy);
-        ctx.fillStyle = "#ffe08a"; ctx.fillText("ふねで ポポビーチへ 行けるよ", W - 6, H - 36);
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText("ふねで ポポ諸島へ 行けるよ", W - 6 + dx, H - 36 + dy);
+        ctx.fillStyle = "#ffe08a"; ctx.fillText("ふねで ポポ諸島へ 行けるよ", W - 6, H - 36);
         ctx.textAlign = "left";
       }
       if (!st.walk && !st.reveal && !st.dive && Math.floor(st.t * 2) % 2 === 0) {
