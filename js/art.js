@@ -1548,7 +1548,7 @@
   // ポポの ドット絵 (sprites.js) の からだと 足を つかい、目と 口を けして かきなおす。
   // 32x32 の 3 コマ: [0] たちどまり、[1][2] あるき。それぞれ { r: 右むき, l: 左むき }
   function alienFrames(o) {
-    const { eyes = 2, ant = 2, col = "#7ae0a0", dark = "#3a9a68", light = "#c8ffe0", tip = "#ffd23a" } = o;
+    const { eyes = 2, ant = 2, col = "#7ae0a0", dark = "#3a9a68", light = "#c8ffe0", tip = "#ffd23a", square = false } = o;
     const SRC = window.POPO_SPRITES;
     // しょっかく: [あたまの つけね x, たまの x]
     const ANT = { 1: [[16, 16]], 2: [[11, 11], [21, 21]], 3: [[11, 10], [16, 16], [21, 22]], 4: [[11, 7], [14, 12], [18, 20], [21, 25]] }[ant];
@@ -1558,6 +1558,13 @@
       2: [[11, 15, 2.8], [21, 15, 2.8]],
       3: [[10, 17, 2.6], [16, 12, 2.6], [22, 17, 2.6]],
       4: [[11, 12.5, 2.5], [21, 12.5, 2.5], [12, 19, 2.1], [20, 19, 2.1]],
+    }[eyes];
+    // 四角い 目 (square: true のとき): [左上 x, 左上 y, はば, たかさ]
+    const SQ = {
+      1: [[12, 11, 8, 8]],
+      2: [[10, 12, 5, 6], [18, 12, 5, 6]],
+      3: [[8, 14, 5, 5], [14, 10, 5, 5], [20, 14, 5, 5]],
+      4: [[9, 11, 5, 5], [18, 11, 5, 5], [10, 17, 4, 4], [18, 17, 4, 4]],
     }[eyes];
     const mouthY = { 1: 22, 2: 21, 3: 21, 4: 23 }[eyes];
     return ["idle", "walk_right1", "walk_right2"].map((name) => {
@@ -1595,7 +1602,15 @@
       P(10, 11, 2, 1, light); P(9, 12, 1, 2, light); // ひかり
       for (const [bx] of ANT.map((a) => [a[1]])) P(bx - 1, 1, 1, 1, "#ffffff");
       // 目
-      for (const [ex, ey, er] of EYES) {
+      if (square) for (const [ex, ey, w, h] of SQ) {
+        P(ex, ey - 1, w, h + 2, OUTLINE); P(ex - 1, ey, w + 2, h, OUTLINE);
+        P(ex, ey, w, h, "#ffffff");
+        const pw = 2, ph = Math.min(3, h - 1);
+        const px = ex + Math.floor((w - pw) / 2), py = ey + h - ph - (h > 4 ? 1 : 0);
+        P(px, py, pw, ph, OUTLINE);
+        P(px, py, 1, 1, "#ffffff");
+      }
+      for (const [ex, ey, er] of square ? [] : EYES) {
         // ふちどり → 白目 の じゅんに まるく ぬる
         for (let y = Math.floor(ey - er - 2); y <= ey + er + 2; y++) for (let x = Math.floor(ex - er - 2); x <= ex + er + 2; x++) {
           const d = Math.hypot(x + 0.5 - ex, y + 0.5 - ey);

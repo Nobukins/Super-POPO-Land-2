@@ -28,13 +28,13 @@
         "ポポの おかげで また 海に 出られる！\nほんとうに ありがとうな！", "ポポビーチへ 行くなら、\nマップの 1-5 で → じゃぞ！"] },
     { x: 560, range: 22, speed: 18, kind: "popo", pal: { 0: "#ffb070", 2: "#d0702a" }, gear: "sailor", name: "ロープの せんいん",
       talk: ["ロープの むすびかた、\nおしえて あげるポ！", "ここを こうして… こうして…", "…あれ？ からまったポ〜。"] },
-    { x: 650, range: 26, speed: 16, kind: "alien", eyes: 2, ant: 1, col: "#7ae0a0", dark: "#3a9a68", light: "#c8ffe0", tip: "#ff8ac0", name: "うちゅうじん ピロロ",
+    { x: 650, range: 26, speed: 16, kind: "alien", eyes: 2, ant: 1, square: true, col: "#7ae0a0", dark: "#3a9a68", light: "#c8ffe0", tip: "#ff8ac0", name: "うちゅうじん ピロロ",
       talk: ["ピロロ〜！ ボクら、とおい ほしから\nきたんだピロ。", "クレイン軍に つかまって、\nここで はたらかされてたピロ…", "ポポ、たすけてくれて\nありがとピロ！"] },
     { x: 748, range: 20, speed: 12, kind: "alien", eyes: 3, ant: 3, col: "#c08aff", dark: "#7a4ac8", light: "#ecd8ff", tip: "#7affd0", name: "うちゅうじん トリポン",
       talk: ["目が 3つ あるから、\nうしろ いがい ぜんぶ 見えるポン！", "…うしろは 見えないポン。"] },
     { x: 820, range: 0, speed: 0, hop: true, kind: "alien", eyes: 1, ant: 4, col: "#6ad0ff", dark: "#2a86c8", light: "#d0f4ff", tip: "#ffd23a", name: "うちゅうじん モノリン",
       talk: ["あっ！ ポポも 目が 1つ なのリン？", "おそろいだリン！\nでも しょっかくは 4本 だリン♪"] },
-    { x: 890, range: 24, speed: 20, kind: "alien", eyes: 4, ant: 2, col: "#ffa860", dark: "#d0602a", light: "#ffe0b8", tip: "#8ad8ff", name: "うちゅうじん クワッチ",
+    { x: 890, range: 24, speed: 20, kind: "alien", eyes: 4, ant: 2, square: true, col: "#ffa860", dark: "#d0602a", light: "#ffe0b8", tip: "#8ad8ff", name: "うちゅうじん クワッチ",
       talk: ["目が 4つ あると、\nまばたきが いそがしいッチ！", "うちゅうせんが こわれて\nかえれないッチ…", "でも ポポランドの 海、\nきれいだから すきッチ！"] },
   ];
 
