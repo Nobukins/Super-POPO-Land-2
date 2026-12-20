@@ -1851,7 +1851,7 @@
     let g = PHYS.gravityFall;
     if (p.vy < 0) g = p.jumping && Input.held("jump") ? PHYS.gravityHold : PHYS.gravity;
     p.vy = Math.min(p.vy + g * dt, PHYS.maxFall);
-    if (L.kabe) wallKick(p, dt, dir, jumpedNow);
+    wallKick(p, dt, dir, jumpedNow); // かべキックは どの コースでも できる (水の 中 いがい)
     }
 
     // リフトに乗っていたら一緒に動く
