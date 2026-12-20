@@ -70,7 +70,7 @@
     bg: A.buildBackground("grass"), tiles: A.buildTileset("grass"),
   });
   // ---- ワールド 2 ポポビーチ (js/beachmap.js)
-  const W2_JP = ["ゆうやけ クラゲかいがん"];
+  const W2_JP = ["ゆうやけ クラゲかいがん", "しおの みちひき"];
   const beachMap = window.PopoBeachMap.create({
     ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
@@ -184,6 +184,7 @@
       jellies: [],
       awas: [],
       icicles: [],
+      tide: lv.tide ? { t: TIDE.start, y: lv.tide.high * TILE, low: lv.tide.low * TILE, high: lv.tide.high * TILE, phase: "high", msg: 0 } : null,
       ptime: 0,
       particles: [],
       popups: [],
@@ -224,7 +225,7 @@
         L.lifts.push({
           x: e.x * TILE, y: e.y * TILE, w, h: 8, axis: e.axis,
           x0: e.x * TILE, y0: e.y * TILE, range: e.range * TILE, speed: e.speed,
-          t: 0, dx: 0, dy: 0, art: tilesets[lv.theme].lift(w),
+          t: 0, dx: 0, dy: 0, art: e.axis === "tide" ? tilesets[lv.theme].raft(w) : tilesets[lv.theme].lift(w),
         });
       }
     }
@@ -245,7 +246,10 @@
       }
     }
     player = makePlayer(sx + 2, (lv.start.y + 2) * TILE - PLAYER_H);
-    if (fromCheckpoint && game.checkpoint !== null) player.y = 12 * TILE - PLAYER_H;
+    if (fromCheckpoint && game.checkpoint !== null) {
+      const cp = L.checkpoints.find((c) => c.x === game.checkpoint);
+      player.y = (cp && !L.ride ? cp.y + 2 : 12) * TILE - PLAYER_H; // フラッグの 足もとから
+    }
     L.cam = clampCam(player.x - W * 0.4);
     if (lv.cave) tilesetFor("cave");
     if (lv.ride) rideInit(lv, fromCheckpoint && game.checkpoint !== null);
@@ -730,6 +734,81 @@
       type, x: x + 1, y: y, w: 14, h: 14, vx: 0, vy: 0,
       emerge: 0, baseY: y - 15, t: 0,
     });
+  }
+
+  // ------------------------------------------------------------ しおの みちひき (2-2)
+  // ひきしお → みちてくる → まんちょう → ひいていく を くりかえす。start は 最初の 時間 (まんちょうの とちゅうから)
+  const TIDE = { low: 5.2, rise: 2.6, high: 4.2, fall: 2.4, start: 5.2 + 2.6 + 1.6 };
+  function tidePhase(t) {
+    const T0 = TIDE, cyc = T0.low + T0.rise + T0.high + T0.fall;
+    let u = t % cyc;
+    if (u < T0.low) return { phase: "low", k: 0 };
+    u -= T0.low;
+    if (u < T0.rise) return { phase: "rise", k: u / T0.rise };
+    u -= T0.rise;
+    if (u < T0.high) return { phase: "high", k: 1 };
+    u -= T0.high;
+    return { phase: "fall", k: 1 - u / T0.fall };
+  }
+  function updateTide(dt) {
+    const td = L.tide;
+    td.t += dt;
+    const { phase, k } = tidePhase(td.t);
+    if (phase !== td.phase) {
+      if (phase === "rise") { Snd.play("tide"); td.msg = 1.8; }
+      td.phase = phase;
+    }
+    if (td.msg > 0) td.msg -= dt;
+    const e2 = 0.5 - Math.cos(k * Math.PI) / 2;
+    td.y = td.low + (td.high - td.low) * e2;
+    // 海に しずんだ てきは ながされる
+    for (const e of L.enemies) {
+      if (!e.alive || e.state === "dead" || e.type === "pata") continue;
+      if (e.y + e.h * 0.5 > td.y) {
+        e.state = "dead"; e.vy = -140; e.vx = 0; e.t = 0;
+        for (let i = 0; i < 6; i++) L.particles.push({ x: e.x + 7, y: td.y, vx: (Math.random() - 0.5) * 80, vy: -80 - Math.random() * 80, g: 500, life: 0.5, t: 0, color: "#ffffff", size: 2 });
+      }
+    }
+  }
+  function drawTide() {
+    const td = L.tide, y = Math.round(td.y), t = game.frame / 60;
+    ctx.fillStyle = "rgba(40,120,210,0.55)";
+    ctx.fillRect(0, y + 2, W, H - y);
+    ctx.fillStyle = "rgba(20,80,170,0.35)";
+    ctx.fillRect(0, y + 10, W, H - y);
+    // なみの 線
+    for (let x = 0; x < W; x += 2) {
+      const wx = x + Math.floor(L.cam) ;
+      const dy = Math.round(Math.sin(wx * 0.09 + t * 3) * 1.5);
+      ctx.fillStyle = "rgba(210,245,255,0.95)";
+      ctx.fillRect(x, y + dy, 2, 2);
+      if ((wx >> 1) % 9 === Math.floor(t * 4) % 9) { ctx.fillStyle = "#ffffff"; ctx.fillRect(x, y + dy - 1, 2, 1); }
+    }
+    // しおが みちてくる!
+    if (td.msg > 0 && Math.floor(td.msg * 6) % 2 === 0) {
+      ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center";
+      ctx.fillStyle = A.OUTLINE;
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText("しおが みちてくる!", W / 2 + dx, 40 + dy);
+      ctx.fillStyle = "#8ad8ff"; ctx.fillText("しおが みちてくる!", W / 2, 40);
+      ctx.textAlign = "left";
+    }
+  }
+  // しおの メーター (右上): 今の 水の 高さと、上がるか 下がるか
+  function drawTideMeter() {
+    const td = L.tide, x = W - 62, y = 30, h = 26;
+    ctx.fillStyle = A.OUTLINE; ctx.fillRect(x - 1, y - 1, 8, h + 2);
+    ctx.fillStyle = "#e8d8a0"; ctx.fillRect(x, y, 6, h);
+    const lv = (td.low - td.y) / (td.low - td.high);
+    const wh = Math.round(4 + lv * (h - 4));
+    ctx.fillStyle = "#3a8ad8"; ctx.fillRect(x, y + h - wh, 6, wh);
+    ctx.fillStyle = "#ff5a6a"; ctx.fillRect(x - 3, y + Math.round(h * 0.15), 12, 1); // あぶない 線
+    const up = td.phase === "rise" || (td.phase === "low" && tidePhase(td.t + 1.2).phase === "rise");
+    const dn = td.phase === "fall" || (td.phase === "high" && tidePhase(td.t + 1.0).phase === "fall");
+    ctx.fillStyle = up ? "#ff5a6a" : dn ? "#6af06a" : "#ffffff";
+    const ax = x + 10, ay = y + 8;
+    if (up) { ctx.fillRect(ax + 2, ay, 1, 1); ctx.fillRect(ax + 1, ay + 1, 3, 1); ctx.fillRect(ax, ay + 2, 5, 1); ctx.fillRect(ax + 2, ay + 3, 1, 5); }
+    else if (dn) { ctx.fillRect(ax + 2, ay, 1, 5); ctx.fillRect(ax, ay + 5, 5, 1); ctx.fillRect(ax + 1, ay + 6, 3, 1); ctx.fillRect(ax + 2, ay + 7, 1, 1); }
+    else { ctx.fillRect(ax, ay + 3, 5, 2); }
   }
 
   // 氷の 上の すべりかた (ふつうの 何ばいか)
@@ -1674,6 +1753,14 @@
     // コイン
     collectCoins(p);
 
+    // しおが みちて しずんだ
+    if (L.tide && p.y + p.h * 0.55 > L.tide.y) {
+      Snd.play("splash");
+      for (let i = 0; i < 10; i++) L.particles.push({ x: p.x + p.w / 2, y: L.tide.y, vx: (Math.random() - 0.5) * 120, vy: -120 - Math.random() * 140, g: 500, life: 0.7, t: 0, color: i % 2 ? "#ffffff" : "#8ad8ff", size: 2 });
+      die(true);
+      return;
+    }
+
     // トゲ・溶岩
     if (touchesTile(p, T.LAVA, 6)) {
       if (L.theme === "beach") { // 海に おちた: ざぶーん
@@ -2147,7 +2234,7 @@
       const k = phase < 0.5 ? phase * 2 : 2 - phase * 2;
       const eased = 0.5 - Math.cos(k * Math.PI) / 2;
       const nx = lf.axis === "x" ? lf.x0 + eased * lf.range : lf.x0;
-      const ny = lf.axis === "y" ? lf.y0 - eased * lf.range : lf.y0;
+      const ny = lf.axis === "y" ? lf.y0 - eased * lf.range : lf.axis === "tide" && L.tide ? Math.min(lf.y0, L.tide.y - 5) : lf.y0;
       lf.dx = nx - lf.x;
       lf.dy = ny - lf.y;
       lf.x = nx;
@@ -2345,6 +2432,7 @@
           updateParticles(dt);
           break;
         }
+        if (L.tide) updateTide(dt);
         updateLifts(dt);
         updatePlayer(dt);
         if (game.mode === "play") {
@@ -2778,6 +2866,7 @@
 
   function drawHUD() {
     const sh = { shadow: A.OUTLINE };
+    if (L.tide) drawTideMeter();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
     // コイン
@@ -2826,6 +2915,7 @@
     for (const a of L.awas) if (!a.ride) drawAwa(a);
     drawPlayer();
     for (const a of L.awas) if (a.ride) drawAwa(a);
+    if (L.tide) drawTide();
     drawParticles();
     if (L.theme === "snow") drawSnowfall();
     ctx.restore();

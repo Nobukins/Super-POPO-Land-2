@@ -204,6 +204,13 @@
     },
     // おおあわが われる: パチン
     pop() { tone("square", 1600, ac.currentTime, 0.05, 0.18, sfxGain, 400); },
+    // しおが みちてくる: ザザーン と ほらがい
+    tide() {
+      const t = ac.currentTime;
+      noise(t, 0.9, 0.18, sfxGain, 900);
+      tone("triangle", 220, t, 0.5, 0.18, sfxGain, 260);
+      tone("triangle", 330, t + 0.45, 0.6, 0.16, sfxGain, 330);
+    },
     // つららが ぴしっ (ふるえる 合図)
     crack() { tone("square", 2400, ac.currentTime, 0.04, 0.12, sfxGain, 1800); tone("square", 2000, ac.currentTime + 0.06, 0.04, 0.1, sfxGain, 1500); },
     // つららが くだける: パリーン

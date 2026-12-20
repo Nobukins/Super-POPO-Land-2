@@ -359,6 +359,19 @@
     });
   }
 
+  // いかだ (2-2): 丸太を なわで しばったもの
+  function raftCanvas(w) {
+    return paint(w, 8, (g, p, r) => {
+      r(0, 0, w, 8, OUTLINE);
+      for (let x = 1; x < w - 1; x += 6) {
+        const ww = Math.min(5, w - 1 - x);
+        r(x, 1, ww, 6, "#b8763a"); r(x, 1, ww, 1, "#e8a860"); r(x, 6, ww, 1, "#7a4418");
+        p(x + 2, 3, "#7a4418");
+      }
+      for (const x of [3, w - 5]) { r(x, 0, 2, 8, "#e8d8a0"); r(x, 0, 2, 1, "#fff6c0"); } // なわ
+    });
+  }
+
   function buildTileset(themeName) {
     const th = THEMES[themeName];
     return {
@@ -376,6 +389,7 @@
       lavaTop: [0, 1, 2, 3].map((f) => lavaTile(f, true, th.liquid)),
       coin: [0, 1, 2, 1].map(coinTile),
       lift: (w) => liftCanvas(th, w),
+      raft: (w) => raftCanvas(w),
       ice: iceTile(),
     };
   }

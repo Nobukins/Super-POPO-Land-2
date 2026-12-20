@@ -324,6 +324,22 @@
       }
     }
 
+    // 2-2 の 目じるし: すなの はしらと、上がったり 下がったり する 海
+    function tideMark(x, y, t) {
+      const O = "#1a1030";
+      ctx.fillStyle = O; ctx.fillRect(x - 6, y - 17, 12, 17);
+      ctx.fillStyle = "#e8c890"; ctx.fillRect(x - 5, y - 16, 10, 16);
+      ctx.fillStyle = "#fff0c0"; ctx.fillRect(x - 5, y - 16, 10, 2);
+      ctx.fillStyle = "#c8a060"; ctx.fillRect(x - 2, y - 10, 3, 1); ctx.fillRect(x + 1, y - 5, 3, 1);
+      const lv = Math.round(5 + (Math.sin(t * 1.4) * 0.5 + 0.5) * 8); // 水の 高さ
+      ctx.globalAlpha = 0.8;
+      ctx.fillStyle = "#3a8ad8"; ctx.fillRect(x - 13, y - lv, 26, lv);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 13, y - lv, 7, 1); ctx.fillRect(x + 6, y - lv, 7, 1);
+      ctx.fillStyle = O; ctx.fillRect(x - 13, y - lv - 3, 6, 3); // いかだ
+      ctx.fillStyle = "#b8763a"; ctx.fillRect(x - 12, y - lv - 2, 4, 1);
+    }
+
     // ---- ポポゆきやまの かざり
     const PINES = [[64, 124], [122, 104], [136, 172], [244, 110], [262, 172], [330, 132], [358, 112], [292, 150]];
     function pine(x, y) {
@@ -387,6 +403,7 @@
       ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(n.x, n.y + 1, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = open ? "#ff69b4" : "#a89a8a"; ctx.beginPath(); ctx.ellipse(n.x, n.y, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
       if (real && i === 0) (kind === "snow" ? iceMark : jellyMark)(n.x, n.y - 2, st.t);
+      else if (real && i === 1 && kind === "beach") tideMark(n.x, n.y - 2, st.t);
       else if (!real) {
         // まだ ない コース: 「?」の かんばん
         ctx.fillStyle = "#5a3418"; ctx.fillRect(n.x - 1, n.y - 12, 2, 10);
