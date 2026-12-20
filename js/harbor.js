@@ -25,7 +25,8 @@
       talk: ["よいしょ、よいしょ！\nにもつを はこぶポ〜。", "てきが いた ときは\nハコの 中に かくれてたポ…"] },
     { x: 482, range: 0, speed: 0, kind: "popo", pal: { 0: "#6a9af0", 2: "#2a4aa8" }, gear: "captain", name: "せんちょうポポ",
       talk: ["わしが この みなとの せんちょうじゃ！", "クレイン軍に みなとを とられて、\nずっと ふねを 出せなかったんじゃ。",
-        "ポポの おかげで また 海に 出られる！\nほんとうに ありがとうな！", "ポポビーチへ 行くなら、\nマップの 1-5 で → じゃぞ！"] },
+        "ポポの おかげで また 海に 出られる！\nほんとうに ありがとうな！", "さあ、 ポポまるで\nポポビーチへ 行くかね？"],
+      choice: ["のる！", "まだ いい"] },
     { x: 560, range: 22, speed: 18, kind: "popo", pal: { 0: "#ffb070", 2: "#d0702a" }, gear: "sailor", name: "ロープの せんいん",
       talk: ["ロープの むすびかた、\nおしえて あげるポ！", "ここを こうして… こうして…", "…あれ？ からまったポ〜。"] },
     { x: 650, range: 26, speed: 16, kind: "alien", eyes: 2, ant: 1, square: true, col: "#7ae0a0", dark: "#3a9a68", light: "#c8ffe0", tip: "#ff8ac0", name: "うちゅうじん ピロロ",
@@ -64,6 +65,7 @@
     function open() {
       p.x = 40; p.y = GROUND; p.vy = 0; p.face = 1; p.ground = true;
       st.t = 0; st.talk = null; st.leaveT = -1; st.enterT = 0; st.bellT = -1;
+      st.sail = null;
       Snd.playMusic("port");
     }
 
@@ -94,6 +96,7 @@
       const who = target.ref;
       Snd.play("select");
       say(who.name, who.talk, target.x, who);
+      if (who.choice) st.talk.choice = { opts: who.choice, i: 0 };
       who.face = p.x < target.x ? -1 : 1;
     }
 
@@ -113,7 +116,29 @@
         if (n.cx < n.x - n.range) { n.cx = n.x - n.range; n.dir = 1; }
         n.face = n.dir;
       }
+      if (st.sail) { // ふねが 出ていく
+        st.sail.t += dt;
+        return st.sail.t > 3.4 ? "sail" : false;
+      }
       if (st.talk && st.talk.delay > 0) { st.talk.delay -= dt; return false; }
+      // えらぶ ところ (船長の 「のる？」)。↑↓ で えらんで A で きめる
+      const ch = st.talk && st.talk.choice && st.talk.i === st.talk.lines.length - 1 ? st.talk.choice : null;
+      if (ch) {
+        if (Input.pressed("up") || Input.pressed("down")) {
+          ch.i = (ch.i + 1) % ch.opts.length;
+          Snd.play("select");
+        } else if (Input.pressed("jump") || Input.pressed("start") || tap) {
+          const pick = ch.i;
+          st.talk = null;
+          if (pick === 0) { // ふねに のる
+            st.sail = { t: 0, x: p.x };
+            Snd.play("jump");
+          } else Snd.play("select");
+        } else if (Input.held("left") || Input.held("right")) {
+          st.talk = null;
+        }
+        return false;
+      }
       if (st.talk) {
         if (Input.pressed("jump") || Input.pressed("up") || Input.pressed("start") || tap) {
           st.talk.i++;
@@ -187,8 +212,25 @@
     }
 
     // 大きな ふね (さん橋の うしろに とまっている)
+    // ふねが 出ていく ときの ずれ (ポポが のってから うごきだす)
+    function sailOff() {
+      if (!st.sail) return 0;
+      const t = Math.max(0, st.sail.t - 0.9);
+      return Math.round(t * t * 46);
+    }
+    // ふねの 上の ポポ (わたり板を ぴょんと とんで のる)
+    function sailPopo(x0, y) {
+      const t = st.sail.t, deckX = x0 + 150, deckY = y - 4;
+      let x = deckX, yy = deckY, frame = "idle";
+      if (t < 0.6) {
+        const u = t / 0.6;
+        const sx = st.sail.x - st.cam;
+        x = sx + (deckX - sx) * u; yy = GROUND + (deckY - GROUND) * u - Math.sin(u * Math.PI) * 30; frame = "jump";
+      } else if (Math.floor(t * 3) % 2) frame = "jump";
+      ctx.drawImage(A.popoFrame(frame), Math.round(x - 16), Math.round(yy - 32 - (frame === "jump" && t >= 0.6 ? 3 : 0)), 32, 32);
+    }
     function ship() {
-      const x0 = SX(372), wv = Math.round(Math.sin(st.t * 1.5) * 1);
+      const x0 = SX(372) + sailOff(), wv = Math.round(Math.sin(st.t * 1.5) * 1);
       if (x0 > W + 20 || x0 < -280) return;
       const y = 150 + wv;
       // マストと ほ
@@ -227,6 +269,7 @@
       // 手すり
       for (let k = 0; k < 25; k++) R(x0 + 2 + k * 10, y - 12, 2, 8, O);
       R(x0, y - 13, 252, 2, O);
+      if (st.sail) { sailPopo(x0, y); return; }
       // わたり板 (ふね → さん橋)
       ctx.fillStyle = O;
       ctx.beginPath(); ctx.moveTo(x0 + 96, y - 2); ctx.lineTo(x0 + 124, y - 2); ctx.lineTo(x0 + 136, GROUND); ctx.lineTo(x0 + 108, GROUND); ctx.fill();
@@ -404,7 +447,7 @@
       // ロープ (ふね ↔ くい)
       ctx.strokeStyle = "#e8c890"; ctx.lineWidth = 1;
       for (const [a, b] of [[368, 380], [632, 618]]) {
-        if (!seen(a)) continue;
+        if (!seen(a) || st.sail) continue;
         ctx.beginPath(); ctx.moveTo(SX(a), GROUND - 10); ctx.quadraticCurveTo((SX(a) + SX(b)) / 2, GROUND - 6, SX(b), 152); ctx.stroke();
       }
     }
@@ -431,7 +474,9 @@
     }
 
     function bubble(t) {
-      const lines = t.lines[t.i].split("\n");
+      const ch = t.choice && t.i === t.lines.length - 1 ? t.choice : null;
+      const text = t.lines[t.i].split("\n");
+      const lines = ch ? text.concat(ch.opts.map((o, k) => (k === ch.i ? "▶ " : "　 ") + o)) : text;
       ctx.font = JP_FONT;
       const w = Math.max(ctx.measureText(t.name).width, ...lines.map((l) => ctx.measureText(l).width)) + 16;
       const h = lines.length * 15 + 22;
@@ -447,11 +492,16 @@
       ctx.fillStyle = t.who && t.who.kind === "alien" ? "#3a8a6a" : "#c84a88";
       ctx.fillText(t.name, bx + 8, by + 4);
       ctx.fillStyle = O;
-      lines.forEach((l, i) => ctx.fillText(l, bx + 8, by + 19 + i * 15));
+      lines.forEach((l, i) => {
+        const k = i - text.length;
+        ctx.fillStyle = k < 0 ? O : k === ch.i ? "#c84a88" : "#8a80a0";
+        ctx.fillText(l, bx + 8, by + 19 + i * 15);
+      });
       if (Math.floor(st.t * 3) % 2 === 0) { R(bx + w - 9, by + h - 6, 5, 2, "#c84a88"); R(bx + w - 8, by + h - 4, 3, 2, "#c84a88"); }
     }
 
     function drawPlayer() {
+      if (st.sail) return;
       const moving = !st.talk && (Input.held("left") || Input.held("right")) && p.ground;
       let frame = "idle";
       if (!p.ground) frame = "jump";
@@ -479,7 +529,13 @@
       ctx.font = JP_FONT; ctx.textBaseline = "top"; ctx.textAlign = "left";
       ctx.fillStyle = "#ffffff"; ctx.fillText("ポポみなと", 8, 3);
       ctx.fillStyle = "#ffd23a"; ctx.textAlign = "right"; ctx.fillText("↑ か A で おはなし", W - 8, 3); ctx.textAlign = "left";
-      const fade = st.leaveT >= 0 ? Math.min(1, st.leaveT / 0.6) : Math.max(0, 1 - st.enterT / 0.4);
+      if (st.sail && st.sail.t > 1.0) {
+        ctx.font = JP_FONT; ctx.textAlign = "center"; ctx.textBaseline = "top";
+        ctx.fillStyle = O; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText("しゅっこう！ ポポビーチへ", W / 2 + dx, 40 + dy);
+        ctx.fillStyle = "#ffd23a"; ctx.fillText("しゅっこう！ ポポビーチへ", W / 2, 40);
+        ctx.textAlign = "left";
+      }
+      const fade = st.sail ? Math.max(0, (st.sail.t - 2.4) / 1.0) : st.leaveT >= 0 ? Math.min(1, st.leaveT / 0.6) : Math.max(0, 1 - st.enterT / 0.4);
       if (fade > 0) R(0, 0, W, H, `rgba(255,255,255,${fade})`);
     }
 

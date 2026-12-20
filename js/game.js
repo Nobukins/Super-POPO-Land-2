@@ -2697,9 +2697,7 @@
         break;
       case "map": {
         const pick = worldMap.update(dt, tap);
-        if (pick === -4) { // ふねで ポポビーチへ
-          openBeach(-1, undefined, true);
-        } else if (pick === -3) { // 池に とびこんだ → ひみつの池
+        if (pick === -3) { // 池に とびこんだ → ひみつの池
           game.levelIndex = Levels.SECRET_POND;
           game.checkpoint = null;
           startIntro();
@@ -2720,7 +2718,7 @@
       }
       case "beach": {
         const pick = beachMap.update(dt, tap);
-        if (pick === -2) openMap(Levels.count - 1, undefined, true); // ふねで はらっぱへ
+        if (pick === -2) openMap(Levels.count, undefined, true); // ふねで はらっぱの みなとへ
         else if (pick === -4) openSnow(-1, undefined, true); // ふねで ゆきやまへ
         else if (pick >= 0) {
           game.levelIndex = pick;
@@ -2740,7 +2738,9 @@
         break;
       }
       case "harbor":
-        if (harbor.update(dt, tap) === true) openMap(Levels.count); // みなとの 点に もどる
+        const hr = harbor.update(dt, tap);
+        if (hr === "sail") openBeach(-1, undefined, true); // 船長の ふねで ポポビーチへ
+        else if (hr === true) openMap(Levels.count); // みなとの 点に もどる
         break;
       case "village":
       {
