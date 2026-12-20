@@ -1446,8 +1446,9 @@
   }
 
   // ------------------------------------------------------------ ドクロボム たいちょう (2-B せきしょの ボス)
-  //   のしのし 近づいて ドクロばくだんを なげる → なげおわると 「!」で おこって 体あたりダッシュ
-  //   → かべに ぶつかって 目を まわす。目を まわしている 時に 上から ふむと 1 ダメージ (ほかの 時は あたまの かたい パトランプで はねかえる)。3 回で たおれる
+  //   のしのし 近づいて ドクロばくだんを なげる → なげおわると 「!」で おこって 体あたりダッシュ → かべに ぶつかって 目を まわす
+  //   たおしかた: 地面で ジジジと している ばくだんに さわると、けりかえせる。けった ばくだんが たいちょうに あたると 1 ダメージ。3 回で たおれる
+  //   上から ふんでも、あたまの かたい パトランプで はねかえされる
   const DOKURO_HP = 3;
   const DK_S = 1.5; // 絵の 大きさ (ドクロボムの 1.5 ばい)
   function dokuroInit(lv) {
@@ -1488,8 +1489,8 @@
     Snd.play("kick");
   }
 
-  function dkBoom(x, y) {
-    L.dkBooms.push({ x, y, t: 0, r: 22 });
+  function dkBoom(x, y, safe) {
+    L.dkBooms.push({ x, y, t: 0, r: 22, safe: !!safe });
     L.shake = 0.2;
     Snd.play("explode");
     puff(x, y, 8, "#ffb050");
@@ -1591,27 +1592,26 @@
     // ふむ / ぶつかる
     if (game.mode === "play" && d.state !== "wait" && d.state !== "defeat" && d.inv <= 0 && overlap(p, d)) {
       const prevBottom = p.y + p.h - p.vy * dt;
-      if (p.vy > 0 && prevBottom <= d.y + 10 && d.state !== "dizzy") {
-        // かたい パトランプで カキーン (目を まわしている 時しか きかない)
+      if (p.vy > 0 && prevBottom <= d.y + 10) {
+        // かたい パトランプで カキーン (ふんでも きかない)
         player.vy = -300;
         player.onGround = false;
         player.y = d.y - player.h;
         Snd.play("bump");
         sparkle(kcx(d), d.y - 4, "#ffffff");
-      } else if (p.vy > 0 && prevBottom <= d.y + 10) {
-        d.hp--;
-        d.inv = 1.1;
-        player.vy = Input.held("jump") ? -420 : -360;
-        player.jumping = Input.held("jump");
-        Snd.play("kingStomp");
-        addScore(1000, d.x, d.y - 8);
-        d.recoilDir = kcx(d) - d.minX > d.maxX + d.w - kcx(d) ? -1 : 1;
-        d.vy = -330;
-        d.onGround = false;
-        if (d.hp <= 0) dokuroDefeat(d);
-        else dkGo(d, "recoil");
       } else if (d.state !== "dizzy" && d.state !== "laugh") hurt();
       else if (p.star > 0) { d.hp = 0; dokuroDefeat(d); }
+    }
+    function dkHit() { // けった ばくだんが あたった
+      d.hp--;
+      d.inv = 1.1;
+      Snd.play("kingStomp");
+      addScore(1000, d.x, d.y - 8);
+      d.recoilDir = kcx(d) - d.minX > d.maxX + d.w - kcx(d) ? -1 : 1;
+      d.vy = -330;
+      d.onGround = false;
+      if (d.hp <= 0) dokuroDefeat(d);
+      else dkGo(d, "recoil");
     }
     // ドクロばくだん: とんで → 地面で ジジジ → どかーん
     for (const b of L.dkBombs) {
@@ -1620,20 +1620,40 @@
         b.vy += b.gy * dt;
         b.x += b.vx * dt;
         b.y += b.vy * dt;
-        if (b.y + b.h >= d.floorY) { b.y = d.floorY - b.h; b.fuse = 0.75; b.vx = 0; }
+        if (b.y + b.h >= d.floorY) { b.y = d.floorY - b.h; b.fuse = 1.5; b.vx = 0; }
         if (b.x < d.minX - 14) { b.x = d.minX - 14; b.vx = Math.abs(b.vx) * 0.5; }
         if (b.x > d.maxX + d.w + 4) { b.x = d.maxX + d.w + 4; b.vx = -Math.abs(b.vx) * 0.5; }
         if (game.mode === "play" && overlap(p, b)) { b.dead = true; dkBoom(b.x + 5, b.y + 5); }
+      } else if (b.kicked) {
+        // けりかえした ばくだん: ゴロゴロ ころがって、たいちょうか かべに あたると どかーん (ポポには きかない)
+        b.x += b.vx * dt;
+        b.spin += b.vx * dt * 0.2;
+        const hitBoss = d.state !== "wait" && d.state !== "defeat" && d.inv <= 0 && overlap(b, d);
+        if (hitBoss || b.x < d.minX - 16 || b.x > d.maxX + d.w + 6) {
+          b.dead = true;
+          dkBoom(b.x + 5, b.y + 5, true);
+          if (hitBoss) dkHit();
+        }
       } else {
         b.fuse -= dt;
         if (b.fuse <= 0) { b.dead = true; dkBoom(b.x + 5, b.y + 5); }
+        else if (game.mode === "play" && overlap(p, b)) {
+          // けりかえす！
+          const dir = kcx(p) < b.x + 5 ? 1 : -1;
+          b.kicked = true;
+          b.vx = dir * 300;
+          b.spin = 0;
+          b.x += dir * 4;
+          Snd.play("kick");
+          puff(b.x + 5, b.y + 10, 3);
+        }
       }
     }
     L.dkBombs = L.dkBombs.filter((b) => !b.dead);
     for (const e of L.dkBooms) {
       e.t += dt;
       if (e.t > 0.4) e.dead = true;
-      else if (game.mode === "play" && e.t < 0.25) {
+      else if (game.mode === "play" && e.t < 0.25 && !e.safe) {
         const dx = kcx(p) - e.x, dy = p.y + p.h / 2 - e.y;
         if (dx * dx + dy * dy < (e.r + 4) * (e.r + 4)) hurt();
       }
@@ -1727,7 +1747,7 @@
     const O = A.OUTLINE;
     for (const b of L.dkBombs) {
       const x = Math.round(b.x - cam), y = Math.round(b.y);
-      const red = b.fuse >= 0 && b.fuse < 0.5 && Math.floor(b.fuse * 16) % 2 === 0;
+      const red = !b.kicked && b.fuse >= 0 && b.fuse < 0.5 && Math.floor(b.fuse * 16) % 2 === 0;
       ctx.fillStyle = O; ctx.beginPath(); ctx.arc(x + 5, y + 5, 6, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = red ? "#ff3a3a" : "#3a3a4c"; ctx.beginPath(); ctx.arc(x + 5, y + 5, 5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#ffffff"; ctx.fillRect(x + 3, y + 4, 2, 2); ctx.fillRect(x + 6, y + 4, 2, 2); ctx.fillRect(x + 4, y + 7, 3, 1);
