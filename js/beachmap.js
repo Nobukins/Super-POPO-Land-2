@@ -535,8 +535,10 @@
         const im = window.PopoChars && PopoChars.img("dokurobom", Math.floor(t * 3) % 2, true);
         const bob = Math.round(Math.abs(Math.sin(t * 3)) * 2);
         if (im) ctx.drawImage(im, x + 12, y - 15 - bob, 22, 18);
-        ctx.fillStyle = O; ctx.fillRect(x + 18, y - 19 - bob, 10, 4);
-        ctx.fillStyle = "#d8343a"; ctx.fillRect(x + 19, y - 18 - bob, 8, 2);
+        // あたまの パトランプ (ピカピカ)
+        ctx.fillStyle = O; ctx.fillRect(x + 19, y - 21 - bob, 8, 6);
+        ctx.fillStyle = Math.floor(t * 6) % 2 ? "#ff3a3a" : "#ffb0b0"; ctx.fillRect(x + 20, y - 20 - bob, 6, 4);
+        ctx.fillStyle = "#5a5a6a"; ctx.fillRect(x + 19, y - 16 - bob, 8, 1);
       }
       if (st.greveal && st.greveal.t > 0.8) { // きらきら
         for (let i = 0; i < 6; i++) {

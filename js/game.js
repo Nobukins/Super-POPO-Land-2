@@ -1447,7 +1447,7 @@
 
   // ------------------------------------------------------------ ドクロボム たいちょう (2-B せきしょの ボス)
   //   のしのし 近づいて ドクロばくだんを なげる → なげおわると 「!」で おこって 体あたりダッシュ
-  //   → かべに ぶつかって 目を まわす。目を まわしている 時に 上から ふむと 1 ダメージ (ほかの 時は かたい ぼうしで はねかえる)。3 回で たおれる
+  //   → かべに ぶつかって 目を まわす。目を まわしている 時に 上から ふむと 1 ダメージ (ほかの 時は あたまの かたい パトランプで はねかえる)。3 回で たおれる
   const DOKURO_HP = 3;
   const DK_S = 1.5; // 絵の 大きさ (ドクロボムの 1.5 ばい)
   function dokuroInit(lv) {
@@ -1590,7 +1590,7 @@
     if (game.mode === "play" && d.state !== "wait" && d.state !== "defeat" && d.inv <= 0 && overlap(p, d)) {
       const prevBottom = p.y + p.h - p.vy * dt;
       if (p.vy > 0 && prevBottom <= d.y + 10 && d.state !== "dizzy") {
-        // かたい ぼうしで カキーン (目を まわしている 時しか きかない)
+        // かたい パトランプで カキーン (目を まわしている 時しか きかない)
         player.vy = -300;
         player.onGround = false;
         player.y = d.y - player.h;
@@ -1761,12 +1761,29 @@
     if (d.state === "defeat") { ctx.translate(x + iw / 2, y + ih / 2); ctx.scale(1, -1); ctx.translate(-x - iw / 2, -y - ih / 2); }
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(img, x, y, iw, ih);
-    // たいちょうの ぼうし (赤くて 金の 星)
-    const hx = x + iw / 2 + (d.flip ? 3 : -3), hy = y - 3;
-    ctx.fillStyle = O; ctx.fillRect(hx - 12, hy - 1, 24, 6); ctx.fillRect(hx - 8, hy - 8, 16, 8);
-    ctx.fillStyle = "#d8343a"; ctx.fillRect(hx - 7, hy - 7, 14, 7);
-    ctx.fillStyle = "#3a3a4c"; ctx.fillRect(hx - 11, hy, 22, 4);
-    ctx.fillStyle = "#ffd23a"; ctx.fillRect(hx - 2, hy - 6, 4, 4); ctx.fillRect(hx - 3, hy - 5, 6, 2);
+    // あたまの パトランプ (くるくる まわって ひかる。おこると はやく なる)
+    const hx = x + iw / 2 + (d.flip ? 3 : -3), hy = y - 2;
+    const fast = d.state === "angry" || d.state === "dash";
+    const spin = d.state === "dizzy" || d.state === "defeat" ? 0 : (game.frame / 60) * (fast ? 14 : 5);
+    ctx.fillStyle = O; ctx.fillRect(hx - 11, hy - 2, 22, 6); ctx.fillRect(hx - 8, hy - 13, 16, 12); ctx.fillRect(hx - 6, hy - 15, 12, 2);
+    ctx.fillStyle = "#5a5a6a"; ctx.fillRect(hx - 10, hy - 1, 20, 4); // 土台
+    ctx.fillStyle = "#9a9aaa"; ctx.fillRect(hx - 10, hy - 1, 20, 1);
+    const lit = d.state !== "dizzy" && d.state !== "defeat";
+    ctx.fillStyle = lit ? "#ff3a3a" : "#8a2a2a"; ctx.fillRect(hx - 7, hy - 12, 14, 11); ctx.fillRect(hx - 5, hy - 14, 10, 2); // 赤い ドーム
+    if (lit) {
+      // まわる ひかり (ドームの 中を 左右に うごく しろい すじ)
+      const bx = Math.round(hx + Math.sin(spin) * 5);
+      ctx.fillStyle = "#ffd0d0"; ctx.fillRect(bx - 2, hy - 12, 4, 11);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(bx - 1, hy - 11, 2, 8);
+      // 前を むいた 時は まわりに ピカッと ひかりが 出る
+      if (Math.cos(spin) > 0.3) {
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = "#ff6a6a";
+        const dir = Math.sin(spin) > 0 ? 1 : -1;
+        ctx.beginPath(); ctx.moveTo(hx + dir * 6, hy - 9); ctx.lineTo(hx + dir * 30, hy - 20); ctx.lineTo(hx + dir * 30, hy + 2); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
     ctx.restore();
     if (d.state === "angry" && Math.floor(d.t * 8) % 2 === 0) {
       A.drawText(ctx, "!", x + iw / 2, y - 26, "#ff5a3a", { align: "center", outline: O });
