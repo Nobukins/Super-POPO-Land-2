@@ -40,7 +40,7 @@
       DOCK: { x: 40, y: 172 }, NEXT: null, road: true, // ふなつきばの かわりに 道 (下へ つづいて ポポ諸島の せきしょへ)
       NODES: [
         { x: 100, y: 156, bend: -12 }, { x: 150, y: 116, bend: 14 }, { x: 218, y: 150, bend: -16 },
-        { x: 276, y: 104, bend: 12 }, { x: 340, y: 86, bend: 0 },
+        { x: 276, y: 108, bend: 12 }, { x: 342, y: 116, bend: 0 },
       ],
       ISLAND: [[94, 146, 70, 42], [44, 186, 18, 16], [40, 212, 22, 16], [170, 124, 74, 52], [254, 130, 70, 46], [318, 100, 58, 50]],
       col: { sea: "#1e4a8a", seaHi: "#4a7ac0", seaLo: "#163a70", ring: ["#2e5e9e", "#5a8ac8", "#a8cce8"], edge: "#8aa8c8", land: "#f4f8ff", dot: ["#d8e6f4", "#ffffff"], path: ["#7a9ac0", "#ffffff"], wave: "rgba(220,240,255,0.8)" },
@@ -253,6 +253,25 @@
       // ふもとの もや
       for (let i = 0; i < 5; i++) { g.fillStyle = `rgba(200,215,255,${0.07 * (5 - i)})`; g.fillRect(0, HZ - 6 + i * 2, W, 2); }
     }
+    // こおった 海 (ところどころ)
+    const ICE = [[300, 210, 74, 18], [378, 164, 18, 34], [8, 128, 14, 34], [150, 214, 30, 10]];
+    function ice(g) {
+      blobs(g, ICE, 2, "#5a7ab0");
+      blobs(g, ICE, 0, "#a8c8ec");
+      blobs(g, ICE.map(([x, y, rx, ry]) => [x - 2, y - 2, rx - 4, ry - 4]), 0, "#cfe6fa");
+      g.fillStyle = "#ffffff";
+      for (const [x, y, rx, ry] of ICE) {
+        for (let i = 0; i < 6; i++) { // ひび と ひかり
+          const px = Math.round(x + (hash(i, x) - 0.5) * rx * 1.2), py = Math.round(y + (hash(i, y) - 0.5) * ry * 1.2);
+          g.fillRect(px, py, 5, 1); g.fillRect(px + 4, py + 1, 3, 1);
+        }
+      }
+      g.fillStyle = "#8aaad4";
+      for (const [x, y, rx, ry] of ICE) for (let i = 0; i < 3; i++) {
+        const px = Math.round(x + (hash(i, x + 9) - 0.5) * rx), py = Math.round(y + (hash(i, y + 9) - 0.5) * ry);
+        g.fillRect(px, py, 1, 3); g.fillRect(px + 1, py + 2, 4, 1);
+      }
+    }
     let sky = null;
     function buildSky() {
       const c = document.createElement("canvas");
@@ -314,10 +333,11 @@
       blobs(g, ISLAND, 16, C.ring[0]);
       blobs(g, ISLAND, 9, C.ring[1]);
       blobs(g, ISLAND, 4, C.ring[2]);
-      if (kind === "snow") mountains(g);
+      if (kind === "snow") ice(g);
       // すなはま / 雪原
       blobs(g, ISLAND, 1, C.edge);
       blobs(g, ISLAND, 0, C.land);
+      if (kind === "snow") mountains(g); // 雪山は いちばん 前 (島の おくを かくす)
       // さんご (あさせの 中の ピンクと オレンジ)
       for (const [x, y] of K.CORALS || []) {
         for (const [dx, dy, c] of [[0, 0, "#ff7a9a"], [3, 1, "#ffa860"], [-3, 2, "#ff9ac8"], [1, 3, "#ff7a9a"], [5, -1, "#ffd0e0"]]) {
@@ -531,7 +551,7 @@
     }
 
     // ---- ポポゆきやまの かざり
-    const PINES = [[64, 124], [122, 104], [136, 172], [244, 110], [262, 172], [330, 132], [358, 112], [292, 150]];
+    const PINES = [[64, 124], [122, 104], [136, 172], [244, 110], [262, 172], [318, 146], [366, 128], [292, 150]];
     function pine(x, y) {
       ctx.fillStyle = "#3a2410"; ctx.fillRect(x - 1, y - 4, 3, 5);
       for (let k = 0; k < 3; k++) {
