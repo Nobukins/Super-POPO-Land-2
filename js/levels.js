@@ -723,7 +723,7 @@
     { name: "2-2", title: "TIDE BEACH", theme: "beach", width: 222, time: 300, music: "beach", world: 2, tide: { low: 13.3, high: 8.75 }, build: levelTide },
     { name: "2-B", title: "SEKISHO BOSS", theme: "beach", width: 62, time: 300, music: "beach", world: 2, gateBoss: true, build: levelSekisho },
     { name: "3-1", title: "ICE ROAD", theme: "snow", width: 160, time: 300, music: "snow", world: 3, build: levelIce },
-    { name: "3-2", title: "KARATREE FOREST", theme: "snow", width: 180, time: 300, music: "snow", world: 3, build: levelForest },
+    { name: "3-2", title: "KARATREE FOREST", theme: "snow", width: 180, time: 300, music: "snow", world: 3, forest: true, build: levelForest },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -763,6 +763,7 @@
       king: b.king || null,
       dokuro: b.dokuro || null,
       gateBoss: !!def.gateBoss,
+      forest: !!def.forest,
       gate: b.gate || null,
       secret: !!def.secret,
       world: def.world || 1,

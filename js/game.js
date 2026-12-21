@@ -215,6 +215,7 @@
       fireballs: [],
     };
     if (L.arena) L.arena = { ...L.arena, done: false };
+    L.trees = L.forest ? plantTrees() : null;
     for (const e of lv.entities) {
       if (e.kind === "enemy") spawnEnemy(e.type, e.x * TILE, (e.y + 1) * TILE);
       else if (e.kind === "nise") {
@@ -3302,6 +3303,7 @@
         }
       }
     }
+    if (L.forest) drawForestBack();
     if (L.theme === "castle") {
       const glow = ctx.createLinearGradient(0, H - 60, 0, H);
       glow.addColorStop(0, "rgba(255,90,20,0)");
@@ -3381,7 +3383,67 @@
     ctx.textAlign = "left";
   }
 
+  // ---- 森の ステージ (3-2): 雪の つもった もみの木
+  function treeHash(a, b) {
+    let h = (a * 374761393 + b * 668265263) | 0;
+    h = (h ^ (h >>> 13)) * 1274126177;
+    return ((h ^ (h >>> 16)) >>> 0) % 1000 / 1000;
+  }
+  function plantTrees() {
+    const out = [];
+    let last = -9;
+    for (let cx = 1; cx < L.cols - 1; cx++) {
+      // 地面の 上 (ゆかが あって、その上 3 マスが あいている ところ) に うえる
+      let sy = -1;
+      for (let y = 4; y < L.rows; y++) if (isSolid(L.tiles[y * L.cols + cx]) && !isSolid(L.tiles[(y - 1) * L.cols + cx])) { sy = y; break; }
+      if (sy !== L.rows - 2 || cx - last < 3 || treeHash(cx, 5) > 0.55) continue; // 下の 地面だけ (ブロックの 上には うえない)
+      let room = true;
+      for (let y = sy - 3; y < sy; y++) if (y >= 0 && isSolid(L.tiles[y * L.cols + cx])) room = false;
+      if (!room) continue;
+      last = cx;
+      out.push({ x: cx * TILE + 8 + Math.round((treeHash(cx, 6) - 0.5) * 8), y: sy * TILE, s: 0.8 + treeHash(cx, 7) * 0.7 });
+    }
+    return out;
+  }
+  function snowPine(x, y, s, col, dark, snow) {
+    const tiers = 4;
+    ctx.fillStyle = "#4a2e14"; ctx.fillRect(Math.round(x - 2 * s), Math.round(y - 8 * s), Math.round(4 * s), Math.round(8 * s) + 1);
+    for (let k = 0; k < tiers; k++) {
+      const w = (15 - k * 3.2) * s, by = y - (6 + k * 9) * s, h = 14 * s;
+      ctx.fillStyle = A.OUTLINE;
+      ctx.beginPath(); ctx.moveTo(x - w - 1, by + 1); ctx.lineTo(x, by - h - 1); ctx.lineTo(x + w + 1, by + 1); ctx.fill();
+      ctx.fillStyle = dark;
+      ctx.beginPath(); ctx.moveTo(x - w, by); ctx.lineTo(x, by - h); ctx.lineTo(x + w, by); ctx.fill();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(x - w, by); ctx.lineTo(x, by - h); ctx.lineTo(x + w * 0.2, by); ctx.fill();
+      // えだに つもった 雪
+      ctx.fillStyle = snow;
+      ctx.beginPath(); ctx.moveTo(x - w, by); ctx.lineTo(x - w * 0.55, by - h * 0.35); ctx.lineTo(x, by - h * 0.15); ctx.lineTo(x + w * 0.5, by - h * 0.3); ctx.lineTo(x + w, by); ctx.lineTo(x + w * 0.6, by - 2 * s); ctx.lineTo(x, by - 2 * s - h * 0.1); ctx.lineTo(x - w * 0.6, by - 2 * s); ctx.fill();
+    }
+    ctx.fillStyle = snow;
+    ctx.beginPath(); ctx.moveTo(x - 3 * s, y - (6 + 3 * 9) * s - 14 * s * 0.7); ctx.lineTo(x, y - (6 + 3 * 9) * s - 14 * s - 1); ctx.lineTo(x + 3 * s, y - (6 + 3 * 9) * s - 14 * s * 0.7); ctx.fill();
+  }
+  // おくの 森 (ゆっくり うごく 青い 木の かげ)
+  function drawForestBack() {
+    for (const [par, base, step, col, dark, snow, sc] of [[0.3, 190, 22, "#5a78a8", "#4a6494", "#c8d8f0", 0.75], [0.55, 196, 30, "#3e6a7a", "#2e5664", "#e0ecf8", 1.0]]) {
+      const off = L.cam * par;
+      const i0 = Math.floor(off / step) - 1;
+      for (let i = i0; i < i0 + W / step + 3; i++) {
+        const x = i * step - off + (treeHash(i, step) - 0.5) * 10;
+        snowPine(Math.round(x), base, sc * (0.7 + treeHash(i, 3) * 0.5), col, dark, snow);
+      }
+    }
+  }
+
   function drawDeco() {
+    if (L.trees) { // 手前の 大きな もみの木 (ブロックの うしろ)
+      const cam = Math.floor(L.cam);
+      for (const t of L.trees) {
+        const x = t.x - cam;
+        if (x < -40 || x > W + 40) continue;
+        snowPine(x, t.y, t.s, "#2f8a5e", "#1f6a48", "#ffffff");
+      }
+    }
     const cam = Math.floor(L.cam);
     for (const s of L.signs) {
       const x = s.x * TILE - cam;
