@@ -3884,7 +3884,7 @@
     darkG.fillRect(0, 0, W, H);
     darkG.globalCompositeOperation = "destination-out";
     const p = player;
-    if (!p.hidden) lightHole(p.x + p.w / 2 - L.cam, p.y + p.h / 2 - 4, 74 + (p.star > 0 ? 30 : 0) + (game.bakeCarry ? 34 : 0));
+    if (!p.hidden) lightHole(p.x + p.w / 2 - L.cam, p.y + p.h / 2 - 4, 80 + (p.star > 0 ? 30 : 0) + (game.bakeCarry ? 34 : 0));
     if (L.lantern) lightHole(L.lantern.x - L.cam, L.lantern.y - 8, 44 + fl0());
     if (L.bake && L.bake.happy) lightHole(L.bake.x - L.cam, L.bake.y - 14, 70 + fl0());
     const fl = Math.sin(game.frame / 5) * 3 + Math.sin(game.frame / 3.1) * 2;
