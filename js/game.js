@@ -1717,7 +1717,13 @@
     for (let i = 0; i < 8; i++) {
       L.kingCoins.push({ x: kcx(d) - 5, y: d.y + 4, w: 10, h: 12, vx: (i % 2 ? 1 : -1) * (25 + (i >> 1) * 28), vy: -(300 + ((i * 37) % 5) * 30), t: 0 });
     }
-    if (L.gate) L.gate.open = true;
+    if (L.gate) {
+      // せきしょの 大きな とびらが ひらく (門の 下が ぜんぶ とおれるように なる)
+      L.gate.open = true;
+      L.gate.openT = 0;
+      const tx = Math.floor(L.gate.x / TILE);
+      for (let x = tx - 2; x <= tx; x++) for (let y = 4; y <= 9; y++) setTile(x, y, T.EMPTY);
+    }
     L.bossLock = null;
     game.score += 5000;
     L.popups.push({ x: d.x - 4, y: d.y - 20, text: "5000", t: 0 });
@@ -1727,46 +1733,72 @@
   }
 
   // せきしょの たてもの (出口の かべの 上に かぶせて かく)。はたは ドクロ → たおすと ピンクの ポポの はた
+  // せきしょの 門 (コースの 右はし)。とじている ときは 大きな 木の とびら、ボスを たおすと ひらいて くぐれる
   function drawSekisho() {
     const g = L.gate;
     if (!g) return;
     const cam = L.cam;
     const O = A.OUTLINE;
-    const gx = Math.round(g.x - 3 - cam); // かべの 右はし
-    const wx = gx - 32, top = 0, bot = g.y; // かべ (3 マス): wx 〜 gx+16
-    // 木の かべ
-    ctx.fillStyle = O; ctx.fillRect(wx - 2, top, 52, bot + 1);
-    ctx.fillStyle = "#a86a38"; ctx.fillRect(wx, top, 48, bot - 1);
-    ctx.fillStyle = "#8a5428";
-    for (let x = wx + 5; x < wx + 48; x += 8) ctx.fillRect(x, top, 2, bot - 1);
-    // しろい かべと 黒い はり
-    ctx.fillStyle = "#f4ead8"; ctx.fillRect(wx + 4, 70, 40, 46);
-    ctx.fillStyle = O; ctx.fillRect(wx + 4, 92, 40, 3); ctx.fillRect(wx + 22, 70, 3, 46);
-    // かわらの やね
-    ctx.fillStyle = O; ctx.fillRect(wx - 10, 56, 68, 14);
-    ctx.fillStyle = "#4a5a7a"; ctx.fillRect(wx - 8, 58, 64, 10);
-    ctx.fillStyle = "#6a7a9a"; for (let x = wx - 8; x < wx + 56; x += 6) ctx.fillRect(x, 58, 3, 10);
-    // たての かんばん「せきしょ」
-    ctx.fillStyle = O; ctx.fillRect(wx + 15, 4, 18, 50);
-    ctx.fillStyle = "#e8c888"; ctx.fillRect(wx + 16, 5, 16, 48);
+    if (g.open && g.openT !== undefined && g.openT < 1) g.openT = Math.min(1, g.openT + 1 / 60);
+    const k = g.open ? (g.openT === undefined ? 1 : g.openT) : 0; // とびらの ひらき ぐあい
+    const wx = Math.round(g.x - 3 - cam) - 32; // 門の 下の あな: wx 〜 wx+48
+    const L0 = wx - 12, R0 = wx + 50, top = 64, bot = 192;
+    // とびら (ひらくと 左右に うすく なる)
+    const dw = Math.round(26 * (1 - k)) ;
+    for (const s of [-1, 1]) {
+      const hinge = s < 0 ? wx - 2 : wx + 50;
+      const w = Math.max(3, dw), x = s < 0 ? hinge : hinge - w;
+      ctx.fillStyle = O; ctx.fillRect(x - 1, top + 4, w + 2, bot - top - 4);
+      ctx.fillStyle = k > 0 ? "#8a5428" : "#a86a38"; ctx.fillRect(x, top + 5, w, bot - top - 6);
+      if (w > 8) {
+        ctx.fillStyle = "#8a5428";
+        for (let xx = x + 6; xx < x + w - 2; xx += 7) ctx.fillRect(xx, top + 5, 1, bot - top - 6);
+        ctx.fillStyle = "#5a3418"; ctx.fillRect(x, top + 30, w, 3); ctx.fillRect(x, bot - 40, w, 3);
+        ctx.fillStyle = "#3a3a4c"; for (const yy of [top + 31, bot - 39]) for (let xx = x + 3; xx < x + w - 2; xx += 6) ctx.fillRect(xx, yy, 2, 1); // てつの びょう
+        if (s < 0 && k === 0) { ctx.fillStyle = "#ffd23a"; ctx.fillRect(x + w - 4, top + 64, 3, 6); } // とって
+        if (s > 0 && k === 0) { ctx.fillStyle = "#ffd23a"; ctx.fillRect(x + 1, top + 64, 3, 6); }
+      }
+    }
+    // 柱 (太い 木)
+    for (const px of [L0, R0]) {
+      ctx.fillStyle = O; ctx.fillRect(px - 1, top - 2, 12, bot - top + 2);
+      ctx.fillStyle = "#6a3a18"; ctx.fillRect(px, top - 2, 10, bot - top + 2);
+      ctx.fillStyle = "#8a5428"; ctx.fillRect(px + 2, top - 2, 3, bot - top + 2);
+      ctx.fillStyle = "#3a2410"; ctx.fillRect(px - 2, bot - 8, 14, 8);
+    }
+    // はり と やね
+    ctx.fillStyle = O; ctx.fillRect(L0 - 6, top - 10, R0 - L0 + 22, 12);
+    ctx.fillStyle = "#6a3a18"; ctx.fillRect(L0 - 5, top - 9, R0 - L0 + 20, 10);
+    ctx.fillStyle = O; ctx.fillRect(wx - 2, 0, 52, top - 8);
+    ctx.fillStyle = "#f4ead8"; ctx.fillRect(wx, 0, 48, top - 10);
+    ctx.fillStyle = O; ctx.fillRect(wx + 22, 0, 3, top - 10);
+    ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(L0 - 18, top - 8); ctx.lineTo(L0 - 4, top - 26); ctx.lineTo(R0 + 14, top - 26); ctx.lineTo(R0 + 28, top - 8); ctx.fill();
+    ctx.fillStyle = "#4a5a7a"; ctx.beginPath(); ctx.moveTo(L0 - 14, top - 10); ctx.lineTo(L0 - 2, top - 24); ctx.lineTo(R0 + 12, top - 24); ctx.lineTo(R0 + 24, top - 10); ctx.fill();
+    ctx.fillStyle = "#6a7a9a"; for (let x = L0 - 10; x < R0 + 22; x += 6) ctx.fillRect(x, top - 22, 2, 11);
+    // たての かんばん「せきしょ」 (やねの 上)
+    ctx.fillStyle = O; ctx.fillRect(wx + 15, 0, 18, 40);
+    ctx.fillStyle = "#e8c888"; ctx.fillRect(wx + 16, 0, 16, 39);
     ctx.font = '12px "DotGothic16", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
     ctx.textBaseline = "top"; ctx.textAlign = "center";
     ctx.fillStyle = "#5a3418";
-    [..."せきしょ"].forEach((c, i) => ctx.fillText(c, wx + 24, 6 + i * 11 + (i === 3 ? -3 : 0)));
+    [..."せきしょ"].forEach((c, i) => ctx.fillText(c, wx + 24, -6 + i * 11 + (i === 3 ? -3 : 0)));
     ctx.textAlign = "left";
-    // 出口の 柱
-    ctx.fillStyle = O; ctx.fillRect(wx - 2, bot, 6, 32); ctx.fillRect(wx + 44, bot, 6, 32);
-    ctx.fillStyle = "#8a5428"; ctx.fillRect(wx - 1, bot, 4, 32); ctx.fillRect(wx + 45, bot, 4, 32);
-    // はた
-    const fx = wx + 24, fy = 124;
-    ctx.fillStyle = "#3a2410"; ctx.fillRect(fx, fy, 2, 20);
+    // ちょうちん
+    for (const lx of [L0 + 5, R0 + 5]) {
+      const sw = Math.round(Math.sin(game.frame / 20 + lx) * 1);
+      ctx.fillStyle = O; ctx.beginPath(); ctx.ellipse(lx + sw, top + 14, 5, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ff5a4a"; ctx.beginPath(); ctx.ellipse(lx + sw, top + 14, 4, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffd23a"; ctx.fillRect(lx + sw - 3, top + 13, 6, 1);
+    }
+    // はた (やねの 上): とじている ときは ドクロ、ひらくと ピンク
+    const fx = R0 + 14, fy = top - 46;
+    ctx.fillStyle = "#3a2410"; ctx.fillRect(fx, fy, 2, 22);
     const wave = Math.floor(game.frame / 8) % 2;
+    ctx.fillStyle = O; ctx.fillRect(fx + 2, fy, 18, 13);
     if (g.open) {
-      ctx.fillStyle = O; ctx.fillRect(fx + 2, fy, 18, 13);
       ctx.fillStyle = "#ff69b4"; ctx.fillRect(fx + 2, fy + 1, 17 - wave, 11);
       ctx.fillStyle = "#ffffff"; ctx.fillRect(fx + 8, fy + 4, 5, 5);
     } else {
-      ctx.fillStyle = O; ctx.fillRect(fx + 2, fy, 18, 13);
       ctx.fillStyle = "#3a3a4c"; ctx.fillRect(fx + 2, fy + 1, 17 - wave, 11);
       ctx.fillStyle = "#ffffff"; ctx.fillRect(fx + 8, fy + 3, 6, 5); ctx.fillRect(fx + 9, fy + 8, 4, 2);
       ctx.fillStyle = "#3a3a4c"; ctx.fillRect(fx + 9, fy + 5, 1, 1); ctx.fillRect(fx + 12, fy + 5, 1, 1);
@@ -2930,6 +2962,14 @@
     game.mode = "goal";
     game.modeTime = 0;
     const p = player;
+    if (L.gateBoss) { // せきしょの 門を くぐって そのまま 歩いていく (はたは ない)
+      addScore(1000, p.x, p.y - 8);
+      p.vx = 0; p.star = 0; p.facing = 1;
+      game.goalPhase = "walk";
+      Snd.stopMusic();
+      Snd.play("clear");
+      return;
+    }
     const top = p.y;
     const pts = top < 3 * TILE ? 5000 : top < 5 * TILE ? 2000 : top < 7 * TILE ? 800 : top < 9 * TILE ? 400 : 100;
     addScore(pts, L.goalX * TILE + 12, top);
@@ -3468,7 +3508,7 @@
       const x = cp.x * TILE - cam;
       if (x > -16 && x < W) ctx.drawImage(checkpointArt[cp.on ? 1 : 0], x, (cp.y) * TILE);
     }
-    if (L.goalX === undefined) return;
+    if (L.goalX === undefined || L.gateBoss) return; // せきしょは 門を くぐって ゴール
     drawFlag(L.goalX * TILE - cam, L.flagY, L.secretExit);
     if (L.goal2 && !L.secretExit) drawFlag(L.goal2 * TILE - cam, 2 * TILE + 4, true);
   }
