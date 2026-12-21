@@ -216,6 +216,12 @@
       tone("triangle", 220, t, 0.5, 0.18, sfxGain, 260);
       tone("triangle", 330, t + 0.45, 0.6, 0.16, sfxGain, 330);
     },
+    // ふぶきの かぜ: ビュオオオ (ノイズが 長く ふく)
+    wind() {
+      const t = ac.currentTime;
+      noise(t, 1.6, 0.22, sfxGain, 600);
+      noise(t + 0.3, 1.4, 0.14, sfxGain, 1500);
+    },
     // つららが ぴしっ (ふるえる 合図)
     crack() { tone("square", 2400, ac.currentTime, 0.04, 0.12, sfxGain, 1800); tone("square", 2000, ac.currentTime + 0.06, 0.04, 0.1, sfxGain, 1500); },
     // つららが くだける: パリーン
@@ -337,6 +343,15 @@
       bass: "E2 . B2 . E2 . B2 . E2 . B2 . E2 . B2 . A2 . E3 . A2 . E3 . B2 . F#3 . B2 . D#3 . " +
         "E2 . B2 . E2 . B2 . C3 . G3 . C3 . G3 . A2 . E3 . B2 . F#3 . E2 . B2 . E2 . . . .",
       drums: "k . . h . . s . k . h . s . . h",
+    },
+    // ふぶきの よる (3-4): つめたい 風の中を すすむ、きんちょう する 曲
+    fubuki: {
+      bpm: 138,
+      lead: "D5 . F5 . A5 . . G5 F5 . E5 . D5 . . . C5 . D5 . E5 . F5 . E5 . C5 . A4 - - . " +
+        "D5 . F5 . A5 . D6 . C6 . A5 . F5 . G5 . A5 . G5 . F5 . E5 . C5 . D5 - - - . .",
+      bass: "D3 D3 A3 D3 D3 D3 A3 D3 A#2 A#2 F3 A#2 A#2 A#2 F3 A#2 C3 C3 G3 C3 C3 C3 G3 C3 A2 A2 E3 A2 A2 A2 C#3 E3 " +
+        "D3 D3 A3 D3 D3 D3 A3 D3 A#2 A#2 F3 A#2 A#2 A#2 F3 A#2 C3 C3 G3 C3 A2 A2 C#3 E3 D3 . A2 . D3 . . .",
+      drums: "k h s h k k s h",
     },
     // ゆうやけ クラゲかいがん (ワールド 2): ゆったり ゆれる 南の 島の 曲 (ウクレレっぽく はねる)
     beach: {

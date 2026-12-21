@@ -97,7 +97,7 @@
   let gateBeaten = false; // せきしょの ボスを たおした
   try { gateBeaten = localStorage.getItem("popo2.w2gate") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ワールド 3 ポポゆきやま (js/beachmap.js の kind: "snow")
-  const W3_JP = ["つるつる こおりの みち", "カラツリーの もり", "オバケやしき"];
+  const W3_JP = ["つるつる こおりの みち", "カラツリーの もり", "オバケやしき", "ふぶきの よる"];
   // オバケやしきの バケ (湊の キャラ): ステージを クリアしたあと スタートに いて、ランタンを たのまれる
   const OBAKE = Levels.byName("3-3");
   let obakeCleared = false, bakeDone = false;
@@ -286,6 +286,7 @@
     if (lv.ride) rideInit(lv, fromCheckpoint && game.checkpoint !== null);
     if (lv.king) kingInit(lv);
     if (lv.dokuro) dokuroInit(lv);
+    L.wind = lv.blizzard ? { phase: "calm", t: 3.5, dir: -1, k: 0 } : null;
     L.bake = null; L.lantern = null;
     if (index === OBAKE && (obakeCleared || bakeDone)) {
       L.bake = { x: 5 * TILE + 8, y: 12 * TILE - 6, t: 0, happy: bakeDone, pay: 0, near: false, face: -1, joy: 0 };
@@ -3256,6 +3257,7 @@
           if (L.fishes.length) updateFishes(dt);
           updateItems(dt);
           if (L.bake) updateBake(dt);
+          if (L.wind) updateWind(dt);
           updateTimer(dt);
         }
         updateParticles(dt);
@@ -3438,6 +3440,7 @@
 
   // ============================================================ 描画
   function drawBackground() {
+    if (L.blizzard) { drawNightSky(); return; }
     const bg = backgrounds[L.theme];
     const bandH = Math.ceil(H / bg.bands.length);
     bg.bands.forEach((c, i) => {
@@ -3864,7 +3867,8 @@
     for (const a of L.awas) if (a.ride) drawAwa(a);
     if (L.tide) drawTide();
     drawParticles();
-    if (L.theme === "snow") drawSnowfall();
+    if (L.blizzard) drawBlizzard();
+    else if (L.theme === "snow") drawSnowfall();
     ctx.restore();
     if (L.dark) drawDark();
     if (L.bake) drawBakeTalk();
@@ -3907,6 +3911,101 @@
     darkG.globalCompositeOperation = "source-over";
     ctx.drawImage(darkC, 0, 0);
     if (L.flash > 0.3) { ctx.fillStyle = `rgba(230,220,255,${(L.flash - 0.3) * 2})`; ctx.fillRect(0, 0, W, H); }
+  }
+  // ---- ふぶきの よる (3-4): ときどき ふぶきが ふいて ポポを おす。しゃがむと ふんばれる
+  function updateWind(dt) {
+    const w = L.wind;
+    w.t -= dt;
+    if (w.t <= 0) {
+      if (w.phase === "calm") { w.phase = "warn"; w.t = 1.2; w.dir = Math.random() < 0.75 ? -1 : 1; }
+      else if (w.phase === "warn") { w.phase = "gust"; w.t = 2.6; Snd.play("wind"); }
+      else { w.phase = "calm"; w.t = 2.8 + Math.random() * 1.5; }
+    }
+    w.k += ((w.phase === "gust" ? 1 : 0) - w.k) * Math.min(1, dt * 4);
+    const p = player;
+    if (w.k > 0.02 && !p.hidden) {
+      const str = (p.onGround ? (p.crouch ? 14 : 60) : 78) * w.k * w.dir;
+      const vx = p.vx, vy = p.vy;
+      p.vx = str; p.vy = 0;
+      moveBody(p, dt);
+      p.vx = vx; p.vy = vy;
+    }
+  }
+  // ほしと 月と オーロラの 夜空、うしろに くらい 雪山
+  let nightCache = null;
+  function nightLayers() {
+    if (nightCache) return nightCache;
+    const mk = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")); return c; };
+    const rnd = (i, k) => treeHash(i, k);
+    const sky = mk(W, H, (g) => {
+      const gr = g.createLinearGradient(0, 0, 0, H);
+      gr.addColorStop(0, "#060a24"); gr.addColorStop(0.55, "#16245a"); gr.addColorStop(1, "#34508a");
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 90; i++) { g.fillStyle = i % 7 ? "#c8d4ff" : "#ffffff"; g.fillRect(Math.floor(rnd(i, 1) * W), Math.floor(rnd(i, 2) * 130), i % 9 ? 1 : 2, i % 9 ? 1 : 2); }
+      g.fillStyle = "#fff8d8"; g.beginPath(); g.arc(310, 34, 12, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#e8e0b8"; g.beginPath(); g.arc(306, 31, 3, 0, Math.PI * 2); g.arc(314, 38, 2, 0, Math.PI * 2); g.fill();
+    });
+    const peaks = (h, col, shade, cap, seed, list) => mk(512, h, (g) => {
+      for (let x = 0; x < 512; x++) {
+        let top = h, side = 0;
+        for (const [cx, ty, sl] of list) for (const dx of [x - cx, x - cx - 512, x - cx + 512]) {
+          const y = ty + Math.abs(dx) * sl + (rnd(x >> 2, seed) - 0.5) * 3;
+          if (y < top) { top = y; side = dx; }
+        }
+        top = Math.round(top);
+        g.fillStyle = side > 0 ? shade : col; g.fillRect(x, top, 1, h - top);
+        g.fillStyle = cap; g.fillRect(x, top, 1, 8 + Math.round(rnd(x, seed) * 6));
+      }
+    });
+    nightCache = { sky, far: peaks(120, "#2e4078", "#223060", "#b8c8f0", 1, [[40, 14, 0.9], [150, 4, 0.75], [260, 24, 0.9], [380, 8, 0.8], [470, 30, 1.0]]), near: peaks(100, "#1e2a58", "#141e48", "#e0eaff", 4, [[90, 22, 0.8], [220, 34, 1.0], [330, 16, 0.7], [450, 40, 0.9]]) };
+    return nightCache;
+  }
+  function drawNightSky() {
+    const n = nightLayers();
+    ctx.drawImage(n.sky, 0, 0);
+    // オーロラ
+    const t = game.frame / 60;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (const [yb, amp, col, a] of [[44, 10, "80,255,170", 0.26], [56, 8, "110,200,255", 0.2], [36, 12, "190,120,255", 0.14]]) {
+      for (let x = 0; x < W; x += 2) {
+        const wx = x + L.cam * 0.05;
+        const y = yb + Math.sin(wx / 40 + t * 0.6 + yb) * amp + Math.sin(wx / 17 - t) * 3;
+        const hgt = 26 + Math.sin(wx / 23 + t * 0.8) * 10;
+        const gr = ctx.createLinearGradient(0, y - hgt, 0, y);
+        gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(1, `rgba(${col},${a})`);
+        ctx.fillStyle = gr; ctx.fillRect(x, y - hgt, 2, hgt);
+      }
+    }
+    ctx.restore();
+    for (const [c, par, y] of [[n.far, 0.12, H - 120 - 10], [n.near, 0.3, H - 100 + 6]]) {
+      const off = Math.floor(L.cam * par) % 512;
+      for (let x = -off; x < W; x += 512) ctx.drawImage(c, x, y);
+    }
+  }
+  function drawBlizzard() {
+    const w = L.wind, k = w ? w.k : 0, dir = w ? w.dir : -1;
+    // よるの いろ
+    ctx.fillStyle = "rgba(14,22,70,0.28)"; ctx.fillRect(0, -4, W, H + 8);
+    const t = game.frame / 60;
+    ctx.fillStyle = "#ffffff";
+    const n = 60 + Math.round(k * 90);
+    for (let i = 0; i < n; i++) {
+      const sp = 18 + (i % 4) * 8;
+      const hs = (40 + (i % 5) * 30) * k;
+      const x = ((i * 97.3 + Math.sin(t + i) * 8 * (1 - k) + t * (10 + hs * 4) * dir - L.cam * (0.3 + (i % 3) * 0.2)) % W + W) % W;
+      const y = (i * 41.7 + t * (sp + k * 20)) % H;
+      const len = 1 + Math.round(k * (4 + (i % 4) * 3));
+      ctx.fillRect(Math.round(x), Math.round(y), len, i % 5 ? 1 : 2);
+    }
+    if (k > 0.05) { ctx.fillStyle = `rgba(220,232,255,${0.16 * k})`; ctx.fillRect(0, -4, W, H + 8); }
+    if (w && w.phase === "warn" && game.mode === "play" && Math.floor(w.t * 6) % 2 === 0) {
+      ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center";
+      const msg = (dir < 0 ? "<<< " : "") + "ふぶきが くるよ!" + (dir > 0 ? " >>>" : "");
+      ctx.fillStyle = A.OUTLINE; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(msg, W / 2 + dx, 34 + dy);
+      ctx.fillStyle = "#ffffff"; ctx.fillText(msg, W / 2, 34);
+      ctx.textAlign = "left";
+    }
   }
   function fl0() { return Math.sin(game.frame / 5) * 3 + Math.sin(game.frame / 3.1) * 2; }
 
