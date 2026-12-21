@@ -222,17 +222,99 @@
       for (const [x, y, rx, ry] of list) { g.beginPath(); g.ellipse(x, y + dy, rx + grow, ry + grow, 0, 0, Math.PI * 2); g.fill(); }
     }
 
+    // ---- ゆきやまの よぞら: ほし、つき、オーロラ、おくの 雪山 ----
+    const HZ = 96; // 山の ふもと
+    const FAR = [[0, 70], [34, 56], [58, 68], [96, 46], [132, 66], [170, 42], [204, 62], [244, 50], [280, 68], [322, 40], [356, 60], [384, 52]];
+    const NEAR = [[0, 86], [26, 72], [52, 88], [90, 66], [124, 88], [164, 76], [198, 90], [238, 70], [272, 88], [306, 74], [344, 90], [384, 76]];
+    function prof(list, x) {
+      for (let i = 0; i < list.length - 1; i++) {
+        const [x0, y0] = list[i], [x1, y1] = list[i + 1];
+        if (x <= x1) return { y: y0 + (y1 - y0) * (x - x0) / (x1 - x0), pk: y0 < y1 ? list[i] : list[i + 1] };
+      }
+      return { y: list[list.length - 1][1], pk: list[list.length - 1] };
+    }
+    function mountains(g) {
+      // 山より 上の あさせを けす (そこは よぞら)
+      for (let x = 0; x < W; x++) g.clearRect(x, 0, 1, Math.floor(prof(FAR, x).y));
+      for (const [list, base, lit, dark, capL, capD, cap] of [
+        [FAR, HZ, "#6a74c8", "#4a52a0", "#eef0ff", "#b8bce8", 11],
+        [NEAR, HZ + 2, "#3e4a98", "#2a3274", "#dce4ff", "#9aa4d8", 8],
+      ]) {
+        for (let x = 0; x < W; x++) {
+          const { y, pk } = prof(list, x);
+          const top = Math.floor(y), shade = x > pk[0];
+          g.fillStyle = shade ? dark : lit;
+          g.fillRect(x, top, 1, base - top);
+          const capY = pk[1] + cap + Math.floor(hash(x, pk[0]) * 4) - (Math.abs(x - pk[0]) % 6 < 2 ? 3 : 0);
+          if (top < capY) { g.fillStyle = shade ? capD : capL; g.fillRect(x, top, 1, capY - top); }
+          if (!shade && x % 2 === 0 && hash(x, 7) < 0.3) { g.fillStyle = capL; g.fillRect(x, top, 1, 1); }
+        }
+      }
+      // ふもとの もや
+      for (let i = 0; i < 5; i++) { g.fillStyle = `rgba(200,215,255,${0.07 * (5 - i)})`; g.fillRect(0, HZ - 6 + i * 2, W, 2); }
+    }
+    let sky = null;
+    function buildSky() {
+      const c = document.createElement("canvas");
+      c.width = W; c.height = HZ;
+      const g = c.getContext("2d");
+      const gr = g.createLinearGradient(0, 0, 0, HZ);
+      gr.addColorStop(0, "#070822"); gr.addColorStop(0.55, "#15204e"); gr.addColorStop(1, "#33407e");
+      g.fillStyle = gr; g.fillRect(0, 0, W, HZ);
+      for (let i = 0; i < 160; i++) {
+        const x = Math.floor(hash(i, 61) * W), y = Math.floor(hash(i, 62) * HZ * 0.9);
+        g.fillStyle = i % 7 ? "rgba(255,255,255,0.55)" : "#fff6c8";
+        g.fillRect(x, y, 1, 1);
+      }
+      // つき
+      const mx = 54, my = 36;
+      for (const [r, a] of [[22, 0.06], [17, 0.1], [13, 0.16]]) { g.fillStyle = `rgba(255,248,210,${a})`; g.beginPath(); g.arc(mx, my, r, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = "#fff8dc"; g.beginPath(); g.arc(mx, my, 10, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#e8dcb0";
+      for (const [dx, dy, r] of [[-3, -2, 2.5], [3, 3, 2], [4, -4, 1.2], [-4, 4, 1.2]]) { g.beginPath(); g.arc(mx + dx, my + dy, r, 0, Math.PI * 2); g.fill(); }
+      return c;
+    }
+    function aurora(t) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (const [k, col, y0, amp] of [[0, "80,255,170", 40, 8], [1, "90,200,255", 50, 6], [2, "220,110,255", 32, 6]]) {
+        for (let x = 0; x < W; x += 2) {
+          const y = y0 + Math.sin(x * 0.018 + t * 0.4 + k * 2) * amp + Math.sin(x * 0.05 - t * 0.7 + k) * 3;
+          const glow = 0.5 + 0.5 * Math.sin(x * 0.03 - t * 1.1 + k * 1.7);
+          const a = (k === 2 ? 0.2 : 0.32) * (0.35 + glow * 0.65);
+          const h = 14 + glow * 12;
+          ctx.fillStyle = `rgba(${col},${a})`;
+          ctx.fillRect(x, Math.round(y), 2, Math.round(h * 0.35));
+          ctx.fillStyle = `rgba(${col},${a * 0.6})`;
+          ctx.fillRect(x, Math.round(y - h * 0.65), 2, Math.round(h * 0.65));
+          ctx.fillStyle = `rgba(255,255,255,${a * 0.5})`;
+          ctx.fillRect(x, Math.round(y + h * 0.35) - 1, 2, 1);
+        }
+      }
+      ctx.restore();
+      // きらきら ほし
+      for (let i = 0; i < 12; i++) {
+        const x = Math.floor(hash(i, 71) * W), y = Math.floor(hash(i, 72) * 60) + 4;
+        const b = Math.sin(t * 2.5 + i * 1.7);
+        if (b < 0.3) continue;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x, y, 1, 1);
+        if (b > 0.8) { ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
+      }
+    }
+
     function buildGround() {
       const c = document.createElement("canvas");
       c.width = W; c.height = H;
       const g = c.getContext("2d");
-      // 海 (とおくは こい 青)
+      // 海 (とおくは こい 青)。ゆきやまは 上が よぞら (sky に かく) なので 山の ふもとから 下だけ
       g.fillStyle = C.sea;
-      g.fillRect(0, 0, W, H);
+      g.fillRect(0, kind === "snow" ? HZ - 12 : 0, W, H);
       // 島の まわりの あさせ
       blobs(g, ISLAND, 16, C.ring[0]);
       blobs(g, ISLAND, 9, C.ring[1]);
       blobs(g, ISLAND, 4, C.ring[2]);
+      if (kind === "snow") mountains(g);
       // すなはま / 雪原
       blobs(g, ISLAND, 1, C.edge);
       blobs(g, ISLAND, 0, C.land);
@@ -286,11 +368,6 @@
         g.fillStyle = "#8aa8c8"; g.beginPath(); g.ellipse(214, 188, 26, 9, 0, 0, Math.PI * 2); g.fill();
         g.fillStyle = "#c8e8ff"; g.beginPath(); g.ellipse(214, 188, 25, 8, 0, 0, Math.PI * 2); g.fill();
         g.fillStyle = "#ffffff"; g.fillRect(200, 185, 8, 1); g.fillRect(222, 190, 6, 1);
-        // 雪山 (おくの 高い 山)
-        for (const [mx, my, mw, mh] of [[176, 92, 34, 30], [214, 96, 26, 22], [302, 76, 30, 26]]) {
-          g.fillStyle = "#5a7aa8"; g.beginPath(); g.moveTo(mx - mw, my); g.lineTo(mx, my - mh); g.lineTo(mx + mw, my); g.fill();
-          g.fillStyle = "#ffffff"; g.beginPath(); g.moveTo(mx - mw * 0.4, my - mh * 0.6); g.lineTo(mx, my - mh); g.lineTo(mx + mw * 0.4, my - mh * 0.6); g.lineTo(mx + mw * 0.15, my - mh * 0.5); g.lineTo(mx, my - mh * 0.62); g.lineTo(mx - mw * 0.15, my - mh * 0.5); g.fill();
-        }
       }
       if (K.road) return c; // ゆきやまは ふなつきばの かわりに 道 (draw で かく)
       // ふなつきば (木の さんばし)
@@ -585,8 +662,13 @@
 
     function draw() {
       if (!ground) ground = buildGround();
-      ctx.drawImage(ground, 0, 0);
       const t = st.t;
+      if (kind === "snow") {
+        if (!sky) sky = buildSky();
+        ctx.drawImage(sky, 0, 0);
+        aurora(t);
+      }
+      ctx.drawImage(ground, 0, 0);
       // なみうちぎわの しろい なみ (ゆらゆら)
       ctx.fillStyle = C.wave;
       const nw = ISLAND.length * 8;
@@ -595,6 +677,7 @@
         const isl = ISLAND[i % ISLAND.length];
         const x = isl[0] + Math.cos(a) * (isl[2] + 6 + Math.sin(t * 2 + i) * 1.5);
         const y = isl[1] + Math.sin(a) * (isl[3] + 6 + Math.sin(t * 2 + i) * 1.5);
+        if (kind === "snow" && y < HZ) continue;
         ctx.fillRect(Math.round(x), Math.round(y), 4, 1);
       }
       const pals = env.popoPals || [];
