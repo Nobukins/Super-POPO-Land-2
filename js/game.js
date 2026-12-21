@@ -90,7 +90,7 @@
   let gateBeaten = false; // せきしょの ボスを たおした
   try { gateBeaten = localStorage.getItem("popo2.w2gate") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ワールド 3 ポポゆきやま (js/beachmap.js の kind: "snow")
-  const W3_JP = ["つるつる こおりの みち"];
+  const W3_JP = ["つるつる こおりの みち", "カラツリーの もり"];
   const snowMap = window.PopoBeachMap.create({
     kind: "snow", ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
@@ -294,6 +294,9 @@
     if (type === "kara") e.vx = -28;
     if (type === "toge") e.vx = -24;
     if (type === "pata") { e.baseY = e.y - 8; e.vx = -38; e.y = e.baseY; }
+    // 湊の キャラ: カラツリー (かざりの ついた 大きな カラ) と グミウィール キャタピラー
+    if (type === "karatree") { e.w = 24; e.h = 28; e.x = x - 4; e.y = bottom - e.h; e.vx = -20; }
+    if (type === "gumicat") { e.w = 32; e.h = 30; e.x = x - 8; e.y = bottom - e.h; e.vx = -26; }
     L.enemies.push(e);
     return e;
   }
@@ -2457,6 +2460,49 @@
     Snd.play("kick");
   }
 
+  // カラツリー: ふむと かざりが はじけて コインに なり、ふつうの カラに もどる
+  function karatreeStomped(e) {
+    const cx = e.x + e.w / 2;
+    for (let i = 0; i < 3; i++) spawnCoinPop(cx - 12 + i * 8, e.y);
+    for (const c of ["#ff4a4a", "#ffd23a", "#5ab4ff", "#ffffff", "#3ac85a"]) puff(cx, e.y + 6, 2, c);
+    e.type = "kara";
+    e.x = cx - 7; e.y = e.y + e.h - 14; e.w = 14; e.h = 14;
+    e.vx = (e.vx > 0 ? 1 : -1) * 28;
+    e.state = "walk";
+  }
+  // グミウィール キャタピラー: ふむと のっていた グミが とびだして、キャタピラーは こわれる
+  function gumicatStomped(e) {
+    const cx = e.x + e.w / 2;
+    const g = spawnEnemy("gumi", cx - 8, e.y + 8);
+    g.active = true; g.vy = -260; g.vx = (player.x + player.w / 2 < cx ? 1 : -1) * 40;
+    g.grace = 0.6; // とびだした すぐは ポポに あたらない
+    for (let i = 0; i < 4; i++) puff(cx - 12 + i * 8, e.y + e.h - 6, 2, i % 2 ? "#8a8a9a" : "#ffffff");
+    Snd.play("bump");
+    e.alive = false;
+  }
+  // キャタピラーは ポポを 見つけると ブルルン と ためてから ダッシュ!
+  function gumicatAI(e, dt) {
+    const p = player;
+    const dx = p.x + p.w / 2 - (e.x + e.w / 2);
+    if (e.state === "walk") {
+      e.cool = Math.max(0, (e.cool || 0) - dt);
+      const ahead = Math.sign(dx) === Math.sign(e.vx);
+      if (!e.cool && ahead && Math.abs(dx) < 120 && Math.abs(p.y - e.y) < 40 && e.onGround && game.mode === "play") {
+        e.state = "rev"; e.rt = 0; e.dir = Math.sign(e.vx); e.vx = 0;
+      }
+    } else if (e.state === "rev") {
+      e.rt += dt;
+      e.vx = 0;
+      if (Math.random() < 0.4) puff(e.dir > 0 ? e.x : e.x + e.w, e.y + e.h - 4, 1, "#c8d0e0");
+      if (e.rt > 0.55) { e.state = "dash"; e.rt = 0; e.vx = e.dir * 150; Snd.play("kick"); }
+    } else if (e.state === "dash") {
+      e.rt += dt;
+      if (e.vx === 0 || Math.sign(e.vx) !== e.dir) e.rt = 9; // かべに ぶつかった
+      if (Math.random() < 0.5) puff(e.dir > 0 ? e.x : e.x + e.w, e.y + e.h - 2, 1, "#ffffff");
+      if (e.rt > 1.3) { e.state = "walk"; e.cool = 1.6; e.vx = -e.dir * 26; }
+    }
+  }
+
   function updateEnemies(dt) {
     const p = player;
     for (const e of L.enemies) {
@@ -2490,7 +2536,7 @@
         e.onGround = res.hitBottom;
         if (res.hitX) e.vx = -prevVx;
         // カラとトゲは崖で引き返す
-        if ((e.type === "kara" || e.type === "toge") && e.state === "walk" && e.onGround) {
+        if ((e.type === "kara" || e.type === "toge" || e.type === "karatree" || e.type === "gumicat") && e.state === "walk" && e.onGround) {
           const ahead = e.vx > 0 ? e.x + e.w + 1 : e.x - 1;
           const below = tileAt(Math.floor(ahead / TILE), Math.floor((e.y + e.h + 2) / TILE));
           if (!isSolid(below) && below !== T.CLOUD) e.vx = -e.vx;
@@ -2520,7 +2566,10 @@
         }
       }
 
+      if (e.type === "gumicat") gumicatAI(e, dt);
+
       // プレイヤーとの接触
+      if (e.grace > 0) { e.grace -= dt; continue; }
       if (game.mode !== "play" || !overlap(e, p)) continue;
       if (p.star > 0) {
         p.combo++;
@@ -2543,6 +2592,10 @@
           }
         } else if (e.type === "pata") {
           killEnemy(e, 1, true);
+        } else if (e.type === "karatree") {
+          karatreeStomped(e);
+        } else if (e.type === "gumicat") {
+          gumicatStomped(e);
         }
         addScore(comboScore(p.combo), e.x, e.y - 8);
         p.combo++;
@@ -3425,10 +3478,28 @@
     ctx.drawImage(img, x, y);
   }
 
+  function drawBigFoe(e, cam) {
+    const dir = e.state === "rev" || e.state === "dash" ? e.dir : e.vx;
+    const im = window.PopoChars && PopoChars.img(e.type, 0, dir > 0);
+    if (!im) return;
+    let x = Math.round(e.x + e.w / 2 - im.width / 2 - cam);
+    let y = Math.round(e.y + e.h - im.height + 1);
+    if (x < -im.width || x > W + 4) return;
+    if (e.state === "walk") y -= Math.floor(e.t * 6) % 2;
+    if (e.state === "rev") x += Math.round(Math.sin(e.rt * 70));
+    if (e.state === "dead") {
+      ctx.save(); ctx.translate(x, y + im.height); ctx.scale(1, -1); ctx.drawImage(im, 0, 0); ctx.restore();
+      return;
+    }
+    ctx.drawImage(im, x, y);
+    if (e.state === "rev" && Math.floor(e.rt * 10) % 2 === 0) A.drawText(ctx, "!", x + im.width / 2, y - 8, "#ff5a5a", { align: "center", outline: A.OUTLINE });
+  }
+
   function drawEnemies() {
     const cam = L.cam;
     for (const e of L.enemies) {
       if (!e.active) continue;
+      if (e.type === "karatree" || e.type === "gumicat") { drawBigFoe(e, cam); continue; }
       const x = Math.round(e.x - 1 - cam);
       const y = Math.round(e.y + e.h - 16);
       if (x < -20 || x > W + 4) continue;
