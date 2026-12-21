@@ -288,7 +288,7 @@
       }
     }
     // こおった 海 (ところどころ)
-    const ICE = [[316, 200, 56, 11], [160, 214, 34, 10], [380, 186, 14, 26], [372, 214, 30, 10]];
+    const ICE = [[316, 200, 50, 10]]; // こおった 池 (スケート場)
     function ice(g) {
       blobs(g, ICE, 2, "#5a7ab0");
       blobs(g, ICE, 0, "#a8c8ec");
@@ -361,14 +361,18 @@
       c.width = W; c.height = H;
       const g = c.getContext("2d");
       // 海 (とおくは こい 青)。ゆきやまは 上が よぞら (sky に かく) なので 山の ふもとから 下だけ
-      g.fillStyle = C.sea;
+      g.fillStyle = kind === "snow" ? "#e2ebfa" : C.sea; // ゆきやまは 海なし。下は ひくい 雪の だいち
       g.fillRect(0, kind === "snow" ? HZ - 12 : 0, W, H);
+      if (kind === "snow") for (let i = 0; i < 260; i++) {
+        g.fillStyle = i % 3 ? "#cfdcf2" : "#ffffff";
+        g.fillRect(Math.floor(hash(i, 81) * W), HZ + Math.floor(hash(i, 82) * (H - HZ)), 2, 1);
+      }
       // 島の まわりの あさせ
       blobs(g, ISLAND, 16, C.ring[0]);
       blobs(g, ISLAND, 9, C.ring[1]);
       blobs(g, ISLAND, 4, C.ring[2]);
       if (kind === "snow") {
-        for (const T of K.TIERS) { blobs(g, T.blobs, 8, C.ring[0], T.h); blobs(g, T.blobs, 3, C.ring[1], T.h); }
+        for (const T of K.TIERS) blobs(g, T.blobs, 3, "rgba(90,110,170,0.25)", T.h); // がけの 下の かげ
         ice(g);
         tier(g, K.TIERS[0]);
         mountains(g); // 雪山の ふもとが おくの だんに つながる
@@ -736,7 +740,7 @@
         const isl = ISLAND[i % ISLAND.length];
         const x = isl[0] + Math.cos(a) * (isl[2] + 6 + Math.sin(t * 2 + i) * 1.5);
         const y = isl[1] + Math.sin(a) * (isl[3] + 6 + Math.sin(t * 2 + i) * 1.5);
-        if (kind === "snow" && y < HZ) continue;
+        if (kind === "snow") break; // ゆきやまに 海は ない
         ctx.fillRect(Math.round(x), Math.round(y), 4, 1);
       }
       const pals = env.popoPals || [];
