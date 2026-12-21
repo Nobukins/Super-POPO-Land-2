@@ -402,6 +402,7 @@
         g.putImageData(d, 0, 0);
       }
       const img = g.getImageData(0, 0, W, H).data;
+      if (kind === "snow") forest = makeForest((x, y) => { if (x < 0 || x >= W) return x < 0 && y > 100 && y < 122; const k = (y * W + x) * 4; return img[k] === 0xf4 && img[k + 1] === 0xf8 && img[k + 2] === 0xff && y < 134; });
       cliffAt = (x, y) => { const k = (Math.round(y) * W + Math.round(x)) * 4; return CLIFF.some((h) => img[k] === parseInt(h.slice(1, 3), 16) && img[k + 1] === parseInt(h.slice(3, 5), 16) && img[k + 2] === parseInt(h.slice(5, 7), 16)); };
       landMask = (x, y) => { const k = (Math.round(y) * W + Math.round(x)) * 4; return (img[k] === L0[0] && img[k + 1] === L0[1] && img[k + 2] === L0[2]) || (img[k] === 0xf4 && img[k + 1] === 0xf8 && img[k + 2] === 0xff); };
       const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -594,15 +595,31 @@
     }
 
     // ---- ポポゆきやまの かざり
-    const PINES = [[10, 102], [28, 98], [46, 96], [66, 98], [86, 100], [104, 104], [18, 114], [38, 112], [58, 112], [78, 114], [96, 118], [6, 128], [24, 126], [8, 146], [22, 140], [126, 112], [192, 100], [232, 96], [312, 100], [388, 112], [52, 150], [150, 170], [272, 150], [196, 140]];
-    function pine(x, y) {
-      ctx.fillStyle = "#3a2410"; ctx.fillRect(x - 1, y - 4, 3, 5);
+    const PINES = [[126, 112], [192, 100], [232, 96], [312, 100], [388, 112], [52, 150], [150, 170], [272, 150], [196, 140]];
+    function pine(x, y, sc = 1, far = 0) {
+      const S = (v) => Math.max(1, Math.round(v * sc));
+      ctx.fillStyle = "#3a2410"; ctx.fillRect(x - 1, y - S(4), sc < 0.8 ? 2 : 3, S(5));
+      const leaf = far > 0.5 ? "#2e5e5a" : far > 0 ? "#2a6c58" : "#2a7a5a";
       for (let k = 0; k < 3; k++) {
-        const w = 9 - k * 2, ty = y - 4 - k * 6;
-        ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.moveTo(x - w - 1, ty + 1); ctx.lineTo(x + 0.5, ty - 9); ctx.lineTo(x + w + 2, ty + 1); ctx.fill();
-        ctx.fillStyle = "#2a7a5a"; ctx.beginPath(); ctx.moveTo(x - w, ty); ctx.lineTo(x + 0.5, ty - 8); ctx.lineTo(x + w + 1, ty); ctx.fill();
-        ctx.fillStyle = "#ffffff"; ctx.fillRect(x - w + 1, ty - 1, w * 2 - 1, 1); ctx.fillRect(x - 1, ty - 7, 3, 2);
+        const w = (9 - k * 2) * sc, ty = y - S(4) - Math.round(k * 6 * sc), h = 8 * sc;
+        ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.moveTo(x - w - 1, ty + 1); ctx.lineTo(x + 0.5, ty - h - 1); ctx.lineTo(x + w + 2, ty + 1); ctx.fill();
+        ctx.fillStyle = leaf; ctx.beginPath(); ctx.moveTo(x - w, ty); ctx.lineTo(x + 0.5, ty - h); ctx.lineTo(x + w + 1, ty); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(x - w + 1), ty - 1, Math.max(1, Math.round(w * 2 - 1)), 1); ctx.fillRect(x - 1, Math.round(ty - h + 1), 3, 2);
       }
+    }
+    // 左上の 森: 上の だんの 雪の 上に、すこし ずつ ずらして 木を うえる (おくほど 小さい)
+    let forest = null;
+    function makeForest(isTop) {
+      const out = [];
+      for (let i = 0; i < 400 && out.length < 34; i++) {
+        const x = Math.round(hash(i, 91) * 120) - 4, y = 92 + Math.round(hash(i, 92) * 36);
+        if (!isTop(x, y) || !isTop(x, y + 4) || !isTop(x - 6, y) || !isTop(x + 6, y)) continue; // がけの きわは さける
+        if (out.some((q) => Math.abs(q.x - x) < 9 && Math.abs(q.y - y) < 5)) continue;
+        if (Math.abs(x - 150) < 16 && Math.abs(y - 116) < 20) continue; // 3-2 の まわり
+        const sc = 0.6 + (y - 92) / 36 * 0.4 + hash(i, 93) * 0.12;
+        out.push({ x, y, sc, far: 1 - (y - 92) / 36 });
+      }
+      return out;
     }
     function kamakura(x, y) { // かまくら (雪の おうち)
       ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(x, y, 13, 11, 0, Math.PI, 0); ctx.fill();
@@ -796,7 +813,7 @@
         if (st.sreveal && Math.floor(st.t * 10) % 2) { const p = secretPoint(upto); ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 6, 2, 2); }
       }
       // ヤシの木と パラソル (うしろから)
-      const props = kind === "snow" ? PINES.map((p) => ({ y: p[1], f: () => pine(p[0], p[1]) }))
+      const props = kind === "snow" ? PINES.map((p) => ({ y: p[1], f: () => pine(p[0], p[1]) })).concat((forest || []).map((q) => ({ y: q.y, f: () => pine(q.x, q.y, q.sc, q.far) })))
         : [...PALMS.map((p) => ({ y: p[1], f: () => palm(p[0], p[1], p[2], t) })), ...PARASOLS.map((p) => ({ y: p[1], f: () => parasol(p[0], p[1], p[2]) }))];
       props.sort((a, b) => a.y - b.y).forEach((p) => p.f());
       for (let i = 0; i < NODES.length; i++) drawNode(i);
