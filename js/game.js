@@ -3991,16 +3991,17 @@
       ctx.fillStyle = "#4ab0e8"; ctx.fillRect(-5, -18, 2, 5);
       ctx.fillStyle = "#5ad08a"; ctx.fillRect(1, -18, 2, 5);
     }
-    // ∩°∩ の くち
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = "#4ab0e8"; ctx.beginPath(); ctx.arc(-6, -5, 3, Math.PI * 1.05, Math.PI * 2.05); ctx.stroke();
-    ctx.strokeStyle = "#8ad84a"; ctx.beginPath(); ctx.arc(4, -5, 3, Math.PI * 0.95, Math.PI * 1.95); ctx.stroke();
-    ctx.strokeStyle = "#5ad0b0"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(-1, -7, 1.2, 0, Math.PI * 2); ctx.stroke();
+    // くちは 目の 下に 赤い 1マス
+    // ∩ ∩ の 黒い 手
+    ctx.lineWidth = 2; ctx.strokeStyle = O;
+    ctx.beginPath(); ctx.arc(-6, -4, 3, Math.PI * 1.05, Math.PI * 2.05); ctx.stroke();
+    ctx.beginPath(); ctx.arc(4, -4, 3, Math.PI * 0.95, Math.PI * 1.95); ctx.stroke();
     // こわがって あせ / うれしくて ランタンを もつ
     if (!b.happy) {
       ctx.fillStyle = "#8ad0ff"; ctx.fillRect(9, -18 + Math.floor(b.t * 6) % 4, 2, 3);
     }
     ctx.restore();
+    ctx.fillStyle = "#e83a3a"; ctx.fillRect(Math.round(x - b.face * 1.3) - 1, y - 14, 2, 2); // くちは 目の 下に 赤い 1マス
     if (b.happy) drawLantern(x + b.face * 21, y - 5, true);
   }
   function drawBakeTalk() {
