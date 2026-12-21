@@ -70,6 +70,13 @@
   });
   // ---- ポポみなと (js/harbor.js)。ワールド 1 を クリアすると 入れる
   const harbor = window.PopoHarbor.create({ ctx, W, H, A, Input, Snd });
+  // ---- ポポせきしょ (js/sekisho.js)。2-B で たいちょうを たおすと 入れる
+  const sekisho = window.PopoSekisho.create({ ctx, W, H, A, Input, Snd });
+  function openSekisho(fromRight) {
+    game.mode = "sekisho";
+    game.modeTime = 0;
+    sekisho.open(fromRight);
+  }
   // ---- ワールド 2 ポポ諸島 (js/beachmap.js)
   const W2_JP = ["ゆうやけ クラゲかいがん", "しおの みちひき"];
   const beachMap = window.PopoBeachMap.create({
@@ -3199,6 +3206,7 @@
         const pick = beachMap.update(dt, tap);
         if (pick === -2) openMap(Levels.count, undefined, true); // ふねで はらっぱの みなとへ
         else if (pick === -4) openSnow(-1, undefined, true); // せきしょの 先の 道を とおって ゆきやまへ
+        else if (pick === -5) openSekisho(false); // せきしょの 中へ
         else if (pick >= 0) {
           game.levelIndex = pick;
           game.checkpoint = null;
@@ -3214,6 +3222,12 @@
           game.checkpoint = null;
           startIntro();
         }
+        break;
+      }
+      case "sekisho": {
+        const r = sekisho.update(dt, tap);
+        if (r === "left") openBeach(beachMap.GATE);
+        else if (r === "right") openSnow(-1, undefined, true); // せきしょを ぬけて ゆきやまへ
         break;
       }
       case "harbor":
@@ -4360,6 +4374,7 @@
       case "snow": snowMap.draw(); return;
       case "village": village.draw(); return;
       case "harbor": harbor.draw(); return;
+      case "sekisho": sekisho.draw(); return;
     }
     drawWorld();
     drawHUD();
@@ -4454,7 +4469,7 @@
   }
 
   // デバッグ・テスト用
-  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, beachMap, snowMap, openBeach, openSnow, newGame, loadLevel, update, draw };
+  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, beachMap, snowMap, openBeach, openSnow, newGame, loadLevel, update, draw };
 
   requestAnimationFrame(frame);
 })();
