@@ -3086,7 +3086,16 @@
   function updateGoal(dt) {
     const p = player;
     const baseY = 11 * TILE;
-    if (game.goalPhase === "slide") {
+    if (game.goalPhase === "mission") { // バケに ランタンを わたした → MISSION CLEAR!
+      p.vx = 0;
+      p.vy = Math.min(p.vy + PHYS.gravityFall * dt, PHYS.maxFall);
+      p.onGround = moveBody(p, dt).hitBottom;
+      if (L.bake) updateBake(dt);
+      if (L.bake.pay <= 0 && game.modeTime > 3.2) {
+        game.goalPhase = "tally";
+        game.modeTime = 0;
+      }
+    } else if (game.goalPhase === "slide") {
       p.y = Math.min(p.y + 150 * dt, baseY - p.h);
       L.flagY = Math.min(L.flagY + 150 * dt, baseY - 14);
       if (p.y >= baseY - p.h && L.flagY >= baseY - 14) {
@@ -3923,7 +3932,13 @@
       b.happy = true; b.joy = 0; b.pay = 200;
       bakeDone = true;
       try { localStorage.setItem("popo2.bake", "1"); } catch (e) { /* storage unavailable */ }
-      Snd.play("oneup");
+      Snd.stopMusic();
+      Snd.play("clear");
+      b.mission = true;
+      player.vx = 0;
+      game.mode = "goal";
+      game.goalPhase = "mission";
+      game.modeTime = 0;
     }
     if (b.happy) b.joy += dt;
     if (b.pay > 0 && b.joy > 0.6) { // おれいの 200 コイン (ちゃりんちゃりん 出てくる)
@@ -4006,7 +4021,7 @@
   }
   function drawBakeTalk() {
     const b = L.bake;
-    if (!b.near || game.mode !== "play") return;
+    if (!b.near || (game.mode !== "play" && !(game.mode === "goal" && game.goalPhase === "mission"))) return;
     let lines;
     if (b.happy) lines = b.joy < 4 ? ["ありがとう!", "おれいの 200コインだよ!"] : ["ランタンが あるから", "もう こわくないよ!"];
     else if (game.bakeCarry) lines = ["あっ、ランタン!", "ぼくの ところまで もってきて!"];
@@ -4718,7 +4733,10 @@
     if (game.mode === "play" && game.modeTime < 1.2) {
       A.drawText(ctx, L.title, W / 2, 48, "#ffffff", { align: "center", outline: A.OUTLINE });
     }
-    if (game.mode === "goal" && game.goalPhase === "tally") {
+    if (game.mode === "goal" && (game.goalPhase === "mission" || (game.goalPhase === "tally" && L.bake && L.bake.mission))) {
+      const sc = game.goalPhase === "mission" ? Math.min(1, game.modeTime * 3) : 1;
+      if (sc > 0.3) A.drawText(ctx, "MISSION CLEAR!", W / 2, 40, game.frame % 16 < 8 ? "#ffd23a" : "#fff6a0", { align: "center", outline: A.OUTLINE, scale: 2 });
+    } else if (game.mode === "goal" && game.goalPhase === "tally") {
       A.drawText(ctx, "COURSE CLEAR!", W / 2, 64, "#ffd23a", { align: "center", outline: A.OUTLINE, scale: 2 });
     }
   }
