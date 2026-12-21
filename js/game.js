@@ -98,10 +98,10 @@
   try { gateBeaten = localStorage.getItem("popo2.w2gate") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ワールド 3 ポポゆきやま (js/beachmap.js の kind: "snow")
   const W3_JP = ["つるつる こおりの みち", "カラツリーの もり", "オバケやしき"];
-  // オバケやしきの バケ (湊の キャラ): 2 回目に 来ると スタートに いて、ランタンを たのまれる
+  // オバケやしきの バケ (湊の キャラ): ステージを クリアしたあと スタートに いて、ランタンを たのまれる
   const OBAKE = Levels.byName("3-3");
-  let obakeVisits = 0, bakeDone = false;
-  try { obakeVisits = Number(localStorage.getItem("popo2.obakev")) || 0; bakeDone = localStorage.getItem("popo2.bake") === "1"; } catch (e) { /* storage unavailable */ }
+  let obakeCleared = false, bakeDone = false;
+  try { obakeCleared = localStorage.getItem("popo2.obakeclear") === "1"; bakeDone = localStorage.getItem("popo2.bake") === "1"; } catch (e) { /* storage unavailable */ }
   const snowMap = window.PopoBeachMap.create({
     kind: "snow", ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
@@ -287,7 +287,7 @@
     if (lv.king) kingInit(lv);
     if (lv.dokuro) dokuroInit(lv);
     L.bake = null; L.lantern = null;
-    if (index === OBAKE && (obakeVisits >= 2 || bakeDone)) {
+    if (index === OBAKE && (obakeCleared || bakeDone)) {
       L.bake = { x: 5 * TILE + 8, y: 12 * TILE - 6, t: 0, happy: bakeDone, pay: 0, near: false, face: -1, joy: 0 };
       if (!bakeDone && !game.bakeCarry) L.lantern = { x: 101 * TILE + 8, y: 5 * TILE, t: 0 };
     }
@@ -3156,6 +3156,10 @@
         } else if (L.world === 3) {
           game.checkpoint = null;
           const k = w3Local(game.levelIndex);
+          if (game.levelIndex === OBAKE && !obakeCleared) {
+            obakeCleared = true;
+            try { localStorage.setItem("popo2.obakeclear", "1"); } catch (e) { /* storage unavailable */ }
+          }
           openSnow(k, k + 1);
         } else if (L.secret) {
           // ひみつの池から もどる: 池の そばの 1-3 に
@@ -3358,10 +3362,6 @@
         const pick = snowMap.update(dt, tap);
         if (pick === -2) openBeach(beachMap.GATE); // 道を もどって せきしょへ
         else if (pick >= 0) {
-          if (pick === OBAKE) {
-            obakeVisits++;
-            try { localStorage.setItem("popo2.obakev", String(obakeVisits)); } catch (e) { /* storage unavailable */ }
-          }
           game.bakeCarry = false;
           game.levelIndex = pick;
           game.checkpoint = null;
