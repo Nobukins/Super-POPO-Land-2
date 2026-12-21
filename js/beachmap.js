@@ -1,7 +1,7 @@
 // 島の ワールドマップ (ワールド 2: ポポ諸島 / ワールド 3: ポポゆきやま)
 // ポポ諸島: 南の 海に 小さい 島と 岩礁 (がんしょう) が あつまった ところ。コースは 1 つずつ べつの 島に あって、
 //   木の 橋で つながっている。ヤシの木と パラソル、うきわで 泳ぐ ポポ、すなの お城、さんご、岩に くだける なみ。
-// ポポゆきやま: 北の 雪の 島。雪の つもった もみの木、かまくら、雪だるま、こおった 池で スケートする ポポ。
+// ポポゆきやま: 北の 雪の 島。雪の つもった もみの木、かまくら、雪だるま、こおった 海で スケートする ポポ。
 // 前の ワールドを クリアすると、ふねで 来られる。ふなつきば (点の 番号 -1) から ふねで 前の ワールドへ もどれる。
 // ポポ諸島の 2-2 で ↑ を おすと、ゆきやまへ つづく 道の せきしょ (env.gate)。ボスを たおすと そのまま とおって ゆきやまへ。あとは ↑ か A で とおれる。
 // ゆきやまの 入り口 (ROAD) からは 道を もどって せきしょへ 帰れる。
@@ -42,7 +42,12 @@
         { x: 100, y: 156, bend: -12 }, { x: 150, y: 116, bend: 14 }, { x: 218, y: 150, bend: -16 },
         { x: 276, y: 108, bend: 12 }, { x: 342, y: 116, bend: 0 },
       ],
-      ISLAND: [[94, 146, 70, 42], [44, 186, 18, 16], [40, 212, 22, 16], [170, 124, 74, 52], [254, 130, 70, 46], [318, 100, 58, 50]],
+      ISLAND: [],
+      // だんだんの 雪の だいち (おくの だんは 雪山に つながる)。h は がけの 高さ
+      TIERS: [
+        { h: 20, blobs: [[262, 98, 140, 26], [150, 112, 38, 14], [374, 122, 30, 20], [50, 104, 70, 14], [-6, 120, 24, 22]] },
+        { h: 14, blobs: [[98, 158, 64, 26], [206, 158, 72, 22], [300, 150, 40, 14], [44, 192, 22, 22], [40, 218, 24, 16]] },
+      ],
       col: { sea: "#1e4a8a", seaHi: "#4a7ac0", seaLo: "#163a70", ring: ["#2e5e9e", "#5a8ac8", "#a8cce8"], edge: "#8aa8c8", land: "#f4f8ff", dot: ["#d8e6f4", "#ffffff"], path: ["#7a9ac0", "#ffffff"], wave: "rgba(220,240,255,0.8)" },
     },
   };
@@ -251,10 +256,39 @@
         }
       }
       // ふもとの もや
-      for (let i = 0; i < 5; i++) { g.fillStyle = `rgba(200,215,255,${0.07 * (5 - i)})`; g.fillRect(0, HZ - 6 + i * 2, W, 2); }
+      for (let i = 0; i < 6; i++) { g.fillStyle = `rgba(244,248,255,${0.16 * (i + 1)})`; g.fillRect(0, HZ - 10 + i * 2, W, 2); }
+    }
+    // だんの がけ (こおりの かべ) と 上の 雪
+    const CLIFF = ["#3a4a88", "#6a86c4", "#8aa6dc", "#5a74b0", "#a8c0ec"];
+    let cliffAt = null;
+    function tier(g, T) {
+      for (let d = T.h; d >= 1; d--) blobs(g, T.blobs, 0, d === T.h ? CLIFF[0] : d > T.h * 0.45 ? CLIFF[1] : CLIFF[2], d);
+      // がけの たての すじ
+      const id = g.getImageData(0, 0, W, H), q = id.data;
+      const c1 = [0x6a, 0x86, 0xc4], c2 = [0x8a, 0xa6, 0xdc];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const k = (y * W + x) * 4;
+        const is1 = q[k] === c1[0] && q[k + 1] === c1[1] && q[k + 2] === c1[2], is2 = q[k] === c2[0] && q[k + 1] === c2[1] && q[k + 2] === c2[2];
+        if (!is1 && !is2) continue;
+        const m = (x + Math.floor(hash(Math.floor(x / 5), 3) * 3)) % 6;
+        if (m === 0) { q[k] = 0x5a; q[k + 1] = 0x74; q[k + 2] = 0xb0; }
+        else if (m === 2 && is2) { q[k] = 0xa8; q[k + 1] = 0xc0; q[k + 2] = 0xec; }
+      }
+      g.putImageData(id, 0, 0);
+      blobs(g, T.blobs, 0, "#c4d4ee", 1); // ふちの かげ
+      blobs(g, T.blobs, 0, C.land, 0);
+      // つらら
+      const id2 = g.getImageData(0, 0, W, H), r = id2.data;
+      g.fillStyle = "#ffffff";
+      for (let x = 1; x < W - 1; x++) for (let y = 1; y < H - 4; y++) {
+        const k = (y * W + x) * 4, ku = ((y - 1) * W + x) * 4;
+        if (r[ku] === 0xc4 && r[ku + 1] === 0xd4 && r[k] !== 0xc4 && r[k] !== 0xf4 && hash(x, y) < 0.35) {
+          g.fillRect(x, y, 1, 1 + Math.floor(hash(y, x) * 3));
+        }
+      }
     }
     // こおった 海 (ところどころ)
-    const ICE = [[300, 210, 74, 18], [378, 164, 18, 34], [8, 128, 14, 34], [150, 214, 30, 10]];
+    const ICE = [[316, 200, 56, 11], [160, 214, 34, 10], [380, 186, 14, 26], [372, 214, 30, 10]];
     function ice(g) {
       blobs(g, ICE, 2, "#5a7ab0");
       blobs(g, ICE, 0, "#a8c8ec");
@@ -333,11 +367,16 @@
       blobs(g, ISLAND, 16, C.ring[0]);
       blobs(g, ISLAND, 9, C.ring[1]);
       blobs(g, ISLAND, 4, C.ring[2]);
-      if (kind === "snow") ice(g);
+      if (kind === "snow") {
+        for (const T of K.TIERS) { blobs(g, T.blobs, 8, C.ring[0], T.h); blobs(g, T.blobs, 3, C.ring[1], T.h); }
+        ice(g);
+        tier(g, K.TIERS[0]);
+        mountains(g); // 雪山の ふもとが おくの だんに つながる
+        for (const T of K.TIERS.slice(1)) tier(g, T);
+      }
       // すなはま / 雪原
       blobs(g, ISLAND, 1, C.edge);
       blobs(g, ISLAND, 0, C.land);
-      if (kind === "snow") mountains(g); // 雪山は いちばん 前 (島の おくを かくす)
       // さんご (あさせの 中の ピンクと オレンジ)
       for (const [x, y] of K.CORALS || []) {
         for (const [dx, dy, c] of [[0, 0, "#ff7a9a"], [3, 1, "#ffa860"], [-3, 2, "#ff9ac8"], [1, 3, "#ff7a9a"], [5, -1, "#ffd0e0"]]) {
@@ -359,6 +398,7 @@
         g.putImageData(d, 0, 0);
       }
       const img = g.getImageData(0, 0, W, H).data;
+      cliffAt = (x, y) => { const k = (Math.round(y) * W + Math.round(x)) * 4; return CLIFF.some((h) => img[k] === parseInt(h.slice(1, 3), 16) && img[k + 1] === parseInt(h.slice(3, 5), 16) && img[k + 2] === parseInt(h.slice(5, 7), 16)); };
       landMask = (x, y) => { const k = (Math.round(y) * W + Math.round(x)) * 4; return (img[k] === L0[0] && img[k + 1] === L0[1] && img[k + 2] === L0[2]) || (img[k] === 0xf4 && img[k + 1] === 0xf8 && img[k + 2] === 0xff); };
       const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
       const L0 = rgb(C.land), S0 = rgb(C.sea);
@@ -382,12 +422,6 @@
         }
         g.fillStyle = i % 2 ? C.seaHi : C.seaLo;
         g.fillRect(x, y, 4, 1);
-      }
-      if (kind === "snow") {
-        // こおった 池 (スケート場)
-        g.fillStyle = "#8aa8c8"; g.beginPath(); g.ellipse(214, 188, 26, 9, 0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = "#c8e8ff"; g.beginPath(); g.ellipse(214, 188, 25, 8, 0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = "#ffffff"; g.fillRect(200, 185, 8, 1); g.fillRect(222, 190, 6, 1);
       }
       if (K.road) return c; // ゆきやまは ふなつきばの かわりに 道 (draw で かく)
       // ふなつきば (木の さんばし)
@@ -507,6 +541,11 @@
           ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) + 7, 3, 1);
           continue;
         }
+        if (kind === "snow" && cliffAt && cliffAt(p.x, p.y)) { // がけは こおりの かいだん
+          ctx.fillStyle = "#3a4a88"; ctx.fillRect(Math.round(p.x) - 4, Math.round(p.y) - 1, 9, 4);
+          ctx.fillStyle = "#e8f4ff"; ctx.fillRect(Math.round(p.x) - 4, Math.round(p.y) - 2, 9, 2);
+          continue;
+        }
         ctx.fillStyle = C.path[0];
         ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 1, 5, 4);
         ctx.fillStyle = C.path[1];
@@ -551,7 +590,7 @@
     }
 
     // ---- ポポゆきやまの かざり
-    const PINES = [[64, 124], [122, 104], [136, 172], [244, 110], [262, 172], [318, 146], [366, 128], [292, 150]];
+    const PINES = [[126, 112], [192, 100], [232, 96], [312, 100], [388, 112], [52, 150], [150, 170], [272, 150], [196, 140]];
     function pine(x, y) {
       ctx.fillStyle = "#3a2410"; ctx.fillRect(x - 1, y - 4, 3, 5);
       for (let k = 0; k < 3; k++) {
@@ -711,12 +750,12 @@
         ctx.drawImage(A.popoFrame(Math.floor(t * 2) % 2 ? "idle" : "jump", "bcastle", pals[1] || null), 64, 152, 16, 16);
       } else {
         // ポポたち: こおった 池で スケート、かまくら、雪だるま
-        skater(214, 188, pals[0], "sskate0", t, 0);
-        skater(214, 186, pals[1], "sskate1", t, 2.5);
-        kamakura(70, 160);
-        kamakura(316, 176);
-        snowman(186, 176, t);
-        snowman(352, 150, t + 1);
+        skater(316, 199, pals[0], "sskate0", t, 0);
+        skater(316, 197, pals[1], "sskate1", t, 2.5);
+        kamakura(66, 160);
+        kamakura(246, 166);
+        snowman(178, 168, t);
+        snowman(366, 124, t + 1);
       }
       // 道
       drawPath(-1, 1, false);
