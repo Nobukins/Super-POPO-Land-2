@@ -128,6 +128,16 @@
       pipe: "#5ac8c0", pipeDark: "#1a6a6a", pipeLight: "#b0f0e8",
       lift: "#ffffff", liftDark: "#8aa8d0",
     },
+    // オバケやしき (3-3): むらさきの かべ紙、木の ゆかに 赤い じゅうたん
+    obake: {
+      bands: ["#120a22", "#170d2c", "#1c1034", "#21133c", "#261644"],
+      ground: "#6a4a3a", groundDark: "#3a261e", groundLight: "#8a6a50",
+      top: "#a8344a", topDark: "#6a1a2e", topLight: "#e06a7a",
+      brick: "#5a3a7a", brickDark: "#241438", brickLight: "#8a6ab0",
+      hard: "#4a3a5a", hardDark: "#221a2e", hardLight: "#7a6a90",
+      pipe: "#5a8a7a", pipeDark: "#24423a", pipeLight: "#9ac8b8",
+      lift: "#8a6a4a", liftDark: "#3a2a1a",
+    },
     // ひみつの池 (水の中)
     pond: {
       bands: ["#3aa0d8", "#3090c8", "#2a80b8", "#2470a8", "#1e6098"],
@@ -620,6 +630,43 @@
     });
   }
 
+  // オバケやしきの おく: しまもようの かべ紙、月と 雪が 見える まど、がくぶち、しょく台
+  function obakeLayer() {
+    return paint(512, 224, (g, p, r) => {
+      r(0, 0, 512, 224, "#1c1034");
+      for (let x = 0; x < 512; x += 16) { r(x, 0, 8, 224, "#21143e"); r(x + 3, 0, 1, 224, "#2a1a4a"); }
+      for (let x = 0; x < 512; x += 16) for (let y = 8; y < 224; y += 24) { r(x + 10, y, 3, 3, "#33215a"); r(x + 11, y - 1, 1, 5, "#33215a"); r(x + 9, y + 1, 5, 1, "#33215a"); }
+      r(0, 150, 512, 4, "#3a2418"); r(0, 154, 512, 70, "#2a1a14");
+      for (let x = 0; x < 512; x += 24) r(x, 154, 1, 70, "#1a100c");
+      // まど (月と 雪)
+      for (const wx of [40, 296]) {
+        r(wx - 2, 28, 68, 96, "#0a0614"); r(wx, 30, 64, 92, "#1a2a5a");
+        for (let i = 0; i < 30; i++) r(wx + 2 + (hash(i, wx) % 60), 32 + (hash(wx, i) % 86), 1, 1, "#ffffff");
+        g.fillStyle = "#fff8d8"; g.beginPath(); g.arc(wx + 44, 54, 10, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#1a2a5a"; g.beginPath(); g.arc(wx + 49, 51, 9, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#4a5a8a"; g.beginPath(); g.moveTo(wx, 122); g.lineTo(wx + 22, 92); g.lineTo(wx + 40, 108); g.lineTo(wx + 52, 96); g.lineTo(wx + 64, 110); g.lineTo(wx + 64, 122); g.fill();
+        r(wx + 31, 30, 2, 92, "#3a2418"); r(wx, 74, 64, 2, "#3a2418");
+        g.fillStyle = "#3a2418"; g.beginPath(); g.moveTo(wx - 4, 30); g.quadraticCurveTo(wx + 32, 6, wx + 68, 30); g.lineTo(wx + 68, 34); g.quadraticCurveTo(wx + 32, 12, wx - 4, 34); g.fill();
+        r(wx - 6, 122, 76, 5, "#4a3020");
+        // ぼろぼろの カーテン
+        for (const [cx, d] of [[wx - 2, 1], [wx + 66, -1]]) for (let k = 0; k < 14; k++) r(cx - (d < 0 ? 13 - k : 0) + (d < 0 ? 0 : 0), 30 + k * 4, 14 - k, 4, k % 2 ? "#5a1a2a" : "#6a2234");
+      }
+      // がくぶち (目が ぎょろり)
+      for (const [fx, fy] of [[176, 46], [430, 60]]) {
+        r(fx - 3, fy - 3, 42, 50, "#c89a3a"); r(fx - 1, fy - 1, 38, 46, "#7a5418"); r(fx, fy, 36, 44, "#2a3a2a");
+        g.fillStyle = "#4a6a4a"; g.beginPath(); g.ellipse(fx + 18, fy + 26, 11, 13, 0, 0, Math.PI * 2); g.fill();
+        r(fx + 11, fy + 22, 5, 4, "#ffffff"); r(fx + 20, fy + 22, 5, 4, "#ffffff"); r(fx + 13, fy + 23, 2, 2, "#d03a3a"); r(fx + 22, fy + 23, 2, 2, "#d03a3a");
+        r(fx + 13, fy + 32, 10, 2, "#1a2a1a");
+      }
+      // くもの す
+      g.strokeStyle = "rgba(200,190,230,0.35)"; g.lineWidth = 1;
+      for (const [sx, sy] of [[0, 0], [250, 0]]) {
+        for (let k = 1; k <= 4; k++) { g.beginPath(); g.arc(sx, sy, k * 9, 0, Math.PI / 2); g.stroke(); }
+        for (let a = 0; a <= 4; a++) { g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(a * Math.PI / 8) * 40, sy + Math.sin(a * Math.PI / 8) * 40); g.stroke(); }
+      }
+    });
+  }
+
   function buildBackground(themeName) {
     const th = THEMES[themeName];
     const layers = [];
@@ -643,6 +690,8 @@
       layers.push({ c: cloudsLayer("#ffe0e8", "#ffb0c0", 4, 11, 60), par: 0.12, y: 6 });
     } else if (themeName === "pond") {
       layers.push({ c: pondLayer(), par: 0.3, y: 0 });
+    } else if (themeName === "obake") {
+      layers.push({ c: obakeLayer(), par: 0.4, y: 0 });
     } else if (themeName === "swamp") {
       layers.push({ c: cloudsLayer("#4a5a58", "#3e4c4a", 5, 3, 70), par: 0.1, y: 6 });
       layers.push({ c: swampLayer(), par: 0.35, y: 0 });
@@ -852,6 +901,16 @@
   };
   const topRow = (rows) => rows.findIndex((r) => r.includes("1"));
   const ENEMY_VARIANTS = {
+    // オバケやしき: すけた ような うすい むらさき
+    obake: {
+      pal: {
+        gumi: { 2: "#b8a8e8", 3: "#ece4ff" },
+        kara: { 2: "#8a7ab8", 3: "#3a2a5a", 4: "#e8e0ff" },
+        toge: { 2: "#7a5ab8", 3: "#e8dcff", 6: "#d0c0ff" },
+        pata: { 2: "#5a4a7a", 3: "#c8b8f0", 4: "#ff6a8a" },
+      },
+      deco(kind, rows) { return rows; },
+    },
     // ポポビーチ: カモメパタ (白い からだ、はいいろの つばさ、オレンジの くちばし)
     beach: {
       pal: { pata: { 2: "#f8f8fc", 3: "#9ab8d8", 4: "#ffe040", 7: "#ff9a20", 8: "#4a5a78" } },

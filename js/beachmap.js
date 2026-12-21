@@ -726,6 +726,24 @@
       A.drawText(ctx, env.gate.name, x, y + 6, gateOpen() ? "#ffffff" : "#d8d0c0", { align: "center", outline: O });
     }
 
+    // 3-3 の 目じるし: 小さな オバケやしきと ふわふわ オバケ
+    function obakeMark(x, y, t) {
+      const O = "#1a1030";
+      ctx.fillStyle = O; ctx.fillRect(x - 11, y - 18, 22, 18);
+      ctx.fillStyle = "#5a3a7a"; ctx.fillRect(x - 10, y - 17, 20, 17);
+      ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(x - 14, y - 17); ctx.lineTo(x, y - 29); ctx.lineTo(x + 14, y - 17); ctx.fill();
+      ctx.fillStyle = "#3a2a4a"; ctx.beginPath(); ctx.moveTo(x - 11, y - 18); ctx.lineTo(x, y - 27); ctx.lineTo(x + 11, y - 18); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(x - 6, y - 22); ctx.lineTo(x, y - 27); ctx.lineTo(x + 6, y - 22); ctx.fill();
+      const on = Math.floor(t * 2) % 3 !== 0;
+      ctx.fillStyle = on ? "#ffd23a" : "#2a1a3a"; ctx.fillRect(x - 7, y - 14, 4, 4); ctx.fillRect(x + 3, y - 14, 4, 4);
+      ctx.fillStyle = O; ctx.fillRect(x - 3, y - 8, 6, 8);
+      const gy = y - 34 + Math.sin(t * 2) * 2, gx = x + 12;
+      ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 1.3);
+      ctx.fillStyle = "#f4f0ff"; ctx.beginPath(); ctx.arc(gx, gy, 4, Math.PI, 0); ctx.fill(); ctx.fillRect(gx - 4, gy, 8, 4);
+      ctx.fillStyle = O; ctx.fillRect(gx - 2, gy - 1, 1, 2); ctx.fillRect(gx + 1, gy - 1, 1, 2);
+      ctx.globalAlpha = 1;
+    }
+
     function drawNode(i) {
       const n = NODES[i];
       const real = i < stages.length;
@@ -735,6 +753,8 @@
       ctx.fillStyle = open ? "#ff69b4" : "#a89a8a"; ctx.beginPath(); ctx.ellipse(n.x, n.y, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
       if (real && i === 0) (kind === "snow" ? iceMark : jellyMark)(n.x, n.y - 2, st.t);
       else if (real && i === 1 && kind === "beach") tideMark(n.x, n.y - 2, st.t);
+      else if (real && i === 1 && kind === "snow") pine(n.x, n.y - 2, 0.9); // 3-2 カラツリーの もり
+      else if (real && i === 2 && kind === "snow") obakeMark(n.x, n.y - 2, st.t);
       else if (!real) {
         // まだ ない コース: 「?」の かんばん
         ctx.fillStyle = "#5a3418"; ctx.fillRect(n.x - 1, n.y - 12, 2, 10);

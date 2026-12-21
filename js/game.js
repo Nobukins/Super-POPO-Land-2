@@ -46,7 +46,7 @@
 
   // ------------------------------------------------------------ 共通アセット
   // ステージのテーマで敵の見た目が変わる (毒沼 / 溶岩城)
-  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach" };
+  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", obake: "obake" };
   const enemyArtSets = {};
   const enemyArtFor = (theme) => {
     const v = ENEMY_VARIANT[theme] || "normal";
@@ -97,7 +97,7 @@
   let gateBeaten = false; // せきしょの ボスを たおした
   try { gateBeaten = localStorage.getItem("popo2.w2gate") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ワールド 3 ポポゆきやま (js/beachmap.js の kind: "snow")
-  const W3_JP = ["つるつる こおりの みち", "カラツリーの もり"];
+  const W3_JP = ["つるつる こおりの みち", "カラツリーの もり", "オバケやしき"];
   const snowMap = window.PopoBeachMap.create({
     kind: "snow", ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
@@ -212,6 +212,7 @@
       checkpoints: lv.deco.filter((d) => d.kind === "checkpoint").map((d) => ({ ...d, on: false })),
       signs: lv.deco.filter((d) => d.kind === "sign"),
       tips: lv.deco.filter((d) => d.kind === "tip"),
+      candles: lv.deco.filter((d) => d.kind === "candle"),
       cam: 0,
       timeLeft: lv.time,
       timeAcc: 0,
@@ -305,6 +306,10 @@
     // 湊の キャラ: カラツリー (かざりの ついた 大きな カラ) と グミウィール キャタピラー
     if (type === "karatree") { e.w = 24; e.h = 28; e.x = x - 4; e.y = bottom - e.h; e.vx = -20; }
     if (type === "gumicat") { e.w = 32; e.h = 30; e.x = x - 8; e.y = bottom - e.h; e.vx = -26; }
+    // オバケやしきの オバケ
+    if (type === "yurei") { e.w = 14; e.h = 14; e.baseY = e.y - 6; e.y = e.baseY; e.vx = -24; e.t = Math.random() * 3; }
+    if (type === "chochin") { e.w = 14; e.h = 18; e.y = bottom - e.h; e.vx = 0; e.wait = Math.random() * 0.6; }
+    if (type === "karakasa") { e.w = 14; e.h = 22; e.y = bottom - e.h; e.vx = 0; e.wait = Math.random() * 0.8; }
     L.enemies.push(e);
     return e;
   }
@@ -2500,6 +2505,64 @@
     Snd.play("kick");
   }
 
+  // ふわふわおばけ の すけぐあい (2.4 びょう 見えて、0.4 で きえて、1.3 びょう きえたまま、0.4 で 出てくる)
+  function yureiAlpha(e) {
+    if (e.state === "dead") return 1;
+    const c = (e.t % 4.5);
+    if (c < 2.4) return 1;
+    if (c < 2.8) return 1 - (c - 2.4) / 0.4;
+    if (c < 4.1) return 0;
+    return (c - 4.1) / 0.4;
+  }
+  function drawObake(e, cam) {
+    const O = A.OUTLINE;
+    const x = Math.round(e.x - cam), y = Math.round(e.y);
+    if (x < -30 || x > W + 10) return;
+    const face = e.type === "yurei" ? (e.vx > 0 ? 1 : -1) : (e.face || -1);
+    ctx.save();
+    if (e.state === "dead") { ctx.translate(x + 7, y + e.h); ctx.scale(1, -1); ctx.translate(-x - 7, -y); }
+    if (e.type === "yurei") {
+      ctx.globalAlpha = Math.max(0.12, yureiAlpha(e) * 0.92);
+      const wv = Math.floor(e.t * 8) % 2;
+      ctx.fillStyle = O; ctx.beginPath(); ctx.arc(x + 7, y + 6, 8, Math.PI, 0); ctx.lineTo(x + 15, y + 15); ctx.lineTo(x - 1, y + 15); ctx.fill();
+      ctx.fillStyle = "#f4f0ff"; ctx.beginPath(); ctx.arc(x + 7, y + 6, 7, Math.PI, 0); ctx.lineTo(x + 14, y + 13); ctx.lineTo(x, y + 13); ctx.fill();
+      for (let k = 0; k < 4; k++) { ctx.fillStyle = O; ctx.fillRect(x + k * 4 - 1, y + 13, 4, 3 + ((k + wv) % 2)); ctx.fillStyle = "#f4f0ff"; ctx.fillRect(x + k * 4, y + 13, 2, 2 + ((k + wv) % 2)); }
+      ctx.fillStyle = "#c8c0e8"; ctx.fillRect(x + 1, y + 9, 12, 2);
+      const ex = x + 7 + face * 2;
+      ctx.fillStyle = O; ctx.fillRect(ex - 3, y + 4, 2, 3); ctx.fillRect(ex + 2, y + 4, 2, 3);
+      ctx.fillStyle = "#ff7aa8"; ctx.fillRect(ex - 1, y + 9, 2, 2); // べろ
+      // しょっかく (ポポランドの オバケ)
+      ctx.fillStyle = O; ctx.fillRect(x + 3, y - 4, 1, 3); ctx.fillRect(x + 11, y - 4, 1, 3);
+      ctx.fillStyle = "#b8a8ff"; ctx.fillRect(x + 2, y - 6, 3, 3); ctx.fillRect(x + 10, y - 6, 3, 3);
+    } else if (e.type === "chochin") {
+      const squash = e.state === "flat" ? 0.4 : e.onGround && e.wait < 0.15 ? 0.85 : 1;
+      const h = Math.round(18 * squash), top = y + e.h - h;
+      ctx.fillStyle = O; ctx.fillRect(x + 3, top - 2, 9, 3); ctx.fillRect(x + 3, y + e.h - 2, 9, 3);
+      ctx.fillStyle = O; ctx.beginPath(); ctx.ellipse(x + 7.5, top + h / 2, 8, h / 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffe8b0"; ctx.beginPath(); ctx.ellipse(x + 7.5, top + h / 2, 7, h / 2 - 1, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ff9a3a"; for (let k = 1; k < 4; k++) ctx.fillRect(x + 1, Math.round(top + k * h / 4), 13, 1);
+      ctx.fillStyle = "#3a2a1a"; ctx.fillRect(x + 4, top - 1, 7, 2); ctx.fillRect(x + 4, y + e.h - 1, 7, 2);
+      if (e.state !== "flat") {
+        const cx = x + 7 + face * 2;
+        ctx.fillStyle = O; ctx.fillRect(cx - 3, top + 4, 7, 6); ctx.fillStyle = "#ffffff"; ctx.fillRect(cx - 2, top + 5, 5, 4); ctx.fillStyle = O; ctx.fillRect(cx - 1 + face, top + 6, 2, 2);
+        ctx.fillStyle = O; ctx.fillRect(cx - 3, top + 12, 6, 2);
+        ctx.fillStyle = "#ff5a7a"; ctx.fillRect(cx - 1, top + 13, 3, 4 + (Math.floor(e.t * 6) % 2)); // べろ
+      }
+    } else if (e.type === "karakasa") {
+      // からかさ: とんがった かさに 1つ目、1本足
+      ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(x - 3, y + 15); ctx.lineTo(x + 7, y - 2); ctx.lineTo(x + 17, y + 15); ctx.fill();
+      ctx.fillStyle = "#c83a4a"; ctx.beginPath(); ctx.moveTo(x - 1, y + 14); ctx.lineTo(x + 7, y); ctx.lineTo(x + 15, y + 14); ctx.fill();
+      ctx.fillStyle = "#ff7a8a"; ctx.beginPath(); ctx.moveTo(x + 7, y); ctx.lineTo(x + 3, y + 14); ctx.lineTo(x + 1, y + 14); ctx.fill();
+      ctx.fillStyle = "#e8c070"; ctx.fillRect(x + 6, y - 4, 3, 3);
+      const ex = x + 7 + face * 2;
+      ctx.fillStyle = O; ctx.fillRect(ex - 3, y + 5, 6, 6); ctx.fillStyle = "#ffffff"; ctx.fillRect(ex - 2, y + 6, 4, 4); ctx.fillStyle = O; ctx.fillRect(ex - 1 + face, y + 7, 2, 2);
+      ctx.fillStyle = "#ff5a7a"; ctx.fillRect(ex - 1, y + 12, 3, 4);
+      ctx.fillStyle = O; ctx.fillRect(x + 5, y + 15, 4, 7); ctx.fillStyle = "#e8c070"; ctx.fillRect(x + 6, y + 15, 2, 6);
+      ctx.fillStyle = O; ctx.fillRect(x + 3, y + 20, 8, 2); ctx.fillStyle = "#8a5428"; ctx.fillRect(x + 4, y + 20, 6, 1); // げた
+    }
+    ctx.restore();
+  }
+
   // カラツリー: ふむと かざりが はじけて コインに なり、ふつうの カラに もどる
   function karatreeStomped(e) {
     const cx = e.x + e.w / 2;
@@ -2569,6 +2632,13 @@
         e.x += e.vx * dt;
         e.y = e.baseY + Math.sin(e.t * 3) * 22;
         if (e.x < L.cam - 64) e.alive = false;
+      } else if (e.type === "yurei") {
+        // ふわふわ ポポに ちかづく。ときどき すうっと きえる (きえている 間は さわれない)
+        const want = Math.sign(p.x - e.x) * 26;
+        e.vx += (want - e.vx) * Math.min(1, dt * 1.5);
+        e.x += e.vx * dt;
+        e.baseY += Math.sign(p.y - 6 - e.baseY) * 10 * dt;
+        e.y = e.baseY + Math.sin(e.t * 2.4) * 8;
       } else {
         const prevVx = e.vx;
         e.vy = Math.min(e.vy + 1400 * dt, 400);
@@ -2583,6 +2653,20 @@
         }
         if (e.y > H + 32) { e.alive = false; continue; }
         if (touchesTile(e, T.LAVA, 6)) { e.alive = false; continue; }
+        // ちょうちんおばけ / からかさおばけ は ぴょんぴょん ポポの ほうへ
+        if ((e.type === "chochin" || e.type === "karakasa") && e.state === "walk") {
+          if (e.onGround) {
+            e.vx = 0;
+            e.wait += dt;
+            if (e.wait > (e.type === "karakasa" ? 1.1 : 0.7)) {
+              e.wait = 0;
+              const d = Math.sign(p.x - e.x) || -1;
+              e.vx = d * (e.type === "karakasa" ? 55 : 70);
+              e.vy = e.type === "karakasa" ? -430 : -260;
+              e.face = d;
+            }
+          }
+        }
       }
 
       // 動いている甲羅は他の敵を倒す
@@ -2599,7 +2683,7 @@
       } else if (e.state === "walk") {
         // 歩く敵同士はぶつかったら反転
         for (const o of L.enemies) {
-          if (o === e || !o.alive || o.state !== "walk" || o.type === "pata" || e.type === "pata") continue;
+          if (o === e || !o.alive || o.state !== "walk" || o.type === "pata" || e.type === "pata" || o.type === "yurei" || e.type === "yurei") continue;
           if (overlap(e, o) && Math.sign(o.x - e.x) === Math.sign(e.vx)) {
             e.vx = -e.vx;
           }
@@ -2610,6 +2694,7 @@
 
       // プレイヤーとの接触
       if (e.grace > 0) { e.grace -= dt; continue; }
+      if (e.type === "yurei" && yureiAlpha(e) < 0.4) continue; // きえている オバケには さわれない
       if (game.mode !== "play" || !overlap(e, p)) continue;
       if (p.star > 0) {
         p.combo++;
@@ -2632,6 +2717,11 @@
           }
         } else if (e.type === "pata") {
           killEnemy(e, 1, true);
+        } else if (e.type === "chochin") {
+          e.state = "flat"; e.t = 0;
+        } else if (e.type === "karakasa" || e.type === "yurei") {
+          killEnemy(e, 1, true);
+          puff(e.x + 7, e.y + 6, 6, "#e8e0ff");
         } else if (e.type === "karatree") {
           karatreeStomped(e);
         } else if (e.type === "gumicat") {
@@ -3490,6 +3580,7 @@
   }
 
   function drawDeco() {
+    if (L.candles && L.candles.length) drawCandles();
     if (L.trees) { // 手前の 大きな もみの木 (ブロックの うしろ)
       const cam = Math.floor(L.cam);
       for (const t of L.trees) {
@@ -3616,6 +3707,7 @@
     for (const e of L.enemies) {
       if (!e.active) continue;
       if (e.type === "karatree" || e.type === "gumicat") { drawBigFoe(e, cam); continue; }
+      if (e.type === "yurei" || e.type === "chochin" || e.type === "karakasa") { drawObake(e, cam); continue; }
       const x = Math.round(e.x - 1 - cam);
       const y = Math.round(e.y + e.h - 16);
       if (x < -20 || x > W + 4) continue;
@@ -3748,6 +3840,61 @@
     drawParticles();
     if (L.theme === "snow") drawSnowfall();
     ctx.restore();
+    if (L.dark) drawDark();
+  }
+
+  // ---- オバケやしき: まっくらで、ポポの まわりと ろうそくだけ 明るい。ときどき かみなりで ピカッ
+  const darkC = document.createElement("canvas");
+  darkC.width = W; darkC.height = H;
+  const darkG = darkC.getContext("2d");
+  function lightHole(x, y, r) {
+    const g = darkG.createRadialGradient(x, y, r * 0.35, x, y, r);
+    g.addColorStop(0, "rgba(0,0,0,1)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    darkG.fillStyle = g;
+    darkG.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  function drawDark() {
+    if (L.flash === undefined) { L.flash = 0; L.nextFlash = 5; }
+    L.nextFlash -= 1 / 60;
+    if (L.nextFlash <= 0) { L.flash = 0.5; L.nextFlash = 7 + Math.random() * 5; Snd.play("bump"); }
+    if (L.flash > 0) L.flash -= 1 / 60;
+    const lit = L.flash > 0 ? Math.max(0, 1 - L.flash * 4) : 1; // ピカッ と 明るく
+    darkG.globalCompositeOperation = "source-over";
+    darkG.clearRect(0, 0, W, H);
+    darkG.fillStyle = `rgba(6,3,16,${0.93 * lit})`;
+    darkG.fillRect(0, 0, W, H);
+    darkG.globalCompositeOperation = "destination-out";
+    const p = player;
+    if (!p.hidden) lightHole(p.x + p.w / 2 - L.cam, p.y + p.h / 2 - 4, 74 + (p.star > 0 ? 30 : 0));
+    const fl = Math.sin(game.frame / 5) * 3 + Math.sin(game.frame / 3.1) * 2;
+    for (const c of L.candles) {
+      const x = c.x * TILE + 8 - L.cam;
+      if (x < -60 || x > W + 60) continue;
+      lightHole(x, c.y * TILE - 6, 50 + fl);
+    }
+    // ちょうちんおばけは 自分で 光る
+    for (const e of L.enemies) if (e.type === "chochin" && e.alive && e.state !== "dead") lightHole(e.x + 7 - L.cam, e.y + 9, 30);
+    darkG.globalCompositeOperation = "source-over";
+    ctx.drawImage(darkC, 0, 0);
+    if (L.flash > 0.3) { ctx.fillStyle = `rgba(230,220,255,${(L.flash - 0.3) * 2})`; ctx.fillRect(0, 0, W, H); }
+  }
+  function drawCandles() {
+    const O = A.OUTLINE;
+    for (const c of L.candles) {
+      const x = Math.round(c.x * TILE + 8 - L.cam), y = c.y * TILE + 16;
+      if (x < -20 || x > W + 20) continue;
+      // しょく台 (金の 台に 3本の ろうそく)
+      ctx.fillStyle = O; ctx.fillRect(x - 2, y - 14, 5, 14); ctx.fillRect(x - 6, y - 2, 13, 3); ctx.fillRect(x - 9, y - 16, 19, 3);
+      ctx.fillStyle = "#c89a3a"; ctx.fillRect(x - 1, y - 14, 3, 13); ctx.fillRect(x - 5, y - 1, 11, 1); ctx.fillRect(x - 8, y - 15, 17, 1);
+      for (const dx of [-7, 0, 7]) {
+        ctx.fillStyle = O; ctx.fillRect(x + dx - 2, y - 23, 5, 8);
+        ctx.fillStyle = "#f4ecd8"; ctx.fillRect(x + dx - 1, y - 22, 3, 7);
+        const f = (game.frame + dx * 7) % 12 < 6;
+        ctx.fillStyle = "#ffb03a"; ctx.fillRect(x + dx - 1, y - 27, 3, 4);
+        ctx.fillStyle = "#fff6a0"; ctx.fillRect(x + dx, y - (f ? 28 : 27), 1, 3);
+      }
+    }
   }
 
   function dim(alpha) {

@@ -59,6 +59,7 @@
       sign(x, y, dir) { deco.push({ kind: "sign", x, y, dir }); },
       // せつめいの かんばん (日本語。近づくと 読める)
       tip(x, y, lines) { deco.push({ kind: "tip", x, y, lines }); },
+      candle(x, y) { deco.push({ kind: "candle", x, y }); }, // オバケやしきの ろうそく (まわりが 明るい)
       jelly(x, y) { entities.push({ kind: "jelly", x, y }); },
       ooawa(x, y) { entities.push({ kind: "ooawa", x, y }); },
       icicle(x, y) { entities.push({ kind: "icicle", x, y }); },
@@ -79,8 +80,9 @@
       //   # 地面  ? はてな(コイン)  B レンガ  X かたい  o コイン  = くも  ^ トゲ
       //   P ポポのスタート  C 中間フラッグ  G ゴール  g グミ  t トゲ(敵)  k カラ  p パタ  N ニセブロック
       //   r カラツリー  c グミウィール キャタピラー (湊の キャラ)
+      //   y ふわふわおばけ  l ちょうちんおばけ  a からかさおばけ (オバケやしき)
       map(lines) {
-        const ENEMY = { g: "gumi", t: "toge", k: "kara", p: "pata", r: "karatree", c: "gumicat" };
+        const ENEMY = { g: "gumi", t: "toge", k: "kara", p: "pata", r: "karatree", c: "gumicat", y: "yurei", l: "chochin", a: "karakasa" };
         lines.forEach((line, y) => {
           [...line].forEach((ch, x) => {
             if (ch === "#") b.set(x, y, T.GROUND);
@@ -664,6 +666,36 @@
     b.tip(63, 10, ["キャタピラーの ダッシュは", "上に にげよう"]);
   }
 
+  // ------------------------------------------------------------ 3-3 オバケやしき (ワールド 3 ポポゆきやま)
+  // まっくらな やしき。ポポの まわりと ろうそく (i) だけ 明るい。ときどき かみなりで ピカッ と 見える。
+  // ふわふわおばけ (ときどき きえる。きえている 間は さわれない)・ちょうちんおばけ (ぴょんぴょん。自分で 光る)・
+  // からかさおばけ (1本足で 大ジャンプ)
+  function levelObake(b) {
+    const lines = [
+      "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+      "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+      "....................................................................................................................................................................................",
+      "....................................................................................................................................................................................",
+      "..........................................oooo......................................................................................................................................",
+      "....................................................................................................BPB.............................................................................",
+      "................................................................................................y.............................XXXXXXXXXXXXXXX.......................................",
+      "............................................a..i.....................?.........................BBB..................................................................XX..............",
+      "..........?P?..................ooo......XXXXXXXXX..................................................................y...ooo..............................y..........XXX..............",
+      ".......................................XX........................ooo.....ooo..............BBB............................................y........................XXXX..............",
+      "......................................XXX.........................................................................................o.o.o.o.o......................XXXXX..............",
+      "...P..i.........y.....l.....i.........XXX...........l.....y..i........i.........a...i.C.................l...l...i...............i.....a.....i.....l........i....XXXXXX....i.G.......",
+      "###############################...###############################...#####...###########################################...##########################################################",
+      "###############################...###############################...#####...###########################################...##########################################################"
+,
+    ];
+    const rest = lines.map((line, y) => [...line].map((ch, x) => {
+      if (ch === "i") { b.candle(x, y); return "."; }
+      return ch;
+    }).join(""));
+    b.map(rest);
+    b.tip(8, 10, ["オバケは ときどき", "すうっと きえるよ"]);
+  }
+
   // ------------------------------------------------------------ 2-? ひみつの うみの そこ (2-2 の ドカンから)
   // 水の中なので A で 何回でも およげる。コインが いっぱいの ごほうびステージ
   function levelReef(b) {
@@ -725,6 +757,7 @@
     { name: "2-B", title: "SEKISHO BOSS", theme: "beach", width: 62, time: 300, music: "beach", world: 2, gateBoss: true, build: levelSekisho },
     { name: "3-1", title: "ICE ROAD", theme: "snow", width: 160, time: 300, music: "snow", world: 3, build: levelIce },
     { name: "3-2", title: "KARATREE FOREST", theme: "snow", width: 180, time: 300, music: "snow", world: 3, forest: true, build: levelForest },
+    { name: "3-3", title: "OBAKE YASHIKI", theme: "obake", width: 180, time: 300, music: "obake", world: 3, dark: true, build: levelObake },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -765,6 +798,7 @@
       dokuro: b.dokuro || null,
       gateBoss: !!def.gateBoss,
       forest: !!def.forest,
+      dark: !!def.dark,
       gate: b.gate || null,
       secret: !!def.secret,
       world: def.world || 1,
