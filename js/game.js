@@ -2934,7 +2934,7 @@
           const first = !gateBeaten;
           gateBeaten = true;
           try { localStorage.setItem("popo2.w2gate", "1"); } catch (e) { /* storage unavailable */ }
-          openBeach(beachMap.GATE, undefined, false, false, first);
+          openBeach(beachMap.GATE, undefined, false, false, first ? true : "pass"); // せきしょを とおって ゆきやまへ
         } else if (L.secret && L.world === 2) {
           // ひみつの うみの そこ から もどる
           game.checkpoint = null;

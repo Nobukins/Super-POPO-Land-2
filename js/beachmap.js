@@ -3,7 +3,7 @@
 //   木の 橋で つながっている。ヤシの木と パラソル、うきわで 泳ぐ ポポ、すなの お城、さんご、岩に くだける なみ。
 // ポポゆきやま: 北の 雪の 島。雪の つもった もみの木、かまくら、雪だるま、こおった 池で スケートする ポポ。
 // 前の ワールドを クリアすると、ふねで 来られる。ふなつきば (点の 番号 -1) から ふねで 前の ワールドへ もどれる。
-// ポポ諸島の 2-2 で ↑ を おすと、ゆきやまへ つづく 道の せきしょ (env.gate)。ボスを たおすと 道が ひらいて、↑ で ゆきやまへ。
+// ポポ諸島の 2-2 で ↑ を おすと、ゆきやまへ つづく 道の せきしょ (env.gate)。ボスを たおすと そのまま とおって ゆきやまへ。あとは ↑ か A で とおれる。
 // ゆきやまの 入り口 (ROAD) からは 道を もどって せきしょへ 帰れる。
 // 使い方 (game.js から): const map = PopoBeachMap.create({ kind: "beach" | "snow", ctx, W, H, A, Input, Snd, stages, nextOpen })
 //   stages = [{ index, name, title, jp }] (index は ステージ全体の 番号)
@@ -114,8 +114,8 @@
     function open(at, revealTo, arrive, secretReveal, gateReveal) {
       st.at = at;
       st.sreveal = null;
-      st.greveal = gateReveal && GATE ? { t: 0 } : null;
-      st.north = null;
+      st.greveal = gateReveal === true && GATE ? { t: 0 } : null;
+      st.north = gateReveal === "pass" && GATE ? { t: 0 } : null; // もう ひらいた せきしょを とおりぬける
       if (secretReveal && SEC && !secretOpen) {
         secretOpen = true;
         try { localStorage.setItem("popo2.w" + K.world + "secret", "1"); } catch (e) { /* storage unavailable */ }
@@ -149,7 +149,7 @@
       }
       if (st.greveal) { // せきしょが ひらいた！
         st.greveal.t += dt;
-        if (st.greveal.t > 2.2) st.greveal = null;
+        if (st.greveal.t > 2.2) { st.greveal = null; st.north = { t: 0 }; Snd.play("select"); } // そのまま とおって ゆきやまへ
         return -1;
       }
       if (st.boat) {
@@ -191,7 +191,7 @@
         else if (st.t > 0.3 && (Input.pressed("jump") || Input.pressed("start") || tap)) { st.enterT = 0; Snd.stopMusic(); Snd.play("appear"); }
       } else if (st.at === GI) {
         if (Input.pressed("down")) st.walk = { from: GI, to: GATE.from, t: 0 };
-        else if (Input.pressed("up") && gateBeaten()) { st.north = { t: 0 }; Snd.play("select"); }
+        else if (gateBeaten() && (Input.pressed("up") || (st.t > 0.3 && (Input.pressed("jump") || Input.pressed("start") || tap)))) { st.north = { t: 0 }; Snd.play("select"); }
         else if (st.t > 0.3 && (Input.pressed("jump") || Input.pressed("start") || tap)) { st.enterT = 0; Snd.stopMusic(); Snd.play("appear"); }
       } else if ((Input.pressed("right") || (Input.pressed("up") && !toGate)) && st.at < unlocked) {
         st.walk = { from: st.at, to: st.at + 1, t: 0 };
@@ -722,7 +722,7 @@
       const hints = [];
       if (idle && GATE && st.at === GATE.from && gateOpen()) hints.push("↑: せきしょ");
       if (idle && SEC && secretOpen && st.at === SEC.from) hints.push("→: ひみつの うみ");
-      if (idle && st.at === GI && gateBeaten()) hints.push("↑: ゆきやまへ");
+      if (idle && st.at === GI && gateBeaten()) hints.push("↑/A: ゆきやまへ");
       hints.forEach((h, i) => {
         const hy = H - 36 - (hints.length - 1 - i) * 15;
         ctx.textAlign = "right";
@@ -748,8 +748,8 @@
         ctx.fillStyle = `rgba(255,255,255,${Math.max(0, (st.sail.t - 0.9) / 0.7)})`;
         ctx.fillRect(0, 0, W, H);
       }
-      if (!st.walk && !st.reveal && !st.boat && !st.sail && Math.floor(t * 2) % 2 === 0) {
-        A.drawText(ctx, curI < 0 ? (K.road ? "A: GO" : "A: BOAT") : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
+      if (!st.walk && !st.reveal && !st.boat && !st.sail && !st.north && !st.greveal && Math.floor(t * 2) % 2 === 0) {
+        A.drawText(ctx, curI < 0 ? (K.road ? "A: GO" : "A: BOAT") : curI === GI && gateBeaten() ? "A: GO" : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
       }
       if (st.enterT >= 0) {
         ctx.fillStyle = `rgba(255,255,255,${Math.min(1, st.enterT / 0.7)})`;
