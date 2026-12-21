@@ -98,6 +98,10 @@
   try { gateBeaten = localStorage.getItem("popo2.w2gate") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ワールド 3 ポポゆきやま (js/beachmap.js の kind: "snow")
   const W3_JP = ["つるつる こおりの みち", "カラツリーの もり", "オバケやしき"];
+  // オバケやしきの バケ (湊の キャラ): 2 回目に 来ると スタートに いて、ランタンを たのまれる
+  const OBAKE = Levels.byName("3-3");
+  let obakeVisits = 0, bakeDone = false;
+  try { obakeVisits = Number(localStorage.getItem("popo2.obakev")) || 0; bakeDone = localStorage.getItem("popo2.bake") === "1"; } catch (e) { /* storage unavailable */ }
   const snowMap = window.PopoBeachMap.create({
     kind: "snow", ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
@@ -282,6 +286,11 @@
     if (lv.ride) rideInit(lv, fromCheckpoint && game.checkpoint !== null);
     if (lv.king) kingInit(lv);
     if (lv.dokuro) dokuroInit(lv);
+    L.bake = null; L.lantern = null;
+    if (index === OBAKE && (obakeVisits >= 2 || bakeDone)) {
+      L.bake = { x: 5 * TILE + 8, y: 12 * TILE - 6, t: 0, happy: bakeDone, pay: 0, near: false, face: -1, joy: 0 };
+      if (!bakeDone && !game.bakeCarry) L.lantern = { x: 101 * TILE + 8, y: 5 * TILE, t: 0 };
+    }
   }
 
   function makePlayer(x, y) {
@@ -3233,6 +3242,7 @@
           if (L.ukis.length) updateUkis(dt);
           if (L.fishes.length) updateFishes(dt);
           updateItems(dt);
+          if (L.bake) updateBake(dt);
           updateTimer(dt);
         }
         updateParticles(dt);
@@ -3348,6 +3358,11 @@
         const pick = snowMap.update(dt, tap);
         if (pick === -2) openBeach(beachMap.GATE); // 道を もどって せきしょへ
         else if (pick >= 0) {
+          if (pick === OBAKE) {
+            obakeVisits++;
+            try { localStorage.setItem("popo2.obakev", String(obakeVisits)); } catch (e) { /* storage unavailable */ }
+          }
+          game.bakeCarry = false;
           game.levelIndex = pick;
           game.checkpoint = null;
           startIntro();
@@ -3833,7 +3848,9 @@
     if (L.ukis.length) drawUkis();
     if (L.fishes.length) drawFishes();
     for (const a of L.awas) if (!a.ride) drawAwa(a);
+    if (L.bake) drawBake();
     drawPlayer();
+    if (game.bakeCarry && L.bake && !player.hidden) drawLantern(Math.round(player.x + player.w / 2 + player.facing * 9 - L.cam), Math.round(player.y + 15), true);
     if ((game.mode === "pipe" || game.mode === "pipeout") && game.pipe) drawPipeFront();
     for (const a of L.awas) if (a.ride) drawAwa(a);
     if (L.tide) drawTide();
@@ -3841,6 +3858,7 @@
     if (L.theme === "snow") drawSnowfall();
     ctx.restore();
     if (L.dark) drawDark();
+    if (L.bake) drawBakeTalk();
   }
 
   // ---- オバケやしき: まっくらで、ポポの まわりと ろうそくだけ 明るい。ときどき かみなりで ピカッ
@@ -3866,7 +3884,9 @@
     darkG.fillRect(0, 0, W, H);
     darkG.globalCompositeOperation = "destination-out";
     const p = player;
-    if (!p.hidden) lightHole(p.x + p.w / 2 - L.cam, p.y + p.h / 2 - 4, 74 + (p.star > 0 ? 30 : 0));
+    if (!p.hidden) lightHole(p.x + p.w / 2 - L.cam, p.y + p.h / 2 - 4, 74 + (p.star > 0 ? 30 : 0) + (game.bakeCarry ? 34 : 0));
+    if (L.lantern) lightHole(L.lantern.x - L.cam, L.lantern.y - 8, 44 + fl0());
+    if (L.bake && L.bake.happy) lightHole(L.bake.x - L.cam, L.bake.y - 14, 70 + fl0());
     const fl = Math.sin(game.frame / 5) * 3 + Math.sin(game.frame / 3.1) * 2;
     for (const c of L.candles) {
       const x = c.x * TILE + 8 - L.cam;
@@ -3878,6 +3898,130 @@
     darkG.globalCompositeOperation = "source-over";
     ctx.drawImage(darkC, 0, 0);
     if (L.flash > 0.3) { ctx.fillStyle = `rgba(230,220,255,${(L.flash - 0.3) * 2})`; ctx.fillRect(0, 0, W, H); }
+  }
+  function fl0() { return Math.sin(game.frame / 5) * 3 + Math.sin(game.frame / 3.1) * 2; }
+
+  // ---- バケ (くらいのが ニガテな オバケ) と ランタン
+  function updateBake(dt) {
+    const b = L.bake;
+    b.t += dt;
+    const pcx = player.x + player.w / 2;
+    b.face = pcx < b.x ? -1 : 1;
+    b.near = Math.abs(pcx - b.x) < 56 && player.y > 6 * TILE;
+    const ln = L.lantern;
+    if (ln) {
+      ln.t += dt;
+      if (Math.abs(pcx - ln.x) < 12 && player.y < ln.y && player.y + player.h > ln.y - 16) {
+        L.lantern = null;
+        game.bakeCarry = true;
+        Snd.play("powerup");
+        for (let k = 0; k < 10; k++) L.particles.push({ x: ln.x, y: ln.y - 8, vx: Math.cos(k) * 60, vy: Math.sin(k) * 60 - 40, g: 0, t: 0, life: 0.6, color: "#ffd84a", size: 2 });
+      }
+    }
+    if (game.bakeCarry && !b.happy && Math.abs(pcx - b.x) < 32 && Math.abs(player.y + player.h - b.y) < 34) {
+      game.bakeCarry = false;
+      b.happy = true; b.joy = 0; b.pay = 200;
+      bakeDone = true;
+      try { localStorage.setItem("popo2.bake", "1"); } catch (e) { /* storage unavailable */ }
+      Snd.play("oneup");
+    }
+    if (b.happy) b.joy += dt;
+    if (b.pay > 0 && b.joy > 0.6) { // おれいの 200 コイン (ちゃりんちゃりん 出てくる)
+      for (let k = 0; k < 2 && b.pay > 0; k++) {
+        b.pay--;
+        addCoin(b.x, b.y - 30);
+        L.particles.push({ x: b.x + (Math.random() - 0.5) * 20, y: b.y - 34, vx: (Math.random() - 0.5) * 120, vy: -120 - Math.random() * 80, t: 0, life: 0.7, color: "#ffd84a", size: 3, g: 400 });
+      }
+    }
+  }
+  function drawLantern(x, y, held) {
+    const O = A.OUTLINE;
+    const sw = held ? Math.round(Math.sin(game.frame / 6) * 1) : 0;
+    x += sw;
+    ctx.fillStyle = O; ctx.fillRect(x - 2, y - 15, 5, 3); ctx.fillRect(x - 5, y - 12, 11, 12);
+    ctx.fillStyle = "#3a3a4a"; ctx.fillRect(x - 1, y - 14, 3, 1);
+    ctx.fillStyle = "#c86a2a"; ctx.fillRect(x - 4, y - 11, 9, 2); ctx.fillRect(x - 4, y - 2, 9, 1);
+    const f = (game.frame >> 3) & 1;
+    ctx.fillStyle = "#ffd84a"; ctx.fillRect(x - 3, y - 9, 7, 7);
+    ctx.fillStyle = "#fff8c0"; ctx.fillRect(x - 1, y - 8 + f, 3, 5 - f);
+    ctx.fillStyle = "#c86a2a"; ctx.fillRect(x - 3, y - 6, 7, 1);
+  }
+  function drawBake() {
+    const b = L.bake, O = A.OUTLINE;
+    if (L.lantern) {
+      const ln = L.lantern;
+      const lx = Math.round(ln.x - L.cam), ly = Math.round(ln.y + Math.sin(ln.t * 3) * 1.5);
+      if (lx > -20 && lx < W + 20) {
+        ctx.fillStyle = "rgba(255,220,90,0.25)"; ctx.beginPath(); ctx.arc(lx, ly - 8, 11 + Math.sin(ln.t * 5), 0, Math.PI * 2); ctx.fill();
+        drawLantern(lx, ly, false);
+      }
+    }
+    const shiver = !b.happy ? (Math.floor(b.t * 20) % 2) : 0;
+    const hop = b.happy && b.joy < 2.5 ? -Math.abs(Math.sin(b.joy * 7)) * 8 : 0;
+    const x = Math.round(b.x - L.cam) + shiver, y = Math.round(b.y + Math.sin(b.t * 2.2) * 2 + hop);
+    if (x < -40 || x > W + 40) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(b.face * 1.3, 1.3);
+    // からだ (下が 右に すーっと のびる オバケの かたち)
+    const body = () => {
+      ctx.beginPath();
+      ctx.moveTo(-12, -6);
+      ctx.bezierCurveTo(-15, -30, 6, -36, 10, -20);
+      ctx.bezierCurveTo(12, -12, 12, -6, 20, 0);
+      ctx.bezierCurveTo(10, 2, 2, 2, -4, 1);
+      ctx.bezierCurveTo(-10, 1, -12, -2, -12, -6);
+      ctx.closePath();
+    };
+    ctx.fillStyle = O; ctx.lineWidth = 3; ctx.strokeStyle = O; body(); ctx.stroke();
+    ctx.fillStyle = "#f4f6ff"; body(); ctx.fill();
+    ctx.fillStyle = "#d4dcf4"; ctx.beginPath(); ctx.moveTo(4, -2); ctx.bezierCurveTo(10, -4, 12, -3, 18, 0); ctx.bezierCurveTo(10, 1, 6, 1, 4, -2); ctx.fill();
+    // あたまの 三角 (はちまきと 三角の きれ)
+    ctx.strokeStyle = O; ctx.lineWidth = 1;
+    ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(-7, -27); ctx.lineTo(-2, -36); ctx.lineTo(3, -28); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(-5, -27.5); ctx.lineTo(-2, -33.5); ctx.lineTo(1.5, -28.5); ctx.fill();
+    ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(-12, -24); ctx.quadraticCurveTo(-2, -30, 10, -23); ctx.lineTo(10, -20); ctx.quadraticCurveTo(-2, -27, -13, -21); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(-11, -23); ctx.quadraticCurveTo(-2, -28.5, 9, -22); ctx.lineTo(9, -21.5); ctx.quadraticCurveTo(-2, -26.5, -12, -22); ctx.fill();
+    // め (たての 2本)
+    if (b.happy && b.joy < 3) {
+      ctx.strokeStyle = "#3a9ad8"; ctx.lineWidth = 1.5;
+      for (const ex of [-5, 1]) { ctx.beginPath(); ctx.arc(ex, -15, 2, Math.PI, 0); ctx.stroke(); }
+    } else {
+      ctx.fillStyle = O; ctx.fillRect(-6, -19, 4, 7); ctx.fillRect(0, -19, 4, 7);
+      ctx.fillStyle = "#4ab0e8"; ctx.fillRect(-5, -18, 2, 5);
+      ctx.fillStyle = "#5ad08a"; ctx.fillRect(1, -18, 2, 5);
+    }
+    // ∩°∩ の くち
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#4ab0e8"; ctx.beginPath(); ctx.arc(-6, -5, 3, Math.PI * 1.05, Math.PI * 2.05); ctx.stroke();
+    ctx.strokeStyle = "#8ad84a"; ctx.beginPath(); ctx.arc(4, -5, 3, Math.PI * 0.95, Math.PI * 1.95); ctx.stroke();
+    ctx.strokeStyle = "#5ad0b0"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(-1, -7, 1.2, 0, Math.PI * 2); ctx.stroke();
+    // こわがって あせ / うれしくて ランタンを もつ
+    if (!b.happy) {
+      ctx.fillStyle = "#8ad0ff"; ctx.fillRect(9, -18 + Math.floor(b.t * 6) % 4, 2, 3);
+    }
+    ctx.restore();
+    if (b.happy) drawLantern(x + b.face * 21, y - 5, true);
+  }
+  function drawBakeTalk() {
+    const b = L.bake;
+    if (!b.near || game.mode !== "play") return;
+    let lines;
+    if (b.happy) lines = b.joy < 4 ? ["ありがとう!", "おれいの 200コインだよ!"] : ["ランタンが あるから", "もう こわくないよ!"];
+    else if (game.bakeCarry) lines = ["あっ、ランタン!", "ぼくの ところまで もってきて!"];
+    else lines = ["ぼく、オバケなのに くらいのが", "ニガテなんだ! きみ、ランタンを", "とってきて くれないかい?", "おれいは 200コイン!"];
+    ctx.font = PRO_FONT;
+    const tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    const w = Math.ceil(tw) + 14, h = lines.length * 14 + 8;
+    const bx = Math.round(b.x - L.cam);
+    const x = Math.max(4, Math.min(W - w - 4, bx - 20)), y = Math.max(4, Math.round(b.y) - 56 - h);
+    ctx.fillStyle = A.OUTLINE; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = A.OUTLINE; ctx.beginPath(); ctx.moveTo(bx - 4, y + h); ctx.lineTo(bx + 4, y + h); ctx.lineTo(bx, y + h + 7); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(bx - 3, y + h - 1); ctx.lineTo(bx + 3, y + h - 1); ctx.lineTo(bx, y + h + 5); ctx.fill();
+    ctx.textBaseline = "top"; ctx.textAlign = "left";
+    ctx.fillStyle = "#3a9ad8"; ctx.fillText("バケ", x + 6, y - 13 < 0 ? y + h + 2 : y - 13);
+    lines.forEach((l, i) => { ctx.fillStyle = "#2a2040"; ctx.fillText(l, x + 7, y + 5 + i * 14); });
   }
   function drawCandles() {
     const O = A.OUTLINE;
