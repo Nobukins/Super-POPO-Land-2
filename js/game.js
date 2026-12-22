@@ -108,6 +108,12 @@
     stages: Levels.world3Info.map((s, i) => ({ ...s, jp: W3_JP[i] || "" })),
   });
   function openSnow(at, revealTo, arrive) {
+    // 3-4 が できる 前に 3-3 を クリアしていたら、ここで 3-4 への 道を ひらく
+    const next33 = Levels.WORLD3.indexOf(OBAKE) + 1;
+    if ((obakeCleared || bakeDone) && snowMap.unlocked < next33 && (revealTo === undefined || revealTo < next33)) {
+      revealTo = next33;
+      if (at === undefined || at < 0 || at > next33 - 1) at = next33 - 1;
+    }
     game.mode = "snow";
     game.modeTime = 0;
     snowMap.open(at, revealTo, arrive);
