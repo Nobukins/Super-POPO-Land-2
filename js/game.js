@@ -3923,14 +3923,14 @@
     const w = L.wind;
     w.t -= dt;
     if (w.t <= 0) {
-      if (w.phase === "calm") { w.phase = "warn"; w.t = 1.2; w.dir = Math.random() < 0.75 ? -1 : 1; }
-      else if (w.phase === "warn") { w.phase = "gust"; w.t = 2.6; Snd.play("wind"); }
-      else { w.phase = "calm"; w.t = 2.8 + Math.random() * 1.5; }
+      if (w.phase === "calm") { w.phase = "warn"; w.t = 1.6; w.dir = Math.random() < 0.75 ? -1 : 1; }
+      else if (w.phase === "warn") { w.phase = "gust"; w.t = 1.8; Snd.play("wind"); }
+      else { w.phase = "calm"; w.t = 4 + Math.random() * 1.5; }
     }
     w.k += ((w.phase === "gust" ? 1 : 0) - w.k) * Math.min(1, dt * 4);
     const p = player;
     if (w.k > 0.02 && !p.hidden) {
-      const str = (p.onGround ? (p.crouch ? 14 : 60) : 78) * w.k * w.dir;
+      const str = (p.onGround ? (p.crouch ? 0 : 34) : 44) * w.k * w.dir;
       const vx = p.vx, vy = p.vy;
       p.vx = str; p.vy = 0;
       moveBody(p, dt);
