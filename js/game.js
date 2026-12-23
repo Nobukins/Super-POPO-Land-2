@@ -3051,6 +3051,18 @@
     }
     const k = (Math.sin(B.t * 3) + 1) / 2;
     if (k > 0.75) { ctx.fillStyle = "#ffffff"; ctx.fillRect(cx - 14, cy - 22, 1, 7); ctx.fillRect(cx - 17, cy - 19, 7, 1); }
+    // 金の 王かん (あたまの てっぺんに のっている)
+    const O = "#1a2e5a", bx = cx, by = Math.round(cy - 18 + Math.sin(B.t * 2) * 0.5);
+    const crown = () => { ctx.beginPath(); ctx.moveTo(bx - 12, by); ctx.lineTo(bx - 13, by - 11); ctx.lineTo(bx - 7, by - 5); ctx.lineTo(bx, by - 14); ctx.lineTo(bx + 7, by - 5); ctx.lineTo(bx + 13, by - 11); ctx.lineTo(bx + 12, by); ctx.closePath(); };
+    ctx.strokeStyle = O; ctx.lineWidth = 3; crown(); ctx.stroke();
+    ctx.fillStyle = "#ffd23a"; crown(); ctx.fill();
+    ctx.fillStyle = "#fff2a0"; ctx.fillRect(bx - 11, by - 3, 22, 1);
+    ctx.fillStyle = "#d89a20"; ctx.fillRect(bx - 12, by - 2, 24, 2);
+    for (const [jx, jy, c] of [[-13, -12, "#ff4a6a"], [0, -15, "#6af0ff"], [13, -12, "#ff4a6a"]]) {
+      ctx.fillStyle = O; ctx.beginPath(); ctx.arc(bx + jx, by + jy, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(bx + jx, by + jy, 1.7, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = "#4ab0ff"; ctx.fillRect(bx - 2, by - 7, 4, 3);
   }
 
   function drawBossHud() {
