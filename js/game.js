@@ -46,7 +46,7 @@
 
   // ------------------------------------------------------------ 共通アセット
   // ステージのテーマで敵の見た目が変わる (毒沼 / 溶岩城)
-  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", obake: "obake", icecave: "snow" };
+  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", obake: "obake", icecave: "snow", yama: "snow" };
   const enemyArtSets = {};
   const enemyArtFor = (theme) => {
     const v = ENEMY_VARIANT[theme] || "normal";
@@ -97,7 +97,7 @@
   let gateBeaten = false; // せきしょの ボスを たおした
   try { gateBeaten = localStorage.getItem("popo2.w2gate") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ワールド 3 ポポゆきやま (js/beachmap.js の kind: "snow")
-  const W3_JP = ["つるつる こおりの みち", "カラツリーの もり", "オバケやしき", "ふぶきの よる", "こおりの どうくつ"];
+  const W3_JP = ["つるつる こおりの みち", "カラツリーの もり", "オバケやしき", "ふぶきの よる", "やまのぼり スキー", "こおりの どうくつ"];
   // オバケやしきの バケ (湊の キャラ): ステージを クリアしたあと スタートに いて、ランタンを たのまれる
   const OBAKE = Levels.byName("3-3");
   let obakeCleared = false, bakeDone = false;
@@ -223,6 +223,7 @@
       signs: lv.deco.filter((d) => d.kind === "sign"),
       tips: lv.deco.filter((d) => d.kind === "tip"),
       candles: lv.deco.filter((d) => d.kind === "candle"),
+      skis: lv.deco.filter((d) => d.kind === "ski"),
       cam: 0,
       timeLeft: lv.time,
       timeAcc: 0,
@@ -233,6 +234,7 @@
       fireballs: [],
     };
     if (L.arena) L.arena = { ...L.arena, done: false };
+    L.slopes = L.tiles.some((t) => t === T.SLOPE_U || t === T.SLOPE_D);
     L.trees = L.forest ? plantTrees() : null;
     for (const e of lv.entities) {
       if (e.kind === "enemy") spawnEnemy(e.type, e.x * TILE, (e.y + 1) * TILE);
@@ -634,6 +636,32 @@
     return false;
   }
 
+  // ---- ななめの さか: 足もとの まん中の 高さを しらべる
+  function slopeY(x, foot) {
+    const cx = Math.floor(x / TILE);
+    let best = null;
+    for (let cy = Math.floor((foot - 14) / TILE); cy <= Math.floor((foot + 14) / TILE); cy++) {
+      const t = tileAt(cx, cy);
+      let s = null;
+      if (t === T.SLOPE_U) s = cy * TILE + TILE - (x - cx * TILE);
+      else if (t === T.SLOPE_D) s = cy * TILE + (x - cx * TILE);
+      if (s !== null && (best === null || Math.abs(s - foot) < Math.abs(best - foot))) best = s;
+    }
+    return best;
+  }
+  // さかの 上に のせる (おちてきたとき、または さかを あるいているとき)。のったら true
+  function snapSlope(b, wasGround) {
+    if (b.vy < 0) return false;
+    const s = slopeY(b.x + b.w / 2, b.y + b.h);
+    if (s === null) return false;
+    const foot = b.y + b.h;
+    if ((foot >= s - 0.5 && foot - s < 14) || (wasGround && s - foot >= 0 && s - foot < 12)) {
+      b.y = s - b.h; b.vy = 0;
+      return true;
+    }
+    return false;
+  }
+
   // 汎用の移動 + タイル衝突。結果フラグを返す
   function moveBody(b, dt, opts = {}) {
     const res = { hitX: false, hitTop: false, hitBottom: false, headTiles: [] };
@@ -642,15 +670,23 @@
     if (b.vx !== 0) {
       const y0 = Math.floor(b.y / TILE);
       const y1 = Math.floor((b.y + b.h - 0.001) / TILE);
+      // さかの 上では、足もとの ちいさな だん (8px まで) は のりこえる
+      const stepUp = (cx, cy) => opts.slope && cy === y1 && b.y + b.h - cy * TILE <= 8 && !isSolid(tileAt(cx, cy - 1)) && !overlapsSolid(b.x, cy * TILE - b.h, b.w, b.h);
       if (b.vx > 0) {
         const cx = Math.floor((b.x + b.w - 0.001) / TILE);
         for (let cy = y0; cy <= y1; cy++) {
-          if (isSolid(tileAt(cx, cy))) { b.x = cx * TILE - b.w; res.hitX = true; break; }
+          if (isSolid(tileAt(cx, cy))) {
+            if (stepUp(cx, cy)) { b.y = cy * TILE - b.h; break; }
+            b.x = cx * TILE - b.w; res.hitX = true; break;
+          }
         }
       } else {
         const cx = Math.floor(b.x / TILE);
         for (let cy = y0; cy <= y1; cy++) {
-          if (isSolid(tileAt(cx, cy))) { b.x = (cx + 1) * TILE; res.hitX = true; break; }
+          if (isSolid(tileAt(cx, cy))) {
+            if (stepUp(cx, cy)) { b.y = cy * TILE - b.h; break; }
+            b.x = (cx + 1) * TILE; res.hitX = true; break;
+          }
         }
       }
     }
@@ -2297,6 +2333,18 @@
       p.vx = Math.abs(p.vx) <= f ? 0 : p.vx - Math.sign(p.vx) * f;
     }
 
+    // スキー: 右へ どんどん すべる (← で すこし ゆっくり、→ で もっと はやく)
+    const wasSki = !!p.ski;
+    p.ski = L.skis.length > 0 && L.skis.some((z) => p.x + p.w / 2 >= z.x * TILE && p.x + p.w / 2 < z.x1 * TILE);
+    if (p.ski !== wasSki) { Snd.play(p.ski ? "powerup" : "select"); for (let k = 0; k < 6; k++) puff(p.x + p.w / 2, p.y + p.h, 1, "#ffffff"); }
+    if (p.ski) {
+      p.facing = 1;
+      const want = right ? 205 : left ? 120 : 165;
+      p.vx += (want - p.vx) * Math.min(1, dt * 3);
+      if (p.vx < 100) p.vx = 100;
+      if (p.onGround && game.frame % 3 === 0) L.particles.push({ x: p.x, y: p.y + p.h - 1, vx: -40 - Math.random() * 40, vy: -40 - Math.random() * 40, g: 300, t: 0, life: 0.4, color: "#ffffff", size: 2 });
+    }
+
     if (L.swim) {
       // 水の中: A で何回でも 上に およぐ。しずむのは ゆっくり
       if (Input.pressed("jump") && !p.crouch) {
@@ -2345,7 +2393,7 @@
     const wasGround = p.onGround;
     const fallSpeed = p.vy;
     const prevBottom = p.y + p.h + (p.onLift ? p.onLift.dy : 0);
-    const res = moveBody(p, dt, { cornerFix: true });
+    const res = moveBody(p, dt, { cornerFix: true, slope: L.slopes && (wasGround || p.onSlope) });
 
     if (res.hitTop) {
       const cxCenter = Math.floor((p.x + p.w / 2) / TILE);
@@ -2355,6 +2403,8 @@
     }
 
     p.onGround = res.hitBottom;
+    p.onSlope = false;
+    if (L.slopes && snapSlope(p, wasGround)) { p.onGround = true; p.onSlope = true; p.jumping = false; }
     p.onLift = null;
     // リフトとの当たり判定 (上からのみ)
     if (p.vy >= 0) {
@@ -2666,8 +2716,10 @@
       } else {
         const prevVx = e.vx;
         e.vy = Math.min(e.vy + 1400 * dt, 400);
-        const res = moveBody(e, dt);
+        const res = moveBody(e, dt, { slope: L.slopes && e.onGround });
         e.onGround = res.hitBottom;
+        if (L.slopes && snapSlope(e, e.onGround || e.wasG)) e.onGround = true;
+        e.wasG = e.onGround;
         if (res.hitX) e.vx = -prevVx;
         // カラとトゲは崖で引き返す
         if ((e.type === "kara" || e.type === "toge" || e.type === "karatree" || e.type === "gumicat") && e.state === "walk" && e.onGround) {
@@ -2776,8 +2828,9 @@
     L.bossLock = a.x0 * TILE;
     L.boss = {
       x: (a.x0 + 12) * TILE, y: 2 * TILE + 2, w: 36, h: 34, vx: 0, vy: 0,
-      hp: 3, maxHp: 3, state: "enter", t: 0, facing: -1, flash: 0, spat: false,
+      hp: 3, maxHp: 3, state: "enter", t: 0, facing: -1, flash: 0, spat: false, kind: a.boss,
     };
+    if (a.boss === "meteo2") { L.boss.w = 44; L.boss.h = 40; } // こおりの よろいで ひとまわり 大きい
     Snd.stopMusic();
     Snd.playMusic("boss");
   }
@@ -2788,8 +2841,9 @@
     const toP = Math.sign(player.x - B.x) || -1;
     const angry = B.hp <= 1;
     const vxs = angry ? [-120, -50, 50, 120] : [-80, 80];
-    for (const vx of vxs) L.fireballs.push({ x: cx - 4, y: cy - 4, w: 8, h: 8, vx, vy: -160, t: 0 });
-    L.fireballs.push({ x: cx - 4, y: cy - 4, w: 8, h: 8, vx: toP * 140, vy: -60, t: 0 });
+    const ice = B.kind === "meteo2"; // キングメテオ2 は こおりの だま
+    for (const vx of vxs) L.fireballs.push({ x: cx - 4, y: cy - 4, w: 8, h: 8, vx, vy: -160, t: 0, ice });
+    L.fireballs.push({ x: cx - 4, y: cy - 4, w: 8, h: 8, vx: toP * 140, vy: -60, t: 0, ice });
     Snd.play("laser");
   }
 
@@ -2883,6 +2937,10 @@
       B.flash = 0.6;
       Snd.play("stomp");
       for (let i = 0; i < 8; i++) sparkle(B.x + B.w / 2, B.y, "#ffd23a");
+      if (B.kind === "meteo2") { // こおりの かけらが とびちる
+        Snd.play("shatter");
+        for (let i = 0; i < 14; i++) L.particles.push({ x: B.x + B.w / 2, y: B.y + B.h / 2, vx: (Math.random() - 0.5) * 260, vy: -100 - Math.random() * 200, g: 700, t: 0, life: 0.9, color: i % 2 ? "#d8f0ff" : "#7ac8ff", size: 3 });
+      }
       if (B.hp <= 0) {
         B.state = "dying";
         B.t = 0;
@@ -2908,7 +2966,18 @@
   function drawBoss() {
     const B = L.boss;
     if (B) {
-      if (!(B.flash > 0 && Math.floor(game.frame / 3) % 2 === 0)) {
+      if (B.kind === "meteo2" && !(B.flash > 0 && Math.floor(game.frame / 3) % 2 === 0)) {
+        const im = window.PopoChars && PopoChars.img("meteo2", B.state === "cool" ? 0 : Math.floor(B.t * 8) % 2, B.facing > 0);
+        if (im) {
+          const dx = Math.round(B.x + B.w / 2 - im.width / 2 - L.cam), dy = Math.round(B.y + B.h - im.height + 4);
+          if (B.state === "dying") { ctx.save(); ctx.translate(dx, dy + im.height); ctx.scale(1, -1); ctx.drawImage(im, 0, 0); ctx.restore(); }
+          else {
+            drawIceArmor(B, Math.round(B.x + B.w / 2 - L.cam), Math.round(B.y + B.h / 2), true);
+            ctx.drawImage(im, dx, dy);
+            drawIceArmor(B, Math.round(B.x + B.w / 2 - L.cam), Math.round(B.y + B.h / 2), false);
+          }
+        }
+      } else if (B.kind !== "meteo2" && !(B.flash > 0 && Math.floor(game.frame / 3) % 2 === 0)) {
         const hot = B.state !== "cool";
         const frames = hot ? meteorArt.hot : meteorArt.cool;
         const side = B.facing > 0 ? "r" : "l";
@@ -2935,18 +3004,64 @@
       ctx.fillStyle = A.OUTLINE;
       ctx.fillRect(x, y - 1, 8, 10);
       ctx.fillRect(x - 1, y, 10, 8);
-      ctx.fillStyle = Math.floor(f.t * 12) % 2 ? "#ff8a2a" : "#ff5a1a";
+      ctx.fillStyle = f.ice ? (Math.floor(f.t * 12) % 2 ? "#6ac8ff" : "#3a8aff") : Math.floor(f.t * 12) % 2 ? "#ff8a2a" : "#ff5a1a";
       ctx.fillRect(x, y, 8, 8);
-      ctx.fillStyle = "#ffe85a";
+      ctx.fillStyle = f.ice ? "#e8faff" : "#ffe85a";
       ctx.fillRect(x + 2, y + 2, 4, 4);
     }
+  }
+
+  // キングメテオ2 の こおりの よろい: とげとげの こおりの けっしょうに つつまれている。ふむたびに ひびが はいって、かけらが とぶ
+  function drawIceArmor(B, cx, cy, back) {
+    const broken = B.maxHp - B.hp; // 0..2
+    const R = 30, spikes = 9;
+    const pts = [];
+    for (let i = 0; i < spikes * 2; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / spikes + Math.sin(B.t * 0.8) * 0.03;
+      const r = i % 2 === 0 ? R + 4 + (i % 4 === 0 ? 4 : 0) : R - 6;
+      pts.push([cx + Math.cos(a) * r, cy + 2 + Math.sin(a) * r * 0.92]);
+    }
+    const path = () => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
+    if (back) {
+      // うしろの 青い オーラと、よろいの 中身 (うすい こおり)
+      const gl = ctx.createRadialGradient(cx, cy, 8, cx, cy, R + 22);
+      gl.addColorStop(0, "rgba(120,170,255,0.35)"); gl.addColorStop(1, "rgba(120,170,255,0)");
+      ctx.fillStyle = gl; ctx.fillRect(cx - R - 22, cy - R - 22, (R + 22) * 2, (R + 22) * 2);
+      if (broken >= 2) return;
+      path(); ctx.fillStyle = "rgba(150,200,255,0.30)"; ctx.fill();
+      return;
+    }
+    if (broken >= 2) { // さいごは よろいが ほとんど とれて、かけらが すこし のこる
+      ctx.fillStyle = "rgba(210,240,255,0.75)";
+      for (const k of [0, 3, 6, 13]) { const [x, y] = pts[k]; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (cx - x) * 0.3 - 3, y + (cy - y) * 0.3); ctx.lineTo(x + (cx - x) * 0.3 + 3, y + (cy - y) * 0.3); ctx.fill(); }
+      return;
+    }
+    ctx.save();
+    path();
+    ctx.globalAlpha = B.state === "cool" ? 0.62 : 0.45;
+    ctx.fillStyle = "#d8f0ff"; ctx.fill();
+    ctx.globalAlpha = 1;
+    // めん (ファセット) の 線
+    ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 1;
+    for (let i = 0; i < pts.length; i += 2) { ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(cx + (pts[i][0] - cx) * 0.45, cy + (pts[i][1] - cy) * 0.45); ctx.stroke(); }
+    ctx.strokeStyle = "#2a4a8a"; ctx.lineWidth = 2; path(); ctx.stroke();
+    // ひび
+    if (broken >= 1) {
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cx - 18, cy - 20); ctx.lineTo(cx - 8, cy - 8); ctx.lineTo(cx - 14, cy + 2); ctx.lineTo(cx - 4, cy + 14); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + 20, cy - 12); ctx.lineTo(cx + 10, cy - 2); ctx.lineTo(cx + 18, cy + 10); ctx.stroke();
+    }
+    // きらっ
+    const k = (Math.sin(B.t * 3) + 1) / 2;
+    if (k > 0.75) { ctx.fillStyle = "#ffffff"; ctx.fillRect(cx - 16, cy - 22, 1, 7); ctx.fillRect(cx - 19, cy - 19, 7, 1); }
+    ctx.restore();
   }
 
   function drawBossHud() {
     const B = L.boss;
     if (!B || B.state === "dying") return;
     const o = { align: "center", shadow: A.OUTLINE };
-    A.drawText(ctx, "KING METEO", W / 2, 32, "#ff8a5a", o);
+    A.drawText(ctx, B.kind === "meteo2" ? "KING METEO 2" : "KING METEO", W / 2, 32, B.kind === "meteo2" ? "#7ad0ff" : "#ff8a5a", o);
     for (let i = 0; i < B.maxHp; i++) {
       const x = W / 2 - 22 + i * 16;
       ctx.fillStyle = A.OUTLINE;
@@ -3519,13 +3634,15 @@
         switch (t) {
           case T.GROUND: {
             const above = cy > 0 ? L.tiles[(cy - 1) * L.cols + cx] : T.GROUND;
-            img = above !== T.GROUND ? ts.groundTop : ts.ground;
+            img = above !== T.GROUND && above !== T.SLOPE_U && above !== T.SLOPE_D ? ts.groundTop : ts.ground;
             break;
           }
           case T.BRICK: case T.MULTI: img = ts.brick; break;
           case T.QCOIN: case T.QPOWER: case T.QSTAR: img = ts.q[[0, 0, 1, 2][anim % 4] % 3]; break;
           case T.USED: img = ts.used; break;
           case T.HARD: img = ts.hard; break;
+          case T.SLOPE_U: img = ts.slopeU; break;
+          case T.SLOPE_D: img = ts.slopeD; break;
           case T.PIPE_TL: img = ts.pipe.TL; break;
           case T.PIPE_TR: img = ts.pipe.TR; break;
           case T.PIPE_L: img = ts.pipe.L; break;
@@ -3876,6 +3993,8 @@
     for (const a of L.awas) if (!a.ride) drawAwa(a);
     if (L.bake) drawBake();
     drawPlayer();
+    if (player.ski && !player.hidden) drawSkis();
+    if (L.skis.length) drawSkiSigns();
     if (game.bakeCarry && L.bake && !player.hidden) drawLantern(Math.round(player.x + player.w / 2 + player.facing * 9 - L.cam), Math.round(player.y + 15), true);
     if ((game.mode === "pipe" || game.mode === "pipeout") && game.pipe) drawPipeFront();
     for (const a of L.awas) if (a.ride) drawAwa(a);
@@ -3883,7 +4002,7 @@
     drawParticles();
     if (L.theme === "icecave") drawIceSparkle();
     if (L.blizzard) drawBlizzard();
-    else if (L.theme === "snow") drawSnowfall();
+    else if (L.theme === "snow" || L.theme === "yama") drawSnowfall();
     ctx.restore();
     if (L.dark) drawDark();
     if (L.bake) drawBakeTalk();
@@ -4032,6 +4151,33 @@
       ctx.fillStyle = tw > 0.7 ? "#ffffff" : "#9ad8ff";
       ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
       if (tw > 0.85) { ctx.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); ctx.fillRect(Math.round(x), Math.round(y) - 1, 1, 3); }
+    }
+  }
+  // スキーの いた (赤くて 先が そりあがる)
+  function drawSkis() {
+    const p = player, O = A.OUTLINE;
+    const x = Math.round(p.x - L.cam) - 5, y = Math.round(p.y + p.h) - 1;
+    const len = p.w + 12;
+    ctx.fillStyle = O; ctx.fillRect(x - 1, y - 1, len + 1, 3); ctx.fillRect(x + len - 2, y - 4, 3, 4);
+    ctx.fillStyle = "#ff4a5a"; ctx.fillRect(x, y, len - 1, 1); ctx.fillRect(x + len - 1, y - 3, 1, 3);
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(x + 2, y, 3, 1);
+  }
+  // スキー じょうの 目じるし: スタートに スキーたて、さいごに はた
+  function drawSkiSigns() {
+    const O = A.OUTLINE, cam = Math.round(L.cam);
+    for (const z of L.skis) {
+      const sx = z.x * TILE - cam;
+      if (sx > -40 && sx < W + 40) {
+        let gy = 0; while (gy < L.rows && !isSolid(L.tiles[gy * L.cols + z.x])) gy++;
+        const by = gy * TILE;
+        ctx.fillStyle = O; ctx.fillRect(sx - 10, by - 20, 3, 20); ctx.fillRect(sx + 10, by - 20, 3, 20); ctx.fillRect(sx - 11, by - 22, 25, 3);
+        ctx.fillStyle = "#a86a3a"; ctx.fillRect(sx - 9, by - 19, 1, 19); ctx.fillRect(sx + 11, by - 19, 1, 19); ctx.fillRect(sx - 10, by - 21, 23, 1);
+        for (const [dx, c] of [[-5, "#ff4a5a"], [-1, "#4aa8ff"], [3, "#ffd23a"], [7, "#5ad08a"]]) {
+          ctx.fillStyle = O; ctx.fillRect(sx + dx - 1, by - 20, 3, 18);
+          ctx.fillStyle = c; ctx.fillRect(sx + dx, by - 20, 1, 17);
+        }
+        A.drawText(ctx, "SKI", sx + 1, by - 32, "#ffffff", { align: "center", outline: O });
+      }
     }
   }
   function fl0() { return Math.sin(game.frame / 5) * 3 + Math.sin(game.frame / 3.1) * 2; }

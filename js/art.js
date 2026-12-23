@@ -14,6 +14,8 @@
     YUKA: 18, YUKA_OFF: 19, KABE: 20, KABE_OFF: 21,
     // つるつる すべる 氷の ブロック (ワールド 3)
     ICE: 22,
+    // ななめの さか (3-5 の 雪山)。U = 右へ のぼる、D = 右へ くだる。かたい ブロックでは なく、上に のれる
+    SLOPE_U: 23, SLOPE_D: 24,
   };
   const SOLID = new Set([T.GROUND, T.BRICK, T.QCOIN, T.QPOWER, T.QSTAR, T.USED, T.HARD,
     T.PIPE_TL, T.PIPE_TR, T.PIPE_L, T.PIPE_R, T.MULTI, T.NISE, T.YUKA, T.KABE, T.ICE]);
@@ -128,7 +130,17 @@
       pipe: "#5ac8c0", pipeDark: "#1a6a6a", pipeLight: "#b0f0e8",
       lift: "#ffffff", liftDark: "#8aa8d0",
     },
-    // こおりの どうくつ (3-5): 青い こおりの かべ、水色に ひかる こおり
+    // 雪山 (3-5 やまのぼり スキー): 山の 中まで まっしろな 雪
+    yama: {
+      bands: ["#9ab8e0", "#a8c4e8", "#b8d0ee", "#c8dcf4", "#d8e8fa"],
+      ground: "#e4eefa", groundDark: "#c0d2ea", groundLight: "#ffffff", plain: true,
+      top: "#ffffff", topDark: "#c8dcf0", topLight: "#ffffff",
+      brick: "#6a9ad8", brickDark: "#2a4a88", brickLight: "#b8d8ff",
+      hard: "#a8b8d0", hardDark: "#5a6a88", hardLight: "#e8f0ff",
+      pipe: "#5ac8c0", pipeDark: "#1a6a6a", pipeLight: "#b0f0e8",
+      lift: "#ffffff", liftDark: "#8aa8d0",
+    },
+    // こおりの どうくつ (3-6): 青い こおりの かべ、水色に ひかる こおり
     icecave: {
       bands: ["#08142e", "#0c1c3c", "#10244a", "#142c58", "#183466"],
       ground: "#3a6aa8", groundDark: "#1c3a70", groundLight: "#7ab0e8",
@@ -180,13 +192,17 @@
           else if (h % 29 === 0) p(x, y, th.groundLight);
         }
       }
-      // 石のつなぎ目
+      // 石のつなぎ目 (雪山は つなぎ目なしの ふかふかの 雪)
+      if (th.plain) {
+        if (hash(3, 5) % 2 === 0) { p(4, 11, th.groundDark); p(11, 4, th.groundDark); }
+      } else {
       r(0, 15, 16, 1, th.groundDark);
       r(7, 8, 1, 7, th.groundDark);
       r(0, 7, 16, 1, th.groundDark);
       r(15, 0, 1, 7, th.groundDark);
       r(1, 8, 5, 1, th.groundLight);
       r(8, 8, 6, 1, th.groundLight);
+      }
       if (top) {
         r(0, 0, 16, 5, th.top);
         r(0, 0, 16, 1, th.topLight);
@@ -392,10 +408,27 @@
     });
   }
 
+  // さかの タイル: 地面の もようを ななめに きって、上に 雪を のせる
+  function slopeTile(th, up) {
+    const base = groundTile(th, false);
+    return paint(TILE, TILE, (g, p, r) => {
+      for (let x = 0; x < 16; x++) {
+        const sx = up ? x : 15 - x;
+        const top = 15 - sx;
+        g.drawImage(base, x, top, 1, 16 - top, x, top, 1, 16 - top);
+        r(x, top, 1, 4, th.top);
+        p(x, top, th.topLight);
+        if (top + 4 < 16) p(x, top + 4, th.topDark);
+      }
+    });
+  }
+
   function buildTileset(themeName) {
     const th = THEMES[themeName];
     return {
       theme: th,
+      slopeU: slopeTile(th, true),
+      slopeD: slopeTile(th, false),
       groundTop: groundTile(th, true),
       ground: groundTile(th, false),
       brick: brickTile(th, false),
@@ -728,7 +761,7 @@
     } else if (themeName === "castle") {
       layers.push({ c: castleLayer(), par: 0.4, y: 0 });
       layers.push({ c: lavaFallLayer(), par: 0.25, y: 0 });
-    } else if (themeName === "snow") {
+    } else if (themeName === "snow" || themeName === "yama") {
       layers.push({ c: snowPeaksLayer(), par: 0.12, y: 40 });
       layers.push({ c: cloudsLayer("#ffffff", "#d8e4f4", 4, 21, 60), par: 0.2, y: 4 });
     } else if (themeName === "beach") {

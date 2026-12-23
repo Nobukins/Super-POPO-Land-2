@@ -40,7 +40,7 @@
       DOCK: { x: 40, y: 172 }, NEXT: null, road: true, // ふなつきばの かわりに 道 (下へ つづいて ポポ諸島の せきしょへ)
       NODES: [
         { x: 100, y: 156, bend: -12 }, { x: 150, y: 116, bend: 14 }, { x: 218, y: 150, bend: -16 },
-        { x: 276, y: 108, bend: 12 }, { x: 342, y: 116, bend: 0 },
+        { x: 276, y: 108, bend: 12 }, { x: 342, y: 116, bend: -10 }, { x: 352, y: 176, bend: 0 },
       ],
       ISLAND: [],
       // だんだんの 雪の だいち (おくの だんは 雪山に つながる)。h は がけの 高さ
@@ -770,7 +770,7 @@
       else if (real && i === 1 && kind === "beach") tideMark(n.x, n.y - 2, st.t);
       else if (real && i === 1 && kind === "snow") pine(n.x, n.y - 2, 0.9); // 3-2 カラツリーの もり
       else if (real && i === 2 && kind === "snow") obakeMark(n.x, n.y - 2, st.t);
-      else if (real && i === 4 && kind === "snow") iceCaveMark(n.x, n.y - 2, st.t);
+      else if (real && i === 5 && kind === "snow") iceCaveMark(n.x, n.y - 2, st.t);
       else if (!real) {
         // まだ ない コース: 「?」の かんばん
         ctx.fillStyle = "#5a3418"; ctx.fillRect(n.x - 1, n.y - 12, 2, 10);
