@@ -671,7 +671,7 @@
       const y0 = Math.floor(b.y / TILE);
       const y1 = Math.floor((b.y + b.h - 0.001) / TILE);
       // さかの 上では、足もとの ちいさな だん (8px まで) は のりこえる
-      const stepUp = (cx, cy) => opts.slope && cy === y1 && b.y + b.h - cy * TILE <= 8 && !isSolid(tileAt(cx, cy - 1)) && !overlapsSolid(b.x, cy * TILE - b.h, b.w, b.h);
+      const stepUp = (cx, cy) => opts.slope && cy === y1 && b.y + b.h - cy * TILE <= 12 && !isSolid(tileAt(cx, cy - 1)) && !overlapsSolid(b.x, cy * TILE - b.h, b.w, b.h);
       if (b.vx > 0) {
         const cx = Math.floor((b.x + b.w - 0.001) / TILE);
         for (let cy = y0; cy <= y1; cy++) {
