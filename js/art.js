@@ -16,6 +16,8 @@
     ICE: 22,
     // ななめの さか (3-5 の 雪山)。U = 右へ のぼる、D = 右へ くだる。かたい ブロックでは なく、上に のれる
     SLOPE_U: 23, SLOPE_D: 24,
+    // きゅうな さか (たて 2 マスで よこ 1 マス)。L = 下の マス、H = 上の マス
+    SLOPE_U2L: 25, SLOPE_U2H: 26, SLOPE_D2H: 27, SLOPE_D2L: 28,
   };
   const SOLID = new Set([T.GROUND, T.BRICK, T.QCOIN, T.QPOWER, T.QSTAR, T.USED, T.HARD,
     T.PIPE_TL, T.PIPE_TR, T.PIPE_L, T.PIPE_R, T.MULTI, T.NISE, T.YUKA, T.KABE, T.ICE]);
@@ -423,12 +425,30 @@
     });
   }
 
+  // きゅうな さかの タイル。half = 0 なら 下の マス、1 なら 上の マス
+  function steepTile(th, up, half) {
+    const base = groundTile(th, false);
+    return paint(TILE, TILE, (g, p, r) => {
+      for (let x = 0; x < 16; x++) {
+        const sx = up ? x : 15 - x;
+        const top = (half ? 32 : 16) - 1 - 2 * sx; // 2 マス分の 線
+        const tt = Math.max(0, top);
+        if (top >= 16) continue;
+        g.drawImage(base, x, tt, 1, 16 - tt, x, tt, 1, 16 - tt);
+        if (top >= -4) {
+          for (let k = 0; k < 5; k++) if (top + k >= 0 && top + k < 16) p(x, top + k, k === 0 ? th.topLight : k === 4 ? th.topDark : th.top);
+        }
+      }
+    });
+  }
+
   function buildTileset(themeName) {
     const th = THEMES[themeName];
     return {
       theme: th,
       slopeU: slopeTile(th, true),
       slopeD: slopeTile(th, false),
+      steep: { U2L: steepTile(th, true, 0), U2H: steepTile(th, true, 1), D2L: steepTile(th, false, 0), D2H: steepTile(th, false, 1) },
       groundTop: groundTile(th, true),
       ground: groundTile(th, false),
       brick: brickTile(th, false),

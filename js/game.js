@@ -234,7 +234,7 @@
       fireballs: [],
     };
     if (L.arena) L.arena = { ...L.arena, done: false };
-    L.slopes = L.tiles.some((t) => t === T.SLOPE_U || t === T.SLOPE_D);
+    L.slopes = L.tiles.some((t) => t >= T.SLOPE_U && t <= T.SLOPE_D2L);
     L.trees = L.forest ? plantTrees() : null;
     for (const e of lv.entities) {
       if (e.kind === "enemy") spawnEnemy(e.type, e.x * TILE, (e.y + 1) * TILE);
@@ -643,8 +643,13 @@
     for (let cy = Math.floor((foot - 14) / TILE); cy <= Math.floor((foot + 14) / TILE); cy++) {
       const t = tileAt(cx, cy);
       let s = null;
-      if (t === T.SLOPE_U) s = cy * TILE + TILE - (x - cx * TILE);
-      else if (t === T.SLOPE_D) s = cy * TILE + (x - cx * TILE);
+      const o = x - cx * TILE;
+      if (t === T.SLOPE_U) s = cy * TILE + TILE - o;
+      else if (t === T.SLOPE_D) s = cy * TILE + o;
+      else if (t === T.SLOPE_U2L) s = (cy + 1) * TILE - 2 * o;
+      else if (t === T.SLOPE_U2H) s = (cy + 2) * TILE - 2 * o;
+      else if (t === T.SLOPE_D2H) s = cy * TILE + 2 * o;
+      else if (t === T.SLOPE_D2L) s = (cy - 1) * TILE + 2 * o;
       if (s !== null && (best === null || Math.abs(s - foot) < Math.abs(best - foot))) best = s;
     }
     return best;
@@ -671,11 +676,14 @@
       const y0 = Math.floor(b.y / TILE);
       const y1 = Math.floor((b.y + b.h - 0.001) / TILE);
       // さかの 上では、足もとの ちいさな だん (8px まで) は のりこえる
+      // さかの 上 (まん中が さか) では、となりの 地面に 体の はしが すこし めりこんでも よい
+      const onSlope = opts.slope && slopeY(b.x + b.w / 2, b.y + b.h) !== null;
       const stepUp = (cx, cy) => opts.slope && cy === y1 && b.y + b.h - cy * TILE <= 12 && !isSolid(tileAt(cx, cy - 1)) && !overlapsSolid(b.x, cy * TILE - b.h, b.w, b.h);
       if (b.vx > 0) {
         const cx = Math.floor((b.x + b.w - 0.001) / TILE);
         for (let cy = y0; cy <= y1; cy++) {
           if (isSolid(tileAt(cx, cy))) {
+            if (onSlope) break;
             if (stepUp(cx, cy)) { b.y = cy * TILE - b.h; break; }
             b.x = cx * TILE - b.w; res.hitX = true; break;
           }
@@ -684,6 +692,7 @@
         const cx = Math.floor(b.x / TILE);
         for (let cy = y0; cy <= y1; cy++) {
           if (isSolid(tileAt(cx, cy))) {
+            if (onSlope) break;
             if (stepUp(cx, cy)) { b.y = cy * TILE - b.h; break; }
             b.x = (cx + 1) * TILE; res.hitX = true; break;
           }
@@ -3642,7 +3651,7 @@
         switch (t) {
           case T.GROUND: {
             const above = cy > 0 ? L.tiles[(cy - 1) * L.cols + cx] : T.GROUND;
-            img = above !== T.GROUND && above !== T.SLOPE_U && above !== T.SLOPE_D ? ts.groundTop : ts.ground;
+            img = above !== T.GROUND && !(above >= T.SLOPE_U && above <= T.SLOPE_D2L) ? ts.groundTop : ts.ground;
             break;
           }
           case T.BRICK: case T.MULTI: img = ts.brick; break;
@@ -3651,6 +3660,10 @@
           case T.HARD: img = ts.hard; break;
           case T.SLOPE_U: img = ts.slopeU; break;
           case T.SLOPE_D: img = ts.slopeD; break;
+          case T.SLOPE_U2L: img = ts.steep.U2L; break;
+          case T.SLOPE_U2H: img = ts.steep.U2H; break;
+          case T.SLOPE_D2L: img = ts.steep.D2L; break;
+          case T.SLOPE_D2H: img = ts.steep.D2H; break;
           case T.PIPE_TL: img = ts.pipe.TL; break;
           case T.PIPE_TR: img = ts.pipe.TR; break;
           case T.PIPE_L: img = ts.pipe.L; break;
