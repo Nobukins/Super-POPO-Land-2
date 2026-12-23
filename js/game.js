@@ -790,6 +790,11 @@
     for (const e of L.enemies) {
       if (!e.alive || e.state === "dead") continue;
       if (e.x + e.w > px && e.x < px + TILE && Math.abs(e.y + e.h - py) < 4) killEnemy(e, 1, true);
+      // ホバートゲは ブロックの 上に ういていても、下から たたくと ゆれが とどいて たおせる
+      else if (e.type === "hovertoge" && e.x + e.w > px - 6 && e.x < px + TILE + 6 && e.y + e.h <= py + 4 && py - (e.y + e.h) < 48) {
+        killEnemy(e, 1, true);
+        puff(e.x + 12, e.y + 4, 8, "#ffd23a");
+      }
     }
     for (const it of L.items) {
       if (it.x + it.w > px && it.x < px + TILE && Math.abs(it.y + it.h - py) < 4) { it.vy = -250; it.vx = it.x + it.w / 2 < px + 8 ? -Math.abs(it.vx) : Math.abs(it.vx); }
@@ -2785,6 +2790,16 @@
       if (p.star > 0) {
         p.combo++;
         killEnemy(e, Math.sign(e.x - p.x) || 1, true);
+        continue;
+      }
+      // ホバートゲは 下から ジャンプで あたまを ぶつけると たおせる (上は トゲで いたい)
+      if (e.type === "hovertoge" && p.vy < 0 && p.y > e.y + e.h * 0.45) {
+        killEnemy(e, Math.sign(e.x - p.x) || 1, true);
+        puff(e.x + 12, e.y + 4, 8, "#ffd23a");
+        addScore(comboScore(p.combo), e.x, e.y - 8);
+        p.combo++;
+        p.vy = 60; p.y = e.y + e.h; // ゴツン! で すこし はねかえる
+        Snd.play("bump");
         continue;
       }
       const stomping = p.vy > 40 && p.y + p.h - e.y < 10;

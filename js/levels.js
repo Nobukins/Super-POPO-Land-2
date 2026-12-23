@@ -760,7 +760,7 @@
     }).join(""));
     b.map(rest);
     for (const [x, y] of ice) b.set(x, y, T.ICE);
-    b.tip(5, 10, ["ホバートゲは", "ふむと いたいよ!"]);
+    b.tip(5, 10, ["ホバートゲは 下から", "ジャンプで たおせるよ!"]);
     // ボス部屋: アイスキング (こおりの だまを はく)
     b.bossArena(152, "koori");
     b.fill(157, 8, 159, 8, T.HARD);
