@@ -46,7 +46,7 @@
 
   // ------------------------------------------------------------ 共通アセット
   // ステージのテーマで敵の見た目が変わる (毒沼 / 溶岩城)
-  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", obake: "obake" };
+  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", obake: "obake", icecave: "snow" };
   const enemyArtSets = {};
   const enemyArtFor = (theme) => {
     const v = ENEMY_VARIANT[theme] || "normal";
@@ -97,7 +97,7 @@
   let gateBeaten = false; // せきしょの ボスを たおした
   try { gateBeaten = localStorage.getItem("popo2.w2gate") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ワールド 3 ポポゆきやま (js/beachmap.js の kind: "snow")
-  const W3_JP = ["つるつる こおりの みち", "カラツリーの もり", "オバケやしき", "ふぶきの よる"];
+  const W3_JP = ["つるつる こおりの みち", "カラツリーの もり", "オバケやしき", "ふぶきの よる", "こおりの どうくつ"];
   // オバケやしきの バケ (湊の キャラ): ステージを クリアしたあと スタートに いて、ランタンを たのまれる
   const OBAKE = Levels.byName("3-3");
   let obakeCleared = false, bakeDone = false;
@@ -324,6 +324,8 @@
     if (type === "gumicat") { e.w = 32; e.h = 30; e.x = x - 8; e.y = bottom - e.h; e.vx = -26; }
     // オバケやしきの オバケ
     if (type === "yurei") { e.w = 14; e.h = 14; e.baseY = e.y - 6; e.y = e.baseY; e.vx = -24; e.t = Math.random() * 3; }
+    // 湊の ホバートゲ: ロケットで ふわふわ うかぶ トゲ (ふむと いたい)
+    if (type === "hovertoge") { e.w = 24; e.h = 22; e.x = x - 5; e.baseY = bottom - 22; e.y = e.baseY; e.x0 = e.x; e.vx = -18; e.t = Math.random() * 6; }
     if (type === "chochin") { e.w = 14; e.h = 18; e.y = bottom - e.h; e.vx = 0; e.wait = Math.random() * 0.6; }
     if (type === "karakasa") { e.w = 14; e.h = 22; e.y = bottom - e.h; e.vx = 0; e.wait = Math.random() * 0.8; }
     L.enemies.push(e);
@@ -2648,6 +2650,12 @@
         e.x += e.vx * dt;
         e.y = e.baseY + Math.sin(e.t * 3) * 22;
         if (e.x < L.cam - 64) e.alive = false;
+      } else if (e.type === "hovertoge") {
+        // その場で ゆっくり 上下に ういて、すこし 左右に いったり きたり
+        e.x += e.vx * dt;
+        if (Math.abs(e.x - e.x0) > 28) { e.x = e.x0 + Math.sign(e.x - e.x0) * 28; e.vx = -e.vx; }
+        e.y = e.baseY + Math.sin(e.t * 1.8) * 18;
+        if (Math.floor(e.t * 12) % 3 === 0) L.particles.push({ x: e.x + 7 + Math.random() * 10, y: e.y + e.h + 4, vx: (Math.random() - 0.5) * 10, vy: 30, g: 0, t: 0, life: 0.25, color: "#ffb03a", size: 1 });
       } else if (e.type === "yurei") {
         // ふわふわ ポポに ちかづく。ときどき すうっと きえる (きえている 間は さわれない)
         const want = Math.sign(p.x - e.x) * 26;
@@ -2699,7 +2707,7 @@
       } else if (e.state === "walk") {
         // 歩く敵同士はぶつかったら反転
         for (const o of L.enemies) {
-          if (o === e || !o.alive || o.state !== "walk" || o.type === "pata" || e.type === "pata" || o.type === "yurei" || e.type === "yurei") continue;
+          if (o === e || !o.alive || o.state !== "walk" || o.type === "pata" || e.type === "pata" || o.type === "yurei" || e.type === "yurei" || o.type === "hovertoge" || e.type === "hovertoge") continue;
           if (overlap(e, o) && Math.sign(o.x - e.x) === Math.sign(e.vx)) {
             e.vx = -e.vx;
           }
@@ -2718,7 +2726,7 @@
         continue;
       }
       const stomping = p.vy > 40 && p.y + p.h - e.y < 10;
-      if (stomping && e.type !== "toge") {
+      if (stomping && e.type !== "toge" && e.type !== "hovertoge") {
         p.y = e.y - p.h;
         if (e.type === "gumi") {
           e.state = "flat";
@@ -3739,7 +3747,7 @@
     const cam = L.cam;
     for (const e of L.enemies) {
       if (!e.active) continue;
-      if (e.type === "karatree" || e.type === "gumicat") { drawBigFoe(e, cam); continue; }
+      if (e.type === "karatree" || e.type === "gumicat" || e.type === "hovertoge") { drawBigFoe(e, cam); continue; }
       if (e.type === "yurei" || e.type === "chochin" || e.type === "karakasa") { drawObake(e, cam); continue; }
       const x = Math.round(e.x - 1 - cam);
       const y = Math.round(e.y + e.h - 16);
@@ -3873,6 +3881,7 @@
     for (const a of L.awas) if (a.ride) drawAwa(a);
     if (L.tide) drawTide();
     drawParticles();
+    if (L.theme === "icecave") drawIceSparkle();
     if (L.blizzard) drawBlizzard();
     else if (L.theme === "snow") drawSnowfall();
     ctx.restore();
@@ -4011,6 +4020,18 @@
       ctx.fillStyle = A.OUTLINE; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(msg, W / 2 + dx, 34 + dy);
       ctx.fillStyle = "#ffffff"; ctx.fillText(msg, W / 2, 34);
       ctx.textAlign = "left";
+    }
+  }
+  // こおりの どうくつ: ゆっくり おちてくる きらきら
+  function drawIceSparkle() {
+    const t = game.frame / 60;
+    for (let i = 0; i < 26; i++) {
+      const x = ((i * 89.7 + Math.sin(t * 0.7 + i) * 10 - L.cam * (0.4 + (i % 3) * 0.2)) % W + W) % W;
+      const y = (i * 53.3 + t * (8 + (i % 4) * 4)) % H;
+      const tw = (Math.sin(t * 4 + i * 1.7) + 1) / 2;
+      ctx.fillStyle = tw > 0.7 ? "#ffffff" : "#9ad8ff";
+      ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      if (tw > 0.85) { ctx.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); ctx.fillRect(Math.round(x), Math.round(y) - 1, 1, 3); }
     }
   }
   function fl0() { return Math.sin(game.frame / 5) * 3 + Math.sin(game.frame / 3.1) * 2; }

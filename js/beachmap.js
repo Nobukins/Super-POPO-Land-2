@@ -744,6 +744,21 @@
       ctx.globalAlpha = 1;
     }
 
+    // 3-5 こおりの どうくつ: 雪の 山に ぽっかり あいた どうくつ。入り口に つららと 青い けっしょう
+    function iceCaveMark(x, y, t) {
+      const O = "#1a2a4a";
+      ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(x - 16, y); ctx.lineTo(x - 7, y - 22); ctx.lineTo(x + 3, y - 26); ctx.lineTo(x + 16, y); ctx.fill();
+      ctx.fillStyle = "#e8f2ff"; ctx.beginPath(); ctx.moveTo(x - 14, y - 1); ctx.lineTo(x - 6, y - 21); ctx.lineTo(x + 3, y - 24); ctx.lineTo(x + 14, y - 1); ctx.fill();
+      ctx.fillStyle = "#b8d0f0"; ctx.beginPath(); ctx.moveTo(x + 3, y - 24); ctx.lineTo(x + 14, y - 1); ctx.lineTo(x + 5, y - 1); ctx.fill();
+      ctx.fillStyle = "#0c1830"; ctx.beginPath(); ctx.arc(x - 1, y - 1, 8, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#bfeaff"; for (const dx of [-6, -2, 2, 5]) ctx.fillRect(x - 1 + dx, y - 8 + (dx === -2 ? 0 : 1), 1, 3);
+      const k = (Math.sin(t * 3) + 1) / 2;
+      ctx.fillStyle = k > 0.5 ? "#7ae0ff" : "#4ab0e8";
+      ctx.beginPath(); ctx.moveTo(x + 10, y); ctx.lineTo(x + 12, y - 9); ctx.lineTo(x + 14, y); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + 13, y); ctx.lineTo(x + 16, y - 6); ctx.lineTo(x + 17, y); ctx.fill();
+      if (k > 0.8) { ctx.fillStyle = "#ffffff"; ctx.fillRect(x + 12, y - 11, 1, 3); ctx.fillRect(x + 11, y - 10, 3, 1); }
+    }
+
     function drawNode(i) {
       const n = NODES[i];
       const real = i < stages.length;
@@ -755,6 +770,7 @@
       else if (real && i === 1 && kind === "beach") tideMark(n.x, n.y - 2, st.t);
       else if (real && i === 1 && kind === "snow") pine(n.x, n.y - 2, 0.9); // 3-2 カラツリーの もり
       else if (real && i === 2 && kind === "snow") obakeMark(n.x, n.y - 2, st.t);
+      else if (real && i === 4 && kind === "snow") iceCaveMark(n.x, n.y - 2, st.t);
       else if (!real) {
         // まだ ない コース: 「?」の かんばん
         ctx.fillStyle = "#5a3418"; ctx.fillRect(n.x - 1, n.y - 12, 2, 10);

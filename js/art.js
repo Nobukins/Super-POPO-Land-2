@@ -128,6 +128,16 @@
       pipe: "#5ac8c0", pipeDark: "#1a6a6a", pipeLight: "#b0f0e8",
       lift: "#ffffff", liftDark: "#8aa8d0",
     },
+    // こおりの どうくつ (3-5): 青い こおりの かべ、水色に ひかる こおり
+    icecave: {
+      bands: ["#08142e", "#0c1c3c", "#10244a", "#142c58", "#183466"],
+      ground: "#3a6aa8", groundDark: "#1c3a70", groundLight: "#7ab0e8",
+      top: "#bfeaff", topDark: "#6ab0e0", topLight: "#ffffff",
+      brick: "#5aa8e0", brickDark: "#1a4a88", brickLight: "#c8f0ff",
+      hard: "#8ab8e0", hardDark: "#3a6898", hardLight: "#e0f6ff",
+      pipe: "#5ac8c0", pipeDark: "#1a6a6a", pipeLight: "#b0f0e8",
+      lift: "#d8f4ff", liftDark: "#5a8ac0",
+    },
     // オバケやしき (3-3): むらさきの かべ紙、木の ゆかに 赤い じゅうたん
     obake: {
       bands: ["#120a22", "#170d2c", "#1c1034", "#21133c", "#261644"],
@@ -630,6 +640,42 @@
     });
   }
 
+  // こおりの どうくつの おく: 大きな こおりの けっしょうと、天じょうから たれる つらら
+  function iceCaveLayer(near) {
+    return paint(512, 224, (g, p, r) => {
+      const n = near ? 9 : 14;
+      for (let i = 0; i < n; i++) {
+        const cx = (hash(i, near ? 31 : 17) * 7) % 512, h = (near ? 40 : 60) + (hash(near ? 5 : 3, i) % (near ? 50 : 80));
+        const w = 8 + (hash(i, 9) % (near ? 10 : 16));
+        const lean = ((hash(i, 2) % 9) - 4) / 10;
+        const base = 224, col = near ? ["#2a5a9a", "#3a78b8", "#7ac0f0"] : ["#14305e", "#1c4074", "#3a6aa8"];
+        for (let y = 0; y < h; y++) {
+          const k = y < h * 0.25 ? y / (h * 0.25) : 1;
+          const half = Math.max(1, Math.round(w * k));
+          const x0 = Math.round(cx + lean * (h - y) - half);
+          for (let x = 0; x < half * 2; x++) p((x0 + x + 512) % 512, base - h + y, x < half * 0.6 ? col[1] : x < half * 1.4 ? col[0] : col[0]);
+          p((x0 + 1 + 512) % 512, base - h + y, col[2]);
+        }
+      }
+      // 天じょうの つらら
+      for (let x = 0; x < 512; x += near ? 11 : 7) {
+        const len = (near ? 10 : 6) + (hash(x, near ? 8 : 4) % (near ? 34 : 22));
+        for (let y = 0; y < len; y++) {
+          const w = Math.max(0, Math.round((near ? 4 : 3) * (1 - y / len)));
+          r(x - w, y, w * 2 + 1, 1, near ? "#4a88c8" : "#1e3c6c");
+          if (near && w > 0) p(x - w, y, "#a8e0ff");
+        }
+      }
+      // きらきら
+      for (let i = 0; i < (near ? 24 : 50); i++) {
+        const x = (hash(i, near ? 71 : 77) * 13) % 512, y = 30 + (hash(near ? 71 : 77, i) % 170);
+        const c = i % 3 ? "#bfeaff" : "#ffffff";
+        p(x, y, c);
+        if (i % 4 === 0) { p(x - 1, y, c); p(x + 1, y, c); p(x, y - 1, c); p(x, y + 1, c); }
+      }
+    });
+  }
+
   // オバケやしきの おく: しまもようの かべ紙、月と 雪が 見える まど、がくぶち、しょく台
   function obakeLayer() {
     return paint(512, 224, (g, p, r) => {
@@ -690,6 +736,9 @@
       layers.push({ c: cloudsLayer("#ffe0e8", "#ffb0c0", 4, 11, 60), par: 0.12, y: 6 });
     } else if (themeName === "pond") {
       layers.push({ c: pondLayer(), par: 0.3, y: 0 });
+    } else if (themeName === "icecave") {
+      layers.push({ c: iceCaveLayer(false), par: 0.2, y: 0 });
+      layers.push({ c: iceCaveLayer(true), par: 0.45, y: 0 });
     } else if (themeName === "obake") {
       layers.push({ c: obakeLayer(), par: 0.4, y: 0 });
     } else if (themeName === "swamp") {
