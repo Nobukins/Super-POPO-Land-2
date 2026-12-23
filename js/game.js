@@ -228,7 +228,7 @@
       timeLeft: lv.time,
       timeAcc: 0,
       hurried: false,
-      flagY: 2 * TILE + 4,
+      flagY: 2 * TILE + 4 + ((lv.rows || 14) - 14) * TILE,
       boss: null,
       bossLock: null,
       fireballs: [],
@@ -290,6 +290,7 @@
       player.y = (cp && !L.ride ? cp.y + 2 : 12) * TILE - PLAYER_H; // フラッグの 足もとから
     }
     L.cam = clampCam(player.x - W * 0.4);
+    L.camY = clampCamY(player.y + player.h / 2 - H * 0.55);
     if (lv.cave) tilesetFor("cave");
     if (lv.ride) rideInit(lv, fromCheckpoint && game.checkpoint !== null);
     if (lv.king) kingInit(lv);
@@ -2470,7 +2471,7 @@
     if (touchesTile(p, T.SPIKE, 8)) hurt(true);
 
     // 落下
-    if (p.y > H + 16) { die(true); return; }
+    if (p.y > L.rows * TILE + 16) { die(true); return; }
 
     // アニメ
     p.animT += dt * (Math.abs(p.vx) / 60 + 0.5);
@@ -2697,7 +2698,7 @@
         e.vy += 1200 * dt;
         e.x += e.vx * dt;
         e.y += e.vy * dt;
-        if (e.y > H + 32) e.alive = false;
+        if (e.y > L.rows * TILE + 32) e.alive = false;
         continue;
       }
       if (e.state === "flat") {
@@ -2731,12 +2732,12 @@
         e.wasG = e.onGround;
         if (res.hitX) e.vx = -prevVx;
         // カラとトゲは崖で引き返す
-        if ((e.type === "kara" || e.type === "toge" || e.type === "karatree" || e.type === "gumicat") && e.state === "walk" && e.onGround) {
+        if ((e.type === "kara" || e.type === "toge" || e.type === "karatree" || e.type === "gumicat" || (L.slopes && e.type === "gumi")) && e.state === "walk" && e.onGround) { // 山の ステージでは グミも さかの 手前で ひきかえす
           const ahead = e.vx > 0 ? e.x + e.w + 1 : e.x - 1;
           const below = tileAt(Math.floor(ahead / TILE), Math.floor((e.y + e.h + 2) / TILE));
           if (!isSolid(below) && below !== T.CLOUD) e.vx = -e.vx;
         }
-        if (e.y > H + 32) { e.alive = false; continue; }
+        if (e.y > L.rows * TILE + 32) { e.alive = false; continue; }
         if (touchesTile(e, T.LAVA, 6)) { e.alive = false; continue; }
         // ちょうちんおばけ / からかさおばけ は ぴょんぴょん ポポの ほうへ
         if ((e.type === "chochin" || e.type === "karakasa") && e.state === "walk") {
@@ -3120,7 +3121,7 @@
       const res = moveBody(it, dt);
       if (res.hitX) it.vx = -prevVx;
       if (res.hitBottom && it.type === "star") it.vy = -300;
-      if (it.y > H + 32 || touchesTile(it, T.LAVA, 6)) it.dead = true;
+      if (it.y > L.rows * TILE + 32 || touchesTile(it, T.LAVA, 6)) it.dead = true;
       if (game.mode === "play" && overlap(it, p)) {
         it.dead = true;
         if (it.type === "berry") {
@@ -3187,7 +3188,16 @@
     }
     return Math.max(0, Math.min(x, L.cols * TILE - W));
   }
+  // たての カメラ (高い 山の ステージだけ。ふつうの ステージは いつも 0)
+  function clampCamY(y) { return Math.max(0, Math.min(y, L.rows * TILE - H)); }
+  function updateCameraY() {
+    if (L.rows <= 14) { L.camY = 0; return; }
+    const want = clampCamY(player.y + player.h / 2 - H * 0.55);
+    L.camY += (want - L.camY) * 0.12;
+    L.camY = clampCamY(L.camY);
+  }
   function updateCamera() {
+    updateCameraY();
     if (L.ride && L.ride.on) { L.cam = clampCam(L.ride.scrollX); return; }
     if (L.bossLock !== null) {
       // ボス戦中は画面を固定
@@ -3232,7 +3242,7 @@
 
   function updateGoal(dt) {
     const p = player;
-    const baseY = 11 * TILE;
+    const baseY = (L.rows - 3) * TILE;
     if (game.goalPhase === "mission") { // バケに ランタンを わたした → MISSION CLEAR!
       p.vx = 0;
       p.vy = Math.min(p.vy + PHYS.gravityFall * dt, PHYS.maxFall);
@@ -3593,9 +3603,10 @@
       ctx.fillStyle = c;
       ctx.fillRect(0, i * bandH, W, bandH);
     });
+    const pY = L.rows > 14 ? Math.round((L.rows * TILE - H - L.camY) * 0.15) : 0; // 高い ところでは 山が 下に 見える
     for (const layer of bg.layers) {
       const off = Math.floor(L.cam * layer.par) % layer.c.width;
-      for (let x = -off; x < W; x += layer.c.width) ctx.drawImage(layer.c, x, layer.y);
+      for (let x = -off; x < W; x += layer.c.width) ctx.drawImage(layer.c, x, layer.y + pY);
     }
     if (L.cave) {
       // ほらあなの 中だけ ほらあなの 背景に する (入り口と 出口は ぼかす)
@@ -3692,8 +3703,9 @@
     const x = Math.round(tp.x * TILE - cam), y = tp.y * TILE - 4;
     if (x + w < 0 || x > W) return;
     const cx = x + Math.floor(w / 2);
-    ctx.fillStyle = A.OUTLINE; ctx.fillRect(cx - 3, y + h, 6, 12 * TILE - y - h);
-    ctx.fillStyle = "#a86a3a"; ctx.fillRect(cx - 2, y + h, 4, 12 * TILE - y - h);
+    const gy = (L.rows - 2) * TILE;
+    ctx.fillStyle = A.OUTLINE; ctx.fillRect(cx - 3, y + h, 6, gy - y - h);
+    ctx.fillStyle = "#a86a3a"; ctx.fillRect(cx - 2, y + h, 4, gy - y - h);
     ctx.fillStyle = A.OUTLINE; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
     ctx.fillStyle = "#e8b878"; ctx.fillRect(x, y, w, h);
     ctx.fillStyle = "#c88a50"; ctx.fillRect(x, y + h - 2, w, 2); ctx.fillRect(x + w - 2, y, 2, h);
@@ -3787,6 +3799,7 @@
     if (gx < -140 || gx > W + 20) return;
     // 城
     const castle = castles[L.theme];
+    ctx.save(); ctx.translate(0, (L.rows - 14) * TILE); // 高い ステージでは いちばん 下に
     ctx.drawImage(castle, gx + 4 * TILE + 8, 12 * TILE - castle.height);
     // ポール
     ctx.fillStyle = secret ? "#fff0b0" : "#e8f0e8";
@@ -3799,6 +3812,7 @@
     ctx.fillRect(gx + 5, 2 * TILE - 1, 6, 6);
     ctx.fillStyle = secret ? "#fff6c0" : "#c8ffb0";
     ctx.fillRect(gx + 6, 2 * TILE, 2, 2);
+    ctx.restore();
     const fy = Math.round(flagY);
     ctx.fillStyle = A.OUTLINE;
     ctx.fillRect(gx - 9, fy - 1, 16, 14);
@@ -3995,6 +4009,7 @@
     drawBackground();
     ctx.save();
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
+    if (L.camY) ctx.translate(0, -Math.round(L.camY));
     drawDeco();
     drawTiles();
     for (const w of L.warps) if (w.side) drawSidePipe(w);
@@ -4021,6 +4036,7 @@
     for (const a of L.awas) if (a.ride) drawAwa(a);
     if (L.tide) drawTide();
     drawParticles();
+    if (L.camY) ctx.translate(0, Math.round(L.camY));
     if (L.theme === "icecave") drawIceSparkle();
     if (L.blizzard) drawBlizzard();
     else if (L.theme === "snow" || L.theme === "yama") drawSnowfall();
