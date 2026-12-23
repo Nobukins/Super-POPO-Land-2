@@ -2841,7 +2841,7 @@
     const toP = Math.sign(player.x - B.x) || -1;
     const angry = B.hp <= 1;
     const vxs = angry ? [-120, -50, 50, 120] : [-80, 80];
-    const ice = B.kind === "koori"; // こおりキング は こおりの だま
+    const ice = B.kind === "koori"; // アイスキング は こおりの だま
     for (const vx of vxs) L.fireballs.push({ x: cx - 4, y: cy - 4, w: 8, h: 8, vx, vy: -160, t: 0, ice });
     L.fireballs.push({ x: cx - 4, y: cy - 4, w: 8, h: 8, vx: toP * 140, vy: -60, t: 0, ice });
     Snd.play("laser");
@@ -3007,7 +3007,7 @@
     }
   }
 
-  // こおりキング: とげとげの こおりの けっしょうの ボス。白い たてながの 目。ふむたびに ひびが ふえる
+  // アイスキング: とげとげの こおりの けっしょうの ボス。白い たてながの 目。ふむたびに ひびが ふえる
   function drawIceKing(B, cx, cy) {
     const broken = B.maxHp - B.hp; // 0..2
     const R = 26, spikes = 9;
@@ -3069,7 +3069,7 @@
     const B = L.boss;
     if (!B || B.state === "dying") return;
     const o = { align: "center", shadow: A.OUTLINE };
-    A.drawText(ctx, B.kind === "koori" ? "KOORI KING" : "KING METEO", W / 2, 32, B.kind === "koori" ? "#7ad0ff" : "#ff8a5a", o);
+    A.drawText(ctx, B.kind === "koori" ? "ICE KING" : "KING METEO", W / 2, 32, B.kind === "koori" ? "#7ad0ff" : "#ff8a5a", o);
     for (let i = 0; i < B.maxHp; i++) {
       const x = W / 2 - 22 + i * 16;
       ctx.fillStyle = A.OUTLINE;

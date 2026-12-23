@@ -761,7 +761,7 @@
     b.map(rest);
     for (const [x, y] of ice) b.set(x, y, T.ICE);
     b.tip(5, 10, ["ホバートゲは", "ふむと いたいよ!"]);
-    // ボス部屋: こおりキング (こおりの だまを はく)
+    // ボス部屋: アイスキング (こおりの だまを はく)
     b.bossArena(152, "koori");
     b.fill(157, 8, 159, 8, T.HARD);
     b.fill(168, 8, 170, 8, T.HARD);
