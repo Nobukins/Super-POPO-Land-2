@@ -2830,7 +2830,7 @@
       x: (a.x0 + 12) * TILE, y: 2 * TILE + 2, w: 36, h: 34, vx: 0, vy: 0,
       hp: 3, maxHp: 3, state: "enter", t: 0, facing: -1, flash: 0, spat: false, kind: a.boss,
     };
-    if (a.boss === "meteo2") { L.boss.w = 44; L.boss.h = 40; } // こおりの よろいで ひとまわり 大きい
+    if (a.boss === "koori") { L.boss.w = 44; L.boss.h = 40; } // こおりの よろいで ひとまわり 大きい
     Snd.stopMusic();
     Snd.playMusic("boss");
   }
@@ -2841,7 +2841,7 @@
     const toP = Math.sign(player.x - B.x) || -1;
     const angry = B.hp <= 1;
     const vxs = angry ? [-120, -50, 50, 120] : [-80, 80];
-    const ice = B.kind === "meteo2"; // キングメテオ2 は こおりの だま
+    const ice = B.kind === "koori"; // こおりキング は こおりの だま
     for (const vx of vxs) L.fireballs.push({ x: cx - 4, y: cy - 4, w: 8, h: 8, vx, vy: -160, t: 0, ice });
     L.fireballs.push({ x: cx - 4, y: cy - 4, w: 8, h: 8, vx: toP * 140, vy: -60, t: 0, ice });
     Snd.play("laser");
@@ -2937,7 +2937,7 @@
       B.flash = 0.6;
       Snd.play("stomp");
       for (let i = 0; i < 8; i++) sparkle(B.x + B.w / 2, B.y, "#ffd23a");
-      if (B.kind === "meteo2") { // こおりの かけらが とびちる
+      if (B.kind === "koori") { // こおりの かけらが とびちる
         Snd.play("shatter");
         for (let i = 0; i < 14; i++) L.particles.push({ x: B.x + B.w / 2, y: B.y + B.h / 2, vx: (Math.random() - 0.5) * 260, vy: -100 - Math.random() * 200, g: 700, t: 0, life: 0.9, color: i % 2 ? "#d8f0ff" : "#7ac8ff", size: 3 });
       }
@@ -2966,18 +2966,14 @@
   function drawBoss() {
     const B = L.boss;
     if (B) {
-      if (B.kind === "meteo2" && !(B.flash > 0 && Math.floor(game.frame / 3) % 2 === 0)) {
-        const im = window.PopoChars && PopoChars.img("meteo2", B.state === "cool" ? 0 : Math.floor(B.t * 8) % 2, B.facing > 0);
-        if (im) {
-          const dx = Math.round(B.x + B.w / 2 - im.width / 2 - L.cam), dy = Math.round(B.y + B.h - im.height + 4);
-          if (B.state === "dying") { ctx.save(); ctx.translate(dx, dy + im.height); ctx.scale(1, -1); ctx.drawImage(im, 0, 0); ctx.restore(); }
-          else {
-            drawIceArmor(B, Math.round(B.x + B.w / 2 - L.cam), Math.round(B.y + B.h / 2), true);
-            ctx.drawImage(im, dx, dy);
-            drawIceArmor(B, Math.round(B.x + B.w / 2 - L.cam), Math.round(B.y + B.h / 2), false);
-          }
-        }
-      } else if (B.kind !== "meteo2" && !(B.flash > 0 && Math.floor(game.frame / 3) % 2 === 0)) {
+      if (B.kind === "koori" && !(B.flash > 0 && Math.floor(game.frame / 3) % 2 === 0)) {
+        const cx = Math.round(B.x + B.w / 2 - L.cam), cy = Math.round(B.y + B.h / 2);
+        ctx.save();
+        if (B.state === "dying") { ctx.translate(0, cy * 2); ctx.scale(1, -1); }
+        drawIceKing(B, cx, cy);
+        ctx.restore();
+      }
+      if (B.kind !== "koori" && !(B.flash > 0 && Math.floor(game.frame / 3) % 2 === 0)) {
         const hot = B.state !== "cool";
         const frames = hot ? meteorArt.hot : meteorArt.cool;
         const side = B.facing > 0 ? "r" : "l";
@@ -3011,57 +3007,57 @@
     }
   }
 
-  // キングメテオ2 の こおりの よろい: とげとげの こおりの けっしょうに つつまれている。ふむたびに ひびが はいって、かけらが とぶ
-  function drawIceArmor(B, cx, cy, back) {
+  // こおりキング: とげとげの こおりの けっしょうの ボス。白い たてながの 目。ふむたびに ひびが ふえる
+  function drawIceKing(B, cx, cy) {
     const broken = B.maxHp - B.hp; // 0..2
-    const R = 30, spikes = 9;
+    const R = 26, spikes = 9;
     const pts = [];
     for (let i = 0; i < spikes * 2; i++) {
       const a = -Math.PI / 2 + i * Math.PI / spikes + Math.sin(B.t * 0.8) * 0.03;
-      const r = i % 2 === 0 ? R + 4 + (i % 4 === 0 ? 4 : 0) : R - 6;
-      pts.push([cx + Math.cos(a) * r, cy + 2 + Math.sin(a) * r * 0.92]);
+      const r = i % 2 === 0 ? R + 4 + (i % 4 === 0 ? 5 : 0) : R - 4;
+      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.92]);
     }
     const path = () => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
-    if (back) {
-      // うしろの 青い オーラと、よろいの 中身 (うすい こおり)
-      const gl = ctx.createRadialGradient(cx, cy, 8, cx, cy, R + 22);
-      gl.addColorStop(0, "rgba(120,170,255,0.35)"); gl.addColorStop(1, "rgba(120,170,255,0)");
-      ctx.fillStyle = gl; ctx.fillRect(cx - R - 22, cy - R - 22, (R + 22) * 2, (R + 22) * 2);
-      if (broken >= 2) return;
-      path(); ctx.fillStyle = "rgba(150,200,255,0.30)"; ctx.fill();
-      return;
+    // 青い オーラ
+    const gl = ctx.createRadialGradient(cx, cy, 8, cx, cy, R + 24);
+    gl.addColorStop(0, "rgba(120,170,255,0.4)"); gl.addColorStop(1, "rgba(120,170,255,0)");
+    ctx.fillStyle = gl; ctx.fillRect(cx - R - 24, cy - R - 24, (R + 24) * 2, (R + 24) * 2);
+    // からだ
+    ctx.strokeStyle = "#1a2e5a"; ctx.lineWidth = 3; path(); ctx.stroke();
+    const body = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+    body.addColorStop(0, "#f0faff"); body.addColorStop(0.5, B.state === "cool" ? "#b8e0ff" : "#a8d4ff"); body.addColorStop(1, "#5a8ad8");
+    ctx.fillStyle = body; path(); ctx.fill();
+    // めん (ファセット)
+    for (let i = 0; i < pts.length; i += 2) {
+      const [x, y] = pts[i], [x2, y2] = pts[(i + 1) % pts.length];
+      ctx.fillStyle = i % 4 === 0 ? "rgba(255,255,255,0.35)" : "rgba(40,80,160,0.18)";
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.lineTo(cx + (x2 - cx) * 0.5, cy + (y2 - cy) * 0.5); ctx.closePath(); ctx.fill();
     }
-    if (broken >= 2) { // さいごは よろいが ほとんど とれて、かけらが すこし のこる
-      ctx.fillStyle = "rgba(210,240,255,0.75)";
-      for (const k of [0, 3, 6, 13]) { const [x, y] = pts[k]; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (cx - x) * 0.3 - 3, y + (cy - y) * 0.3); ctx.lineTo(x + (cx - x) * 0.3 + 3, y + (cy - y) * 0.3); ctx.fill(); }
-      return;
+    ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1;
+    for (let i = 0; i < pts.length; i += 2) { ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(cx + (pts[i][0] - cx) * 0.5, cy + (pts[i][1] - cy) * 0.5); ctx.stroke(); }
+    // 白い たてながの 目 (ときどき まばたき)
+    const blink = Math.floor(B.t * 10) % 37 === 0;
+    const look = B.facing * 2;
+    for (const ex of [-7, 7]) {
+      ctx.fillStyle = "#1a2e5a"; ctx.beginPath(); ctx.ellipse(cx + ex + look, cy - 2, 4.5, blink ? 1.5 : 8.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(cx + ex + look, cy - 2, 3, blink ? 0.6 : 7, 0, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.save();
-    path();
-    ctx.globalAlpha = B.state === "cool" ? 0.62 : 0.45;
-    ctx.fillStyle = "#d8f0ff"; ctx.fill();
-    ctx.globalAlpha = 1;
-    // めん (ファセット) の 線
-    ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 1;
-    for (let i = 0; i < pts.length; i += 2) { ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(cx + (pts[i][0] - cx) * 0.45, cy + (pts[i][1] - cy) * 0.45); ctx.stroke(); }
-    ctx.strokeStyle = "#2a4a8a"; ctx.lineWidth = 2; path(); ctx.stroke();
-    // ひび
-    if (broken >= 1) {
-      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(cx - 18, cy - 20); ctx.lineTo(cx - 8, cy - 8); ctx.lineTo(cx - 14, cy + 2); ctx.lineTo(cx - 4, cy + 14); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx + 20, cy - 12); ctx.lineTo(cx + 10, cy - 2); ctx.lineTo(cx + 18, cy + 10); ctx.stroke();
+    // ひび (ふまれるほど ふえる)
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5;
+    if (broken >= 1) { ctx.beginPath(); ctx.moveTo(cx - 20, cy - 16); ctx.lineTo(cx - 13, cy - 6); ctx.lineTo(cx - 18, cy + 4); ctx.lineTo(cx - 10, cy + 16); ctx.stroke(); }
+    if (broken >= 2) {
+      ctx.beginPath(); ctx.moveTo(cx + 22, cy - 10); ctx.lineTo(cx + 14, cy); ctx.lineTo(cx + 20, cy + 12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - 2, cy + 22); ctx.lineTo(cx + 2, cy + 12); ctx.lineTo(cx - 3, cy + 7); ctx.stroke();
     }
-    // きらっ
     const k = (Math.sin(B.t * 3) + 1) / 2;
-    if (k > 0.75) { ctx.fillStyle = "#ffffff"; ctx.fillRect(cx - 16, cy - 22, 1, 7); ctx.fillRect(cx - 19, cy - 19, 7, 1); }
-    ctx.restore();
+    if (k > 0.75) { ctx.fillStyle = "#ffffff"; ctx.fillRect(cx - 14, cy - 22, 1, 7); ctx.fillRect(cx - 17, cy - 19, 7, 1); }
   }
 
   function drawBossHud() {
     const B = L.boss;
     if (!B || B.state === "dying") return;
     const o = { align: "center", shadow: A.OUTLINE };
-    A.drawText(ctx, B.kind === "meteo2" ? "KING METEO 2" : "KING METEO", W / 2, 32, B.kind === "meteo2" ? "#7ad0ff" : "#ff8a5a", o);
+    A.drawText(ctx, B.kind === "koori" ? "KOORI KING" : "KING METEO", W / 2, 32, B.kind === "koori" ? "#7ad0ff" : "#ff8a5a", o);
     for (let i = 0; i < B.maxHp; i++) {
       const x = W / 2 - 22 + i * 16;
       ctx.fillStyle = A.OUTLINE;
