@@ -18,6 +18,7 @@
     SLOPE_U: 23, SLOPE_D: 24,
     // きゅうな さか (たて 2 マスで よこ 1 マス)。L = 下の マス、H = 上の マス
     SLOPE_U2L: 25, SLOPE_U2H: 26, SLOPE_D2H: 27, SLOPE_D2L: 28,
+    QSAND: 29, // ながれる すな (しずむ。ジャンプで ぬけだす)
   };
   const SOLID = new Set([T.GROUND, T.BRICK, T.QCOIN, T.QPOWER, T.QSTAR, T.USED, T.HARD,
     T.PIPE_TL, T.PIPE_TR, T.PIPE_L, T.PIPE_R, T.MULTI, T.NISE, T.YUKA, T.KABE, T.ICE]);

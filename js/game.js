@@ -111,16 +111,16 @@
   let w3Cleared = false;
   try { w3Cleared = localStorage.getItem("popo2.w3clear") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ワールド 4 ポポさばく (js/beachmap.js の kind: "desert")
-  const W4_JP = ["さらさら さばくの みち"];
+  const W4_JP = ["さらさら さばくの みち", "ながれる すなの たに"];
   const desertMap = window.PopoBeachMap.create({
     kind: "desert", ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
     stages: Levels.world4Info.map((s, i) => ({ ...s, jp: W4_JP[i] || "" })),
     // ポポすなまち (4-1 から ↓)。4-1 を クリアすると 行ける
-    town: { open: () => w41Cleared, title: "POPO SUNAMACHI", jp: "水が なくて こまっている まち" },
+    town: { open: () => w41Cleared, title: "POPO SUNAMACHI", jp: "水が なくて こまる まち" },
   });
-  let w41Cleared = false;
-  try { w41Cleared = localStorage.getItem("popo2.w41") === "1"; } catch (e) { /* storage unavailable */ }
+  let w41Cleared = false, townVisited = false;
+  try { w41Cleared = localStorage.getItem("popo2.w41") === "1"; townVisited = localStorage.getItem("popo2.w4town") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ポポすなまち (js/sunamachi.js)
   const sunamachi = window.PopoSunamachi.create({ ctx, W, H, A, Input, Snd });
   function openSunamachi() {
@@ -2353,6 +2353,7 @@
     let maxSpeed = run ? PHYS.run : PHYS.walk;
     if (p.crouch && p.onGround) maxSpeed = PHYS.crawl;
     if (L.swim) maxSpeed *= 0.75; // 水の中は ゆっくり
+    if (p.inSand) maxSpeed *= 0.5; // ながれる すなの 中は のろのろ
 
     // 氷の 上は つるつる (止まりにくく、走り出しも おそい)
     const fx = Math.floor((p.x + p.w / 2) / TILE), fy = Math.floor((p.y + p.h + 1) / TILE);
@@ -2422,12 +2423,14 @@
       p.coyote = 0;
       p.buffer = 0;
       p.jumping = true;
+      if (p.inSand) { for (let k = 0; k < 6; k++) puff(p.x + p.w / 2, p.y + p.h, 1, "#e8b868"); } // すなから よいしょ
       Snd.play("jump");
     }
 
     let g = PHYS.gravityFall;
     if (p.vy < 0) g = p.jumping && Input.held("jump") ? PHYS.gravityHold : PHYS.gravity;
     p.vy = Math.min(p.vy + g * dt, PHYS.maxFall);
+    if (p.inSand && p.vy > 0) p.vy = 20; // すなの 中は ゆっくり しずむ
     wallKick(p, dt, dir, jumpedNow); // かべキックは どの コースでも できる (水の 中 いがい)
     }
 
@@ -2473,6 +2476,23 @@
       p.combo = 0;
     }
     if (p.landT > 0) p.landT -= dt;
+
+    // ながれる すな: ずぶずぶ しずむ。ジャンプは できる。あたままで しずむと アウト
+    p.inSand = false;
+    {
+      const sx = Math.floor((p.x + p.w / 2) / TILE), sy = Math.floor((p.y + p.h - 2) / TILE);
+      if (tileAt(sx, sy) === T.QSAND) {
+        let top = sy;
+        while (top > 0 && tileAt(sx, top - 1) === T.QSAND) top--;
+        const surface = top * TILE;
+        p.inSand = true;
+        if (p.vy > 0) { p.vy = 20; p.onGround = true; p.jumping = false; }
+        if (!p.sandT) { Snd.play("bump"); for (let k = 0; k < 6; k++) puff(p.x + p.w / 2, surface, 1, "#e8b868"); }
+        p.sandT = (p.sandT || 0) + dt;
+        if (game.frame % 6 === 0) L.particles.push({ x: p.x + Math.random() * p.w, y: surface, vx: (Math.random() - 0.5) * 30, vy: -30 - Math.random() * 30, g: 300, t: 0, life: 0.4, color: "#c89048", size: 2 });
+        if (p.y > surface + 2) { die(true); return; }
+      } else p.sandT = 0;
+    }
 
     // 画面左端より戻れない
     if (p.x < L.cam) { p.x = L.cam; if (p.vx < 0) p.vx = 0; }
@@ -3412,7 +3432,9 @@
             w41Cleared = true;
             try { localStorage.setItem("popo2.w41", "1"); } catch (e) { /* storage unavailable */ }
           }
-          openDesert(k, k + 1);
+          // 4-2 への 道は、まちに 行って 出てきた ときに ひらく
+          if (k === 0 && !townVisited) openDesert(k);
+          else openDesert(k, k + 1);
         } else if (L.secret) {
           // ひみつの池から もどる: 池の そばの 1-3 に
           game.checkpoint = null;
@@ -3636,7 +3658,11 @@
         break;
       }
       case "suna":
-        if (sunamachi.update(dt, tap)) openDesert(desertMap.TOWN);
+        if (sunamachi.update(dt, tap)) {
+          // まちを 出ると 4-2 への 道が ひらく
+          if (!townVisited) { townVisited = true; try { localStorage.setItem("popo2.w4town", "1"); } catch (e) { /* storage unavailable */ } }
+          openDesert(desertMap.TOWN, 1);
+        }
         break;
       case "sekisho": {
         const r = sekisho.update(dt, tap);
@@ -3789,6 +3815,7 @@
             break;
           }
           case T.COIN: img = ts.coin[anim % 4]; break;
+          case T.QSAND: drawQuicksand(x, y, cx, cy); break;
           case T.YUKA: case T.YUKA_OFF: case T.KABE: case T.KABE_OFF: drawPblock(t, x, y, cx, cy); break;
           case T.ICE: img = ts.ice; break;
         }
@@ -4063,6 +4090,24 @@
     }
     yotsuArt[key] = c;
     return c;
+  }
+
+  // ながれる すな: こい 砂いろに、うずまきの もようが ゆっくり まわる
+  function drawQuicksand(x, y, cx, cy) {
+    const top = cy === 0 || L.tiles[(cy - 1) * L.cols + cx] !== T.QSAND;
+    ctx.fillStyle = "#c88a44"; ctx.fillRect(x, y, TILE, TILE);
+    const t = game.frame / 60;
+    ctx.fillStyle = "#a86c30";
+    for (let k = 0; k < 4; k++) {
+      const a = t * 1.5 + k * 1.57 + cx * 0.7, r = 4 + (k % 2) * 2;
+      ctx.fillRect(x + 8 + Math.round(Math.cos(a) * r), y + 8 + Math.round(Math.sin(a) * r * 0.6), 2, 1);
+    }
+    ctx.fillStyle = "#e0a85c";
+    ctx.fillRect(x + ((cx * 5 + Math.floor(t * 4)) % 14), y + 3 + (cx % 3) * 4, 2, 1);
+    if (top) {
+      ctx.fillStyle = "#e8b868"; ctx.fillRect(x, y, TILE, 2);
+      ctx.fillStyle = "#fad898"; ctx.fillRect(x + ((cx * 3 + Math.floor(t * 6)) % 12), y, 3, 1);
+    }
   }
 
   function drawEnemies() {
