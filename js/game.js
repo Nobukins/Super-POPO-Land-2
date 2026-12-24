@@ -4107,7 +4107,8 @@
   }
 
 
-  // ================================================================ 4-3 おこった おひさま と マジロボ
+  // ================================================================ 4-3 おこった おひさま「サン」と マジロボ
+  // サン: さばくの お日さま。いつも サングラスを かけている
   // マジロボ: クレインの 子分の まほうつかい ロボ。むらさきの とんがりぼうしに 赤い 目、ロケットで とぶ
   const SUN_HOME = { sx: 300, y: 40 };
   function sunInit(angry) {
@@ -4220,8 +4221,8 @@
       S.zap2 = true; S.flash = 0.6; Snd.play("kingRoar");
       for (let k = 0; k < 20; k++) puff(S.sx + L.cam + (Math.random() - 0.5) * 30, S.y + (Math.random() - 0.5) * 30, 1, k % 2 ? "#ff6a1a" : "#ffd23a");
     }
-    S.say = t > 1.4 && t < 3.0 ? { who: "wiz", text: ["ケケケ! クレインさまの", "まほうを くらえ〜!"] }
-      : t >= 3.0 && t < 4.6 ? { who: "sun", text: ["メラメラ〜!!", "あつく してやる〜!"] } : null;
+    S.say = t > 1.4 && t < 3.0 ? { who: "wiz", text: ["マジロボ", "ケケケ! クレインさまの", "まほうを くらえ〜!"] }
+      : t >= 3.0 && t < 4.6 ? { who: "sun", text: ["サン", "メラメラ〜!!", "あつく してやる〜!"] } : null;
     S.heat = t > 2.8 ? Math.min(1, (t - 2.8) / 1.2) : 0;
     if (t > 4.8) { S.state = "angry"; S.cd = 1.2; S.say = null; S.wiz = null; game.sunCut = L.index; Snd.playMusic(L.music); }
   }
@@ -4292,7 +4293,7 @@
     }
     if (S.wiz) drawMajirobo(Math.round(S.wiz.x), Math.round(S.wiz.y), S.wiz.flip, S.wiz.wave);
     if (S.say) {
-      const sp = S.say.who === "wiz" && S.wiz ? { x: S.wiz.x - 40, y: S.wiz.y + 58 } : { x: S.sx - 70, y: S.y + 48 };
+      const sp = S.say.who === "wiz" && S.wiz ? { x: S.wiz.x - 40, y: S.wiz.y + 64 } : { x: S.sx - 70, y: S.y + 55 };
       drawSayBubble(S.say.text, sp.x, sp.y, S.say.who === "wiz" ? "#8a3ad8" : "#e8501a", true, S.say.who === "wiz" ? S.wiz.x : S.sx);
     }
   }
