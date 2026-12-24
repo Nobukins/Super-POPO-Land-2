@@ -272,18 +272,48 @@
     }
 
     // オハナーちゃん & カビーン: おはなの ところを くたっと まげて しおれさせる
+    // オハナーちゃんの かわいい 女の子の かお (もとの 絵の 上に かきなおす)
+    let cuteImg = null;
+    function cuteOhana() {
+      if (cuteImg) return cuteImg;
+      const src = window.PopoChars && PopoChars.img("ohana", 0);
+      if (!src) return null;
+      const c = document.createElement("canvas");
+      c.width = src.width; c.height = src.height;
+      const g = c.getContext("2d");
+      g.drawImage(src, 0, 0);
+      const P = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+      const Y = "#ffd23a", K = "#1a1020";
+      // まえの かおを けす (きいろで ぬる)
+      P(14, 8, 8, 6, Y); P(13, 8, 1, 4, Y); P(22, 8, 1, 4, Y);
+      // 大きな たてながの キラキラの 目 (左上に 白い ひかり)
+      for (const ex of [15, 19]) {
+        P(ex, 7, 2, 4, K);
+        P(ex, 7, 1, 1, "#ffffff"); P(ex + 1, 10, 1, 1, "#4a3a8a");
+      }
+      // ほっぺ (ピンク)
+      P(13, 11, 2, 1, "#ff8ab0"); P(21, 11, 2, 1, "#ff8ab0");
+      // にっこり 小さな 口
+      P(16, 11, 1, 1, "#b8304a"); P(17, 12, 2, 1, "#b8304a"); P(19, 11, 1, 1, "#b8304a");
+      // あたまの ピンクの リボン
+      const RB = "#ff69b4", RD = "#c83a88";
+      P(24, 1, 3, 4, K); P(29, 1, 3, 4, K); P(27, 2, 2, 2, K);
+      P(25, 2, 2, 2, RB); P(30, 2, 1, 2, RB); P(29, 2, 1, 2, RD); P(27, 2, 2, 1, RD);
+      P(25, 2, 1, 1, "#ffd0e8");
+      cuteImg = c;
+      return c;
+    }
+
     function ohana(sx, talking) {
-      const im = window.PopoChars && PopoChars.img("ohana", 0);
+      const im = cuteOhana();
       if (!im) return;
       const x = Math.round(sx - im.width / 2), y = GROUND - im.height;
       const cut = 21; // ここより 上が おはな
       ctx.drawImage(im, 0, cut, im.width, im.height - cut, x, y + cut, im.width, im.height - cut);
-      const droop = talking ? 0.5 : 0.8 + Math.sin(st.t * 1.3) * 0.08;
-      ctx.save();
-      ctx.translate(x + 18, y + cut);
-      ctx.rotate(droop);
-      ctx.drawImage(im, 0, 0, im.width, cut, -18, -cut, im.width, cut);
-      ctx.restore();
+      // しおれて おはなが よこに たれる (ドットが くずれない ように まわさず ずらす)
+      const dx = talking ? 2 : 4 + (Math.sin(st.t * 1.3) > 0.6 ? 1 : 0), dy = talking ? 1 : 3;
+      ctx.drawImage(im, 0, 0, im.width, cut, x + dx, y + dy, im.width, cut);
+      R(x + 18, y + cut - 2 + dy - 1, 2, 3 - dy + 2, "#3aa85a"); // まがった くき
       // あせ
       const q = (st.t * 0.8) % 1;
       R(x + 30, y + 6 + q * 6, 2, 3, "#8ac8ff");
@@ -401,7 +431,7 @@
       if (fade > 0) R(0, 0, W, H, `rgba(255,255,255,${fade})`);
     }
 
-    return { open, update, draw, GROUND, WORLD_W, get player() { return p; }, get state() { return st; } };
+    return { open, update, draw, GROUND, WORLD_W, get player() { return p; }, get state() { return st; }, get ohanaImg() { return cuteOhana(); } };
   }
 
   window.PopoSunamachi = { create };
