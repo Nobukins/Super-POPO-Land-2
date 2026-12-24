@@ -111,7 +111,7 @@
   let w3Cleared = false;
   try { w3Cleared = localStorage.getItem("popo2.w3clear") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ワールド 4 ポポさばく (js/beachmap.js の kind: "desert")
-  const W4_JP = ["さらさら さばくの みち", "ながれる すなの たに"];
+  const W4_JP = ["さらさら さばくの みち", "ながれる すなの たに", "おこった おひさま"];
   const desertMap = window.PopoBeachMap.create({
     kind: "desert", ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
@@ -323,6 +323,8 @@
     if (lv.king) kingInit(lv);
     if (lv.dokuro) dokuroInit(lv);
     L.wind = lv.blizzard ? { phase: "calm", t: 3.5, dir: -1, k: 0 } : null;
+    // 4-3: マジロボが お日さまに まほうを かける (いちど 見たら、やりなおしでは もう おこっている)
+    L.sun = lv.sunMagic ? sunInit(fromCheckpoint || game.sunCut === index) : null;
     L.bake = null; L.lantern = null;
     if (index === OBAKE && (obakeCleared || bakeDone)) {
       L.bake = { x: 5 * TILE + 8, y: 12 * TILE - 6, t: 0, happy: bakeDone, pay: 0, near: false, face: -1, joy: 0 };
@@ -3503,6 +3505,16 @@
         }
         break;
       case "play":
+        if (L.sun && L.sun.state === "cut") { // マジロボの まほうの あいだは ポポは とまって 見ている
+          const ih = Input.held, ip = Input.pressed;
+          Input.held = Input.pressed = () => false;
+          updatePlayer(dt);
+          Input.held = ih; Input.pressed = ip;
+          updateSun(dt);
+          updateParticles(dt);
+          updateCamera();
+          break;
+        }
         if (L.tide) updateTide(dt);
         updateLifts(dt);
         updatePlayer(dt);
@@ -3511,6 +3523,7 @@
           updatePochi(dt);
           updateEnemies(dt);
           updateBoss(dt);
+          if (L.sun) updateSun(dt);
           if (L.ride) updateRide(dt);
           if (L.king) updateKing(dt);
           if (L.dokuro) updateDokuro(dt);
@@ -3583,6 +3596,7 @@
         updateLifts(dt);
         updateNises(dt);
         updateEnemies(dt);
+        if (L.sun) updateSun(dt);
         updateParticles(dt);
         updateGoal(dt);
         break;
@@ -4092,6 +4106,241 @@
     return c;
   }
 
+
+  // ================================================================ 4-3 おこった おひさま と マジロボ
+  // マジロボ: クレインの 子分の まほうつかい ロボ。むらさきの とんがりぼうしに 赤い 目、ロケットで とぶ
+  const SUN_HOME = { sx: 300, y: 40 };
+  function sunInit(angry) {
+    return {
+      state: angry ? "angry" : "calm", t: 0, sx: SUN_HOME.sx, y: SUN_HOME.y, cd: 2, heat: angry ? 1 : 0,
+      n: 0, fire: [], wiz: null, say: null, flash: 0,
+    };
+  }
+
+  function updateSun(dt) {
+    const S = L.sun, p = player;
+    S.t += dt;
+    if (S.flash > 0) S.flash -= dt;
+    const goal = game.mode === "goal";
+    if (goal && S.state !== "calm" && S.state !== "healed") { // ゴールで まほうが とける
+      S.state = "healed"; S.t = 0; S.fire.length = 0; S.flash = 0.6;
+      for (let k = 0; k < 16; k++) sparkle(S.sx + L.cam + (Math.random() - 0.5) * 40, S.y + (Math.random() - 0.5) * 40, ["#ffe14a", "#ffffff", "#ff9ad0"][k % 3]);
+      L.popups.push({ x: S.sx + L.cam - 30, y: S.y + 26, text: "MAHOU GA TOKETA!", t: 0 });
+      Snd.play("star");
+    }
+    if (S.state === "healed") {
+      S.heat = Math.max(0, S.heat - dt);
+      S.sx += (SUN_HOME.sx - S.sx) * Math.min(1, dt * 2); S.y += (SUN_HOME.y - S.y) * Math.min(1, dt * 2);
+      return;
+    }
+    if (S.state === "calm") {
+      if (p.x > 15 * TILE && !goal) { S.state = "cut"; S.t = 0; S.wiz = { x: W + 30, y: 10, flip: true }; Snd.play("appear"); }
+      return;
+    }
+    if (S.state === "cut") { updateSunCut(S, dt); return; }
+
+    S.heat = Math.min(1, S.heat + dt);
+    const cx = () => S.sx + L.cam;
+    const px = p.x + p.w / 2 - L.cam;
+    if (S.state === "angry" || S.state === "charge" || S.state === "aim") {
+      // ポポの 上の ほうを ゆっくり ついてくる
+      const want = Math.max(40, Math.min(W - 40, px + Math.sin(S.t * 0.7) * 50));
+      const sp = S.state === "angry" ? 50 : 10;
+      S.sx += Math.max(-sp * dt, Math.min(sp * dt, want - S.sx));
+      S.y += (SUN_HOME.y - 6 + Math.sin(S.t * 2) * 4 - S.y) * Math.min(1, dt * 3);
+    }
+    if (S.state === "angry") {
+      if (p.x < (L.goalX - 24) * TILE) S.cd -= dt; // ゴールの ちかくでは もう こうげき しない
+      if (S.cd <= 0) {
+        S.n++;
+        S.state = S.n % 3 === 0 ? "aim" : "charge"; S.st = 0;
+      }
+    } else if (S.state === "charge") { // ぷるぷる ふるえて、火の玉を 3 つ ふらせる
+      S.st += dt;
+      if (S.st > 0.7) {
+        for (const vx of [-60, 0, 60]) S.fire.push({ x: cx() - 4 + vx * 0.15, y: S.y + 12, w: 8, h: 8, vx, vy: -90, t: 0 });
+        Snd.play("shoot");
+        S.state = "angry"; S.cd = 2.6;
+      }
+    } else if (S.state === "aim") { // ねらって… つっこむ!
+      S.st += dt;
+      if (S.st > 0.8) {
+        S.state = "dive"; S.st = 0;
+        S.d = { x0: S.sx, y0: S.y, tx: px, ty: p.y + p.h / 2 };
+        Snd.play("kingJump");
+      }
+    } else if (S.state === "dive") { // U の 字に ポポの ほうへ おりて、また 上へ
+      S.st += dt;
+      const u = Math.min(1, S.st / 1.5), d = S.d;
+      S.sx = Math.max(16, Math.min(W - 16, d.x0 + (d.tx - d.x0) * 2 * u));
+      S.y = d.y0 + (d.ty - d.y0) * Math.sin(Math.PI * u);
+      if (game.frame % 3 === 0) L.particles.push({ x: cx(), y: S.y, vx: 0, vy: 0, g: 0, t: 0, life: 0.35, color: "#ffb040", size: 3 });
+      if (u >= 1) { S.state = "angry"; S.cd = 2.4; }
+    } else if (S.state === "away") { // スターで はじかれて 空の 上へ
+      S.st += dt;
+      S.y += (-70 - S.y) * Math.min(1, dt * 3);
+      if (S.st > 4) { S.state = "angry"; S.cd = 2; }
+    }
+
+    // あたり
+    if (!goal && S.state !== "away") {
+      const r = 12, qx = Math.max(p.x, Math.min(cx(), p.x + p.w)), qy = Math.max(p.y, Math.min(S.y, p.y + p.h));
+      if ((qx - cx()) ** 2 + (qy - S.y) ** 2 < r * r) {
+        if (p.star > 0) {
+          S.state = "away"; S.st = 0; S.flash = 0.5; Snd.play("kick");
+          L.popups.push({ x: cx() - 10, y: S.y, text: "ACCHI!", t: 0 });
+        } else hurt(false);
+      }
+    }
+    for (const f of S.fire) {
+      f.t += dt;
+      f.vy = Math.min(f.vy + 320 * dt, 170);
+      f.x += f.vx * dt; f.y += f.vy * dt;
+      f.vx *= 1 - 0.6 * dt;
+      const t = tileAt(Math.floor((f.x + 4) / TILE), Math.floor((f.y + 4) / TILE));
+      if (isSolid(t) || t === T.QSAND || f.y > H + 8) { f.dead = true; puff(f.x + 4, f.y + 4, 3, "#ffb040"); }
+      else if (!goal && overlap(f, p)) { f.dead = true; hurt(false); }
+    }
+    S.fire = S.fire.filter((f) => !f.dead);
+  }
+
+  function updateSunCut(S, dt) {
+    const w = S.wiz, t = S.t;
+    const tx = S.sx + 46, ty = S.y + 46;
+    if (t < 1.4) { const u = t / 1.4; w.x = W + 30 + (tx - W - 30) * (1 - (1 - u) * (1 - u)); w.y = 10 + (ty - 10) * u; }
+    else if (t < 3.4) { w.x = tx; w.y = ty + Math.sin(t * 5) * 2; }
+    else { w.x += 160 * dt; w.y -= 120 * dt; w.flip = false; }
+    w.wave = t > 1.8 && t < 2.8;
+    if (w.wave && game.frame % 2 === 0) { // まほうの キラキラが お日さまへ
+      const u = Math.random();
+      sparkle(L.cam + w.x - 10 + (S.sx - w.x + 10) * u, w.y - 12 + (S.y - w.y + 12) * u, ["#ff6ad8", "#b06aff", "#ffe14a"][game.frame % 3]);
+    }
+    if (t > 1.8 && !S.zap1) { S.zap1 = true; Snd.play("appear"); }
+    if (t > 2.8 && !S.zap2) {
+      S.zap2 = true; S.flash = 0.6; Snd.play("kingRoar");
+      for (let k = 0; k < 20; k++) puff(S.sx + L.cam + (Math.random() - 0.5) * 30, S.y + (Math.random() - 0.5) * 30, 1, k % 2 ? "#ff6a1a" : "#ffd23a");
+    }
+    S.say = t > 1.4 && t < 3.0 ? { who: "wiz", text: ["ケケケ! クレインさまの", "まほうを くらえ〜!"] }
+      : t >= 3.0 && t < 4.6 ? { who: "sun", text: ["メラメラ〜!!", "あつく してやる〜!"] } : null;
+    S.heat = t > 2.8 ? Math.min(1, (t - 2.8) / 1.2) : 0;
+    if (t > 4.8) { S.state = "angry"; S.cd = 1.2; S.say = null; S.wiz = null; game.sunCut = L.index; Snd.playMusic(L.music); }
+  }
+
+  function drawSun() {
+    const S = L.sun;
+    const x = Math.round(S.sx), y = Math.round(S.y);
+    const angry = S.state !== "calm" && S.state !== "healed" && !(S.state === "cut" && S.t < 2.8);
+    const shake = (S.state === "charge" || S.state === "aim") ? Math.round(Math.sin(game.frame * 1.7) * 2) : 0;
+    ctx.save();
+    ctx.translate(x + shake, y); // お日さまは スクリーン ざひょう (sx) で うごく
+    // ひかりの わ
+    if (!angry) for (const [rad, a] of [[30, 0.14], [23, 0.22]]) { ctx.fillStyle = `rgba(255,240,170,${a})`; ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.fill(); }
+    // ギザギザの ほのお
+    const n = 12, rot = S.t * (angry ? 1.6 : 0.3);
+    for (let i = 0; i < n; i++) {
+      const a = rot + i * Math.PI * 2 / n, len = angry ? 22 + (i % 2) * 4 + Math.sin(S.t * 12 + i) * 2 : 19;
+      ctx.fillStyle = angry ? (i % 2 ? "#ff5a1a" : "#ff9a2a") : "#ffe890";
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a - 0.2) * 13, Math.sin(a - 0.2) * 13);
+      ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+      ctx.lineTo(Math.cos(a + 0.2) * 13, Math.sin(a + 0.2) * 13);
+      ctx.fill();
+    }
+    // まるい からだ (ドット)
+    const flash = S.flash > 0 && Math.floor(S.flash * 20) % 2 === 0;
+    const body = flash ? "#ffffff" : angry ? "#ffa030" : "#fff0a0", rim = angry ? "#c8401a" : "#e8b840", hi = angry ? "#ffd860" : "#fffbe0";
+    for (let yy = -15; yy <= 15; yy++) {
+      const half = Math.round(Math.sqrt(15 * 15 - yy * yy));
+      ctx.fillStyle = A.OUTLINE; ctx.fillRect(-half - 1, yy, half * 2 + 2, 1);
+    }
+    for (let yy = -14; yy <= 14; yy++) {
+      const half = Math.round(Math.sqrt(14 * 14 - yy * yy));
+      ctx.fillStyle = rim; ctx.fillRect(-half, yy, half * 2, 1);
+      ctx.fillStyle = body; ctx.fillRect(-half + 1, yy, half * 2 - 3, 1);
+    }
+    ctx.fillStyle = hi; ctx.fillRect(-8, -10, 5, 2); ctx.fillRect(-10, -8, 2, 3);
+    // かお
+    const K = A.OUTLINE, F = (a, b, c, d, col = K) => { ctx.fillStyle = col; ctx.fillRect(a, b, c, d); };
+    if (S.state === "healed") { // にっこり (^ ^)
+      F(-7, -2, 1, 1); F(-6, -3, 2, 1); F(-4, -2, 1, 1);
+      F(4, -2, 1, 1); F(5, -3, 2, 1); F(7, -2, 1, 1);
+      F(-9, 1, 3, 2, "#ff8ab0"); F(7, 1, 3, 2, "#ff8ab0");
+      F(-3, 4, 1, 1); F(-2, 5, 5, 1); F(3, 4, 1, 1);
+    } else if (!angry) { // ねむそうな ふつうの かお
+      F(-6, -3, 2, 3); F(4, -3, 2, 3);
+      F(-2, 4, 5, 1);
+    } else { // おこった かお: つりあがった まゆ、ギザギザの 口
+      F(-9, -7, 2, 1); F(-7, -6, 2, 1); F(-5, -5, 2, 1);
+      F(7, -7, 2, 1); F(5, -6, 2, 1); F(3, -5, 2, 1);
+      F(-7, -3, 3, 4); F(4, -3, 3, 4);
+      F(-6, -3, 1, 1, "#ffffff"); F(5, -3, 1, 1, "#ffffff");
+      F(-5, 4, 11, 5);
+      F(-4, 5, 9, 3, "#c81a1a");
+      F(-4, 5, 2, 1, "#ffffff"); F(0, 5, 2, 1, "#ffffff"); F(3, 5, 2, 1, "#ffffff");
+    }
+    ctx.restore();
+    // 火の玉
+    for (const f of S.fire) {
+      const fx = Math.round(f.x - L.cam), fy = Math.round(f.y);
+      F2(fx, fy - 1, 8, 10, A.OUTLINE); F2(fx - 1, fy, 10, 8, A.OUTLINE);
+      F2(fx, fy, 8, 8, Math.floor(f.t * 12) % 2 ? "#ff8a2a" : "#ff5a1a");
+      F2(fx + 2, fy + 2, 4, 4, "#ffe85a");
+      if (game.frame % 4 === 0) L.particles.push({ x: f.x + 4, y: f.y, vx: (Math.random() - 0.5) * 10, vy: -20, g: 0, t: 0, life: 0.3, color: "#ffb040", size: 2 });
+    }
+    if (S.wiz) drawMajirobo(Math.round(S.wiz.x), Math.round(S.wiz.y), S.wiz.flip, S.wiz.wave);
+    if (S.say) {
+      const sp = S.say.who === "wiz" && S.wiz ? { x: S.wiz.x - 40, y: S.wiz.y + 58 } : { x: S.sx - 70, y: S.y + 48 };
+      drawSayBubble(S.say.text, sp.x, sp.y, S.say.who === "wiz" ? "#8a3ad8" : "#e8501a", true, S.say.who === "wiz" ? S.wiz.x : S.sx);
+    }
+  }
+  function F2(x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); }
+
+  // マジロボ (スクリーン ざひょう。x, y は からだの まんなか)
+  function drawMajirobo(x, y, flip, wave) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(flip ? 2 : -2, 2); // 2 ばいの 大きさ
+    const K = A.OUTLINE;
+    // ロケットの ほのお
+    const fl = 3 + (game.frame % 6 < 3 ? 2 : 0);
+    F2(-3, 7, 6, fl + 1, K); F2(-2, 7, 4, fl, "#ff8a2a"); F2(-1, 7, 2, fl - 1, "#ffe85a");
+    // からだ (まるい かんづめ)
+    F2(-8, -6, 16, 14, K);
+    F2(-7, -5, 14, 12, "#6a8ac8");
+    F2(-7, -5, 14, 2, "#9ab8f0"); F2(-7, 5, 14, 2, "#4a62a0");
+    F2(-2, 2, 4, 3, "#ffd23a"); // おなかの ボタン
+    // 赤い 目 (1 つ)
+    F2(-6, -3, 8, 6, K); F2(-5, -2, 6, 4, "#ff3a5a"); F2(-4, -2, 2, 1, "#ffffff");
+    // とんがり ぼうし (むらさき、黄色い 月と 星)
+    F2(-10, -8, 20, 3, K); F2(-9, -7, 18, 1, "#7a3ac8");
+    for (let i = 0; i < 10; i++) {
+      const hw = Math.max(1, 7 - Math.floor(i * 0.7));
+      F2(-hw - 1 + Math.round(i * 0.4), -9 - i, hw * 2 + 2, 1, K);
+      F2(-hw + Math.round(i * 0.4), -9 - i, hw * 2, 1, "#7a3ac8");
+    }
+    F2(4, -21, 3, 3, K); F2(5, -20, 1, 1, "#ffe14a"); // さきっぽの たま
+    F2(-3, -13, 2, 1, "#ffe14a"); F2(-4, -12, 1, 2, "#ffe14a"); F2(-3, -11, 2, 1, "#ffe14a"); // 月
+    F2(1, -11, 1, 1, "#ffe14a"); // 星
+    // うでと まほうの つえ (お日さまの ほうへ)
+    const up = wave ? (game.frame % 8 < 4 ? -4 : -1) : 0;
+    F2(-12, -1 + up, 5, 2, K);
+    F2(-14, -9 + up, 2, 10, "#8a5a2a");
+    F2(-16, -12 + up, 6, 5, K); F2(-15, -11 + up, 4, 3, "#ffe14a");
+    ctx.restore();
+  }
+
+  function drawSayBubble(lines, cx, cy, nameCol, fromBelow, tailX = cx) {
+    ctx.font = PRO_FONT;
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 12, h = lines.length * 14 + 8;
+    const x = Math.round(Math.max(4, Math.min(W - w - 4, cx - w / 2))), y = Math.round(cy - h / 2);
+    F2(x - 1, y - 1, w + 2, h + 2, A.OUTLINE); F2(x, y, w, h, "#ffffff");
+    const tx = Math.round(Math.max(x + 6, Math.min(x + w - 10, tailX)));
+    if (fromBelow) { F2(tx, y - 4, 4, 4, A.OUTLINE); F2(tx + 1, y - 3, 2, 4, "#ffffff"); }
+    else { F2(tx, y + h, 4, 4, A.OUTLINE); F2(tx + 1, y + h - 1, 2, 4, "#ffffff"); }
+    ctx.textBaseline = "top"; ctx.textAlign = "left";
+    lines.forEach((l, i) => { ctx.fillStyle = i === 0 ? nameCol : "#2a2030"; ctx.fillText(l, x + 6, y + 5 + i * 14); });
+  }
+
   // ながれる すな: こい 砂いろに、うずまきの もようが ゆっくり まわる
   function drawQuicksand(x, y, cx, cy) {
     const top = cy === 0 || L.tiles[(cy - 1) * L.cols + cx] !== T.QSAND;
@@ -4231,6 +4480,13 @@
 
   function drawWorld() {
     drawBackground();
+    if (L.sun && L.sun.heat > 0) { // おこった お日さまで 空が あつく なる (上の ほうが オレンジに)
+      const gr = ctx.createLinearGradient(0, 0, 0, 170);
+      gr.addColorStop(0, `rgba(255,100,40,${(0.85 * L.sun.heat).toFixed(3)})`);
+      gr.addColorStop(0.55, `rgba(255,160,70,${(0.55 * L.sun.heat).toFixed(3)})`);
+      gr.addColorStop(1, "rgba(255,200,100,0)");
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, 170);
+    }
     ctx.save();
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
     if (L.camY) ctx.translate(0, -Math.round(L.camY));
@@ -4243,6 +4499,7 @@
     drawItems();
     drawEnemies();
     drawBoss();
+    if (L.sun) drawSun();
     if (L.ride) drawRide();
     if (L.king) drawKing();
     if (L.dokuro) drawDokuro();

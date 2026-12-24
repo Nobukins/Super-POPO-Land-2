@@ -705,11 +705,11 @@
   }
 
   // さばくの おく: 大きな お日さまと とおくの ピラミッド、なみの ような 砂丘
-  function desertFarLayer() {
+  function desertFarLayer(noSun) {
     return paint(512, 160, (g, p, r) => {
-      // お日さま
-      for (const [rad, a] of [[34, 0.12], [26, 0.2], [20, 0.35]]) { g.fillStyle = `rgba(255,240,170,${a})`; g.beginPath(); g.arc(400, 40, rad, 0, Math.PI * 2); g.fill(); }
-      g.fillStyle = "#fff6c8"; g.beginPath(); g.arc(400, 40, 15, 0, Math.PI * 2); g.fill();
+      // お日さま (4-3 は お日さまが てきに なるので、はいけいには かかない)
+      if (!noSun) for (const [rad, a] of [[34, 0.12], [26, 0.2], [20, 0.35]]) { g.fillStyle = `rgba(255,240,170,${a})`; g.beginPath(); g.arc(400, 40, rad, 0, Math.PI * 2); g.fill(); }
+      if (!noSun) { g.fillStyle = "#fff6c8"; g.beginPath(); g.arc(400, 40, 15, 0, Math.PI * 2); g.fill(); }
       // ピラミッド (ひだりが ひなた、みぎが かげ)
       for (const [cx, base, hgt] of [[120, 150, 70], [190, 150, 44], [330, 150, 56]]) {
         for (let y = 0; y < hgt; y++) {
@@ -819,6 +819,7 @@
     });
   }
 
+  THEMES.desertsun = THEMES.desert; // 4-3: はいけいに お日さまが いない さばく
   function buildBackground(themeName) {
     const th = THEMES[themeName];
     const layers = [];
@@ -837,8 +838,8 @@
     } else if (themeName === "snow" || themeName === "yama") {
       layers.push({ c: snowPeaksLayer(), par: 0.12, y: 40 });
       layers.push({ c: cloudsLayer("#ffffff", "#d8e4f4", 4, 21, 60), par: 0.2, y: 4 });
-    } else if (themeName === "desert") {
-      layers.push({ c: desertFarLayer(), par: 0.08, y: 0 });
+    } else if (themeName === "desert" || themeName === "desertsun") {
+      layers.push({ c: desertFarLayer(themeName === "desertsun"), par: 0.08, y: 0 });
       layers.push({ c: desertNearLayer(), par: 0.25, y: 104 });
     } else if (themeName === "beach") {
       layers.push({ c: seaLayer(), par: 0.05, y: 0 });
