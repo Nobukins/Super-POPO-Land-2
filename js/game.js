@@ -116,7 +116,18 @@
     kind: "desert", ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
     stages: Levels.world4Info.map((s, i) => ({ ...s, jp: W4_JP[i] || "" })),
+    // ポポすなまち (4-1 から ↓)。4-1 を クリアすると 行ける
+    town: { open: () => w41Cleared, title: "POPO SUNAMACHI", jp: "水が なくて こまっている まち" },
   });
+  let w41Cleared = false;
+  try { w41Cleared = localStorage.getItem("popo2.w41") === "1"; } catch (e) { /* storage unavailable */ }
+  // ---- ポポすなまち (js/sunamachi.js)
+  const sunamachi = window.PopoSunamachi.create({ ctx, W, H, A, Input, Snd });
+  function openSunamachi() {
+    game.mode = "suna";
+    game.modeTime = 0;
+    sunamachi.open();
+  }
   function openDesert(at, revealTo, arrive) {
     game.mode = "desert";
     game.modeTime = 0;
@@ -3397,6 +3408,10 @@
         } else if (L.world === 4) {
           game.checkpoint = null;
           const k = w4Local(game.levelIndex);
+          if (k === 0 && !w41Cleared) { // 4-1 を クリア → ポポすなまちへの 道
+            w41Cleared = true;
+            try { localStorage.setItem("popo2.w41", "1"); } catch (e) { /* storage unavailable */ }
+          }
           openDesert(k, k + 1);
         } else if (L.secret) {
           // ひみつの池から もどる: 池の そばの 1-3 に
@@ -3612,6 +3627,7 @@
       case "desert": {
         const pick = desertMap.update(dt, tap);
         if (pick === -2) openSnow(Levels.WORLD3.length - 1); // 道を もどって ゆきやまへ
+        else if (pick === -6) openSunamachi(); // ポポすなまちへ
         else if (pick >= 0) {
           game.levelIndex = pick;
           game.checkpoint = null;
@@ -3619,6 +3635,9 @@
         }
         break;
       }
+      case "suna":
+        if (sunamachi.update(dt, tap)) openDesert(desertMap.TOWN);
+        break;
       case "sekisho": {
         const r = sekisho.update(dt, tap);
         if (r === "left") openBeach(beachMap.GATE);
@@ -5192,6 +5211,7 @@
       case "village": village.draw(); return;
       case "harbor": harbor.draw(); return;
       case "sekisho": sekisho.draw(); return;
+      case "suna": sunamachi.draw(); return;
     }
     drawWorld();
     drawHUD();
@@ -5289,7 +5309,7 @@
   }
 
   // デバッグ・テスト用
-  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, beachMap, snowMap, desertMap, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
+  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, sunamachi, openSunamachi, beachMap, snowMap, desertMap, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
 
   requestAnimationFrame(frame);
 })();

@@ -59,8 +59,9 @@
         { x: 262, y: 112, bend: 10 }, { x: 316, y: 150, bend: -10 }, { x: 352, y: 104, bend: 0 },
       ],
       ISLAND: [],
-      OASIS: [[196, 194, 30, 9]], // オアシスの いずみ
-      CACTI: [[56, 120], [112, 186], [176, 104], [236, 176], [292, 86], [340, 188], [20, 112], [372, 140], [110, 92]],
+      OASIS: [[196, 194, 30, 9]], // オアシスの いずみ (いまは 水が かれている)
+      TOWN: { x: 138, y: 196, from: 0, bend: -6 }, // ポポすなまち (4-1 から ↓)
+      CACTI: [[56, 120], [176, 104], [236, 176], [292, 86], [340, 188], [20, 112], [372, 140], [110, 92]],
       col: { sea: "#2a78c8", seaHi: "#5aa6e8", seaLo: "#1e64b0", ring: ["#3aa8d8", "#4ac8d8", "#7ae0d8"], edge: "#d8a858", land: "#f2cc84", dot: ["#e0b46a", "#fff0c0"], path: ["#a8783a", "#fff0c8"], wave: "rgba(255,255,255,0.7)" },
     },
   };
@@ -84,12 +85,15 @@
     const SEC = K.SECRET && env.secret ? K.SECRET : null;
     let secretOpen = false;
     try { secretOpen = localStorage.getItem("popo2.w" + K.world + "secret") === "1"; } catch (e) { /* storage unavailable */ }
+    const TI = 7; // まちの 点の 番号
+    const TOWN = K.TOWN && env.town ? K.TOWN : null;
+    const townOpen = () => !!(TOWN && env.town.open());
     const GI = 8; // せきしょの 点の 番号
     const GATE = K.GATE && env.gate ? K.GATE : null;
     const gateOpen = () => !!(GATE && env.gate.open());
     const gateBeaten = () => !!(GATE && env.gate.beaten());
-    const nodeAt = (i) => (i === SAT ? SEC : i === GI ? GATE : i < 0 ? DOCK : NODES[i]);
-    const stageAt = (i) => (i === SAT ? env.secret : i === GI ? { ...env.gate, jp: gateBeaten() ? "ひらいた せきしょ" : env.gate.jp } : stages[i]);
+    const nodeAt = (i) => (i === SAT ? SEC : i === GI ? GATE : i === TI ? TOWN : i < 0 ? DOCK : NODES[i]);
+    const stageAt = (i) => (i === TI ? { name: "", title: env.town.title, jp: env.town.jp } : i === SAT ? env.secret : i === GI ? { ...env.gate, jp: gateBeaten() ? "ひらいた せきしょ" : env.gate.jp } : stages[i]);
     const SAVE_KEY = K.saveKey, OPEN_KEY = K.openKey;
     const C = K.col;
     const nextOpen = () => !!(NEXT && env.nextOpen && env.nextOpen());
@@ -115,6 +119,11 @@
       const mx = (a.x + b.x) / 2 + GATE.bend, my = (a.y + b.y) / 2;
       return { x: (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * mx + u * u * b.x, y: (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * my + u * u * b.y };
     }
+    function townPoint(u) {
+      const a = NODES[TOWN.from], b = TOWN;
+      const mx = (a.x + b.x) / 2 + TOWN.bend, my = (a.y + b.y) / 2;
+      return { x: (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * mx + u * u * b.x, y: (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * my + u * u * b.y };
+    }
     // ゆきやまの 入り口の 道 (下の はしから ROAD まで)
     const roadPoint = K.road === "left" ? (u) => ({ x: -16 + (DOCK.x + 16) * u, y: DOCK.y }) : (u) => ({ x: DOCK.x, y: H + 16 + (DOCK.y - H - 16) * u });
     // つぎの ワールドへの 道 (さいごの 点から 右の はしへ)
@@ -137,6 +146,7 @@
       st.greveal = gateReveal === true && GATE ? { t: 0 } : null;
       st.north = gateReveal === "pass" && GATE ? { t: 0 } : null; // もう ひらいた せきしょを とおりぬける
       st.inside = null;
+      st.tin = null;
       if (secretReveal && SEC && !secretOpen) {
         secretOpen = true;
         try { localStorage.setItem("popo2.w" + K.world + "secret", "1"); } catch (e) { /* storage unavailable */ }
@@ -163,6 +173,10 @@
       if (st.sail) { // つぎの ワールドへ
         st.sail.t += dt;
         return st.sail.t > 1.6 ? -4 : -1;
+      }
+      if (st.tin) { // まちへ 入る
+        st.tin.t += dt;
+        return st.tin.t > 0.7 ? -6 : -1;
       }
       if (st.inside) { // せきしょの 中へ 入る
         st.inside.t += dt;
@@ -207,7 +221,12 @@
         return -1;
       }
       const toGate = GATE && st.at === GATE.from && gateOpen();
-      if (toGate && Input.pressed("up")) {
+      if (TOWN && townOpen() && st.at === TOWN.from && Input.pressed("down")) {
+        st.walk = { from: st.at, to: TI, t: 0 };
+      } else if (st.at === TI) {
+        if (Input.pressed("up") || Input.pressed("left") || Input.pressed("right")) st.walk = { from: TI, to: TOWN.from, t: 0 };
+        else if (st.t > 0.3 && (Input.pressed("jump") || Input.pressed("start") || tap)) { st.tin = { t: 0 }; Snd.stopMusic(); Snd.play("appear"); }
+      } else if (toGate && Input.pressed("up")) {
         st.walk = { from: st.at, to: GI, t: 0 };
       } else if (SEC && secretOpen && st.at === SEC.from && Input.pressed("right")) {
         st.walk = { from: st.at, to: SAT, t: 0 };
@@ -411,9 +430,13 @@
         for (let k = 0; k < 14; k++) g.fillRect(x + k, y + Math.round(Math.sin(k * 0.45) * 1.5), 1, 1);
       }
       // オアシス
-      for (const [x, y, rx, ry] of K.OASIS) {
-        for (const [gw, col] of [[6, "#8ac85a"], [3, "#d8b070"], [0, "#2a8ad8"]]) { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx + gw, ry + gw, 0, 0, Math.PI * 2); g.fill(); }
-        g.fillStyle = "#6ab8f0"; g.beginPath(); g.ellipse(x - 4, y - 2, rx - 8, ry - 4, 0, 0, Math.PI * 2); g.fill();
+      for (const [x, y, rx, ry] of K.OASIS) { // 水が かれて ひびわれた オアシス
+        for (const [gw, col] of [[6, "#b8a858"], [3, "#d8b070"], [0, "#c89a58"]]) { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx + gw, ry + gw, 0, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = "#4a8ad8"; g.beginPath(); g.ellipse(x + 6, y + 2, 4, 1.5, 0, 0, Math.PI * 2); g.fill(); // のこった 水たまり
+        g.strokeStyle = "#9a7038"; g.lineWidth = 1;
+        for (const [ax, ay, bx2, by2, cx2, cy2] of [[-22, -2, -12, 1, -6, -3], [-8, 4, 0, 1, 8, 5], [4, -4, 12, -1, 20, -3], [-16, 4, -10, 6, -2, 6]]) {
+          g.beginPath(); g.moveTo(x + ax, y + ay); g.lineTo(x + bx2, y + by2); g.lineTo(x + cx2, y + cy2); g.stroke();
+        }
       }
     }
     function cactus(x, y, t) {
@@ -847,6 +870,18 @@
       if (k > 0.8) { ctx.fillStyle = "#ffffff"; ctx.fillRect(x + 12, y - 11, 1, 3); ctx.fillRect(x + 11, y - 10, 3, 1); }
     }
 
+    // ポポすなまち: つちの いえと まるい ドーム。いまは 水が なくて しょんぼり
+    function drawTownNode(t) {
+      const n = TOWN, O = "#3a2410", x = n.x, y = n.y;
+      const box = (bx, by, w, h) => { ctx.fillStyle = O; ctx.fillRect(bx - 1, by - 1, w + 2, h + 1); ctx.fillStyle = "#ecc690"; ctx.fillRect(bx, by, w, h); ctx.fillStyle = "#d0a468"; ctx.fillRect(bx + w - 3, by, 3, h); };
+      box(x - 18, y - 12, 14, 12); box(x + 4, y - 10, 13, 10); box(x - 6, y - 18, 14, 18);
+      ctx.fillStyle = O; ctx.beginPath(); ctx.ellipse(x + 1, y - 18, 6, 6, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#f6dca8"; ctx.beginPath(); ctx.ellipse(x + 1, y - 18, 5, 5, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = O; ctx.fillRect(x - 1, y - 7, 4, 7); ctx.fillRect(x - 15, y - 8, 3, 3); ctx.fillRect(x + 8, y - 7, 3, 3);
+      ctx.fillStyle = "#e83a4a"; for (let k = 0; k < 3; k++) ctx.fillRect(x - 17 + k * 4, y - 13, 2, 2);
+      if (townOpen()) A.drawText(ctx, "MACHI", x, y + 6, "#ffffff", { align: "center", outline: "#1a1030" });
+    }
+
     function drawNode(i) {
       const n = NODES[i];
       const real = i < stages.length;
@@ -902,9 +937,7 @@
         sandCastle(56, 170);
         ctx.drawImage(A.popoFrame(Math.floor(t * 2) % 2 ? "idle" : "jump", "bcastle", pals[1] || null), 64, 152, 16, 16);
       } else if (kind === "desert") {
-        // ポポたち: オアシスで およぐ
-        swimmer(190, 196, pals[0], "dswim0", t, 0);
-        swimmer(206, 192, pals[1], "dswim1", t, 2);
+        // オアシスは かれている (ポポすなまちで 話を きこう)
       } else {
         // ポポたち: こおった 池で スケート、かまくら、雪だるま
         skater(316, 199, pals[0], "sskate0", t, 0);
@@ -939,6 +972,7 @@
       // ゆきやまの 入り口の 道 (下へ ポポ諸島へ)
       if (K.road) drawPath(0, 1, false, roadPoint);
       if (K.nextRoad && NEXT) drawPath(0, 1, !nextOpen(), nextPoint); // つぎの ワールドへの 道
+      if (TOWN) drawPath(0, 1, !townOpen(), townPoint); // まちへの 道
       // ひみつの 道
       if (SEC && (secretOpen || st.sreveal)) {
         const upto = st.sreveal ? Math.min(1, st.sreveal.t) : 1;
@@ -957,6 +991,7 @@
       for (let i = 0; i < NODES.length; i++) drawNode(i);
       if (SEC && (secretOpen && !(st.sreveal && st.sreveal.t < 1))) drawSecretNode(t);
       if (GATE) drawGateNode(t);
+      if (TOWN) drawTownNode(t);
       // ふね (ゆきやまは 道なので ふねは ない)
       const docked = !st.boat || K.road;
       let bx = DOCK.x - 30, by = DOCK.y + 6;
@@ -976,10 +1011,10 @@
       if (docked && !(st.sail && st.sail.t > 0.5 && !K.nextRoad)) {
         const here = nodeAt(st.at);
         let px = here.x, py = here.y, frame = "idle";
-        const sp = st.walk ? [SAT, GI].find((k) => st.walk.to === k || st.walk.from === k) : undefined;
+        const sp = st.walk ? [SAT, GI, TI].find((k) => st.walk.to === k || st.walk.from === k) : undefined;
         if (sp !== undefined) {
           const u = st.walk.to === sp ? st.walk.t : 1 - st.walk.t;
-          const p = sp === SAT ? secretPoint(u) : gatePoint(u);
+          const p = sp === SAT ? secretPoint(u) : sp === TI ? townPoint(u) : gatePoint(u);
           px = p.x; py = p.y;
           const end = nodeAt(st.walk.to), start = nodeAt(st.walk.from);
           frame = "walk_" + (end.x >= start.x ? "right" : "left") + (Math.floor(t * 8) % 2 ? 1 : 2);
@@ -1033,11 +1068,12 @@
         ctx.fillStyle = "#ffe08a"; ctx.fillText(K.nextJp, W - 6, H - 36);
         ctx.textAlign = "left";
       }
-      const idle = !st.walk && !st.reveal && !st.boat && !st.sail && !st.north && !st.inside && !st.greveal && !st.sreveal && st.enterT < 0;
+      const idle = !st.walk && !st.reveal && !st.boat && !st.sail && !st.north && !st.inside && !st.tin && !st.greveal && !st.sreveal && st.enterT < 0;
       const hints = [];
       if (idle && GATE && st.at === GATE.from && gateOpen()) hints.push("↑: せきしょ");
       if (idle && SEC && secretOpen && st.at === SEC.from) hints.push("→: ひみつの うみ");
       if (idle && st.at === GI && gateBeaten()) hints.push("↑: ゆきやま  A: なかへ");
+      if (idle && TOWN && townOpen() && st.at === TOWN.from) hints.push("↓: ポポすなまち");
       hints.forEach((h, i) => {
         const hy = H - 36 - (hints.length - 1 - i) * 15;
         ctx.textAlign = "right";
@@ -1064,10 +1100,10 @@
         ctx.fillRect(0, 0, W, H);
       }
       if (!st.walk && !st.reveal && !st.boat && !st.sail && !st.north && !st.inside && !st.greveal && Math.floor(t * 2) % 2 === 0) {
-        A.drawText(ctx, curI < 0 ? (K.road ? "A: GO" : "A: BOAT") : curI === GI && gateBeaten() ? "A: ENTER" : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
+        A.drawText(ctx, curI < 0 ? (K.road ? "A: GO" : "A: BOAT") : (curI === GI && gateBeaten()) || curI === TI ? "A: ENTER" : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
       }
-      if (st.enterT >= 0 || st.inside) {
-        ctx.fillStyle = `rgba(255,255,255,${Math.min(1, (st.inside ? st.inside.t : st.enterT) / 0.7)})`;
+      if (st.enterT >= 0 || st.inside || st.tin) {
+        ctx.fillStyle = `rgba(255,255,255,${Math.min(1, (st.tin ? st.tin.t : st.inside ? st.inside.t : st.enterT) / 0.7)})`;
         ctx.fillRect(0, 0, W, H);
       }
       if (st.boat && st.boat.dir < 0) {
@@ -1077,7 +1113,7 @@
     }
 
     return {
-      open, update, draw, SECRET: SAT, GATE: GI,
+      open, update, draw, SECRET: SAT, GATE: GI, TOWN: TI,
       get isOpen() { return isOpen; },
       get unlocked() { return unlocked; },
     };
