@@ -106,7 +106,23 @@
     kind: "snow", ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
     stages: Levels.world3Info.map((s, i) => ({ ...s, jp: W3_JP[i] || "" })),
+    nextOpen: () => w3Cleared || desertMap.isOpen, // 3-6 で アイスキングを たおすと、さばくへの 道が ひらく
   });
+  let w3Cleared = false;
+  try { w3Cleared = localStorage.getItem("popo2.w3clear") === "1"; } catch (e) { /* storage unavailable */ }
+  // ---- ワールド 4 ポポさばく (js/beachmap.js の kind: "desert")
+  const W4_JP = ["さらさら さばくの みち"];
+  const desertMap = window.PopoBeachMap.create({
+    kind: "desert", ctx, W, H, A, Input, Snd,
+    popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
+    stages: Levels.world4Info.map((s, i) => ({ ...s, jp: W4_JP[i] || "" })),
+  });
+  function openDesert(at, revealTo, arrive) {
+    game.mode = "desert";
+    game.modeTime = 0;
+    desertMap.open(at, revealTo, arrive);
+  }
+  const w4Local = (index) => Levels.WORLD4.indexOf(index);
   function openSnow(at, revealTo, arrive) {
     // 3-4 が できる 前に 3-3 を クリアしていたら、ここで 3-4 への 道を ひらく
     const next33 = Levels.WORLD3.indexOf(OBAKE) + 1;
@@ -329,6 +345,9 @@
     if (type === "yurei") { e.w = 14; e.h = 14; e.baseY = e.y - 6; e.y = e.baseY; e.vx = -24; e.t = Math.random() * 3; }
     // 湊の ホバートゲ: ロケットで ふわふわ うかぶ トゲ (ふむと いたい)
     if (type === "hovertoge") { e.w = 24; e.h = 22; e.x = x - 5; e.baseY = bottom - 22; e.y = e.baseY; e.x0 = e.x; e.vx = -18; e.t = Math.random() * 6; }
+    // 湊の さばくの キャラ: サボール (トゲトゲの サボテン。ふむと いたい) と ギラミッド (砂に かくれた ピラミッド)
+    if (type === "saboru") { e.w = 24; e.h = 30; e.x = x - 5; e.y = bottom - e.h; e.vx = -16; e.hop = 1 + Math.random() * 2; }
+    if (type === "giramid") { e.w = 30; e.h = 26; e.x = x - 8; e.y = bottom - e.h; e.vx = 0; e.state = "hide"; e.rise = 0; }
     if (type === "chochin") { e.w = 14; e.h = 18; e.y = bottom - e.h; e.vx = 0; e.wait = Math.random() * 0.6; }
     if (type === "karakasa") { e.w = 14; e.h = 22; e.y = bottom - e.h; e.vx = 0; e.wait = Math.random() * 0.8; }
     L.enemies.push(e);
@@ -2721,6 +2740,15 @@
         if (Math.abs(e.x - e.x0) > 28) { e.x = e.x0 + Math.sign(e.x - e.x0) * 28; e.vx = -e.vx; }
         e.y = e.baseY + Math.sin(e.t * 1.8) * 18;
         if (Math.floor(e.t * 12) % 3 === 0) L.particles.push({ x: e.x + 7 + Math.random() * 10, y: e.y + e.h + 4, vx: (Math.random() - 0.5) * 10, vy: 30, g: 0, t: 0, life: 0.25, color: "#ffb03a", size: 1 });
+      } else if (e.type === "giramid" && (e.state === "hide" || e.state === "rise")) {
+        // 砂の 中で まっている (てっぺんだけ 見える)。ポポが ちかづくと ズズズと 出てくる
+        if (e.state === "hide" && Math.abs(p.x - e.x) < 100) { e.state = "rise"; e.t = 0; Snd.play("bump"); }
+        if (e.state === "rise") {
+          e.rise = Math.min(1, e.t / 0.5);
+          if (Math.random() < 0.5) L.particles.push({ x: e.x + Math.random() * e.w, y: e.y + e.h - 2, vx: (Math.random() - 0.5) * 60, vy: -60 - Math.random() * 60, g: 400, t: 0, life: 0.5, color: "#f0c878", size: 2 });
+          if (e.rise >= 1) { e.state = "walk"; e.t = 0; e.vx = (Math.sign(p.x - e.x) || -1) * 34; }
+        }
+        continue;
       } else if (e.type === "yurei") {
         // ふわふわ ポポに ちかづく。ときどき すうっと きえる (きえている 間は さわれない)
         const want = Math.sign(p.x - e.x) * 26;
@@ -2737,13 +2765,18 @@
         e.wasG = e.onGround;
         if (res.hitX) e.vx = -prevVx;
         // カラとトゲは崖で引き返す
-        if ((e.type === "kara" || e.type === "toge" || e.type === "karatree" || e.type === "gumicat" || (L.slopes && e.type === "gumi")) && e.state === "walk" && e.onGround) { // 山の ステージでは グミも さかの 手前で ひきかえす
+        if ((e.type === "kara" || e.type === "toge" || e.type === "karatree" || e.type === "gumicat" || e.type === "saboru" || e.type === "giramid" || (L.slopes && e.type === "gumi")) && e.state === "walk" && e.onGround) { // 山の ステージでは グミも さかの 手前で ひきかえす
           const ahead = e.vx > 0 ? e.x + e.w + 1 : e.x - 1;
           const below = tileAt(Math.floor(ahead / TILE), Math.floor((e.y + e.h + 2) / TILE));
           if (!isSolid(below) && below !== T.CLOUD) e.vx = -e.vx;
         }
         if (e.y > L.rows * TILE + 32) { e.alive = false; continue; }
         if (touchesTile(e, T.LAVA, 6)) { e.alive = false; continue; }
+        // サボールは ときどき ぴょんと はねる (ポポが ちかい ときは はねないので、とびこえやすい)
+        if (e.type === "saboru" && e.state === "walk" && e.onGround && Math.abs(p.x - e.x) > 90) {
+          e.hop -= dt;
+          if (e.hop <= 0) { e.hop = 1.5 + Math.random() * 2; e.vy = -300; }
+        }
         // ちょうちんおばけ / からかさおばけ は ぴょんぴょん ポポの ほうへ
         if ((e.type === "chochin" || e.type === "karakasa") && e.state === "walk") {
           if (e.onGround) {
@@ -2803,7 +2836,8 @@
         continue;
       }
       const stomping = p.vy > 40 && p.y + p.h - e.y < 10;
-      if (stomping && e.type !== "toge" && e.type !== "hovertoge") {
+      if (e.type === "giramid" && e.state !== "walk") continue; // 砂の 中では さわれない
+      if (stomping && e.type !== "toge" && e.type !== "hovertoge" && e.type !== "saboru") {
         p.y = e.y - p.h;
         if (e.type === "gumi") {
           e.state = "flat";
@@ -2827,6 +2861,9 @@
           karatreeStomped(e);
         } else if (e.type === "gumicat") {
           gumicatStomped(e);
+        } else if (e.type === "giramid") { // くずれて 砂に もどる
+          killEnemy(e, 1, true);
+          for (let i = 0; i < 12; i++) L.particles.push({ x: e.x + Math.random() * e.w, y: e.y + Math.random() * e.h, vx: (Math.random() - 0.5) * 160, vy: -80 - Math.random() * 160, g: 600, t: 0, life: 0.8, color: i % 2 ? "#e8c078" : "#b88a48", size: 3 });
         }
         addScore(comboScore(p.combo), e.x, e.y - 8);
         p.combo++;
@@ -3349,7 +3386,15 @@
             obakeCleared = true;
             try { localStorage.setItem("popo2.obakeclear", "1"); } catch (e) { /* storage unavailable */ }
           }
+          if (k === Levels.WORLD3.length - 1 && !w3Cleared) { // アイスキングを たおした → さばくへの 道
+            w3Cleared = true;
+            try { localStorage.setItem("popo2.w3clear", "1"); } catch (e) { /* storage unavailable */ }
+          }
           openSnow(k, k + 1);
+        } else if (L.world === 4) {
+          game.checkpoint = null;
+          const k = w4Local(game.levelIndex);
+          openDesert(k, k + 1);
         } else if (L.secret) {
           // ひみつの池から もどる: 池の そばの 1-3 に
           game.checkpoint = null;
@@ -3512,6 +3557,7 @@
           else if (L.gateBoss) openBeach(beachMap.GATE);
           else if (w2Local(game.levelIndex) >= 0) openBeach(w2Local(game.levelIndex));
           else if (w3Local(game.levelIndex) >= 0) openSnow(w3Local(game.levelIndex));
+          else if (w4Local(game.levelIndex) >= 0) openDesert(w4Local(game.levelIndex));
           else openMap(game.levelIndex === Levels.SECRET_POND ? 2 : game.levelIndex);
         }
         break;
@@ -3551,8 +3597,19 @@
       case "snow": {
         const pick = snowMap.update(dt, tap);
         if (pick === -2) openBeach(beachMap.GATE); // 道を もどって せきしょへ
+        else if (pick === -4) openDesert(-1, undefined, true); // 道を とおって さばくへ
         else if (pick >= 0) {
           game.bakeCarry = false;
+          game.levelIndex = pick;
+          game.checkpoint = null;
+          startIntro();
+        }
+        break;
+      }
+      case "desert": {
+        const pick = desertMap.update(dt, tap);
+        if (pick === -2) openSnow(Levels.WORLD3.length - 1); // 道を もどって ゆきやまへ
+        else if (pick >= 0) {
           game.levelIndex = pick;
           game.checkpoint = null;
           startIntro();
@@ -3914,6 +3971,12 @@
       ctx.save(); ctx.translate(x, y + im.height); ctx.scale(1, -1); ctx.drawImage(im, 0, 0); ctx.restore();
       return;
     }
+    if (e.type === "giramid" && (e.state === "hide" || e.state === "rise")) { // 砂から 出てくる (下は 地面に かくれる)
+      const show = Math.round(8 + (im.height - 8) * (e.rise || 0));
+      const sh = e.state === "rise" ? Math.round(Math.sin(e.t * 60)) : 0;
+      ctx.drawImage(im, 0, 0, im.width, show, x + sh, y + im.height - show, im.width, show);
+      return;
+    }
     ctx.drawImage(im, x, y);
     if (e.state === "rev" && Math.floor(e.rt * 10) % 2 === 0) A.drawText(ctx, "!", x + im.width / 2, y - 8, "#ff5a5a", { align: "center", outline: A.OUTLINE });
   }
@@ -3922,7 +3985,7 @@
     const cam = L.cam;
     for (const e of L.enemies) {
       if (!e.active) continue;
-      if (e.type === "karatree" || e.type === "gumicat" || e.type === "hovertoge") { drawBigFoe(e, cam); continue; }
+      if (e.type === "karatree" || e.type === "gumicat" || e.type === "hovertoge" || e.type === "saboru" || e.type === "giramid") { drawBigFoe(e, cam); continue; }
       if (e.type === "yurei" || e.type === "chochin" || e.type === "karakasa") { drawObake(e, cam); continue; }
       const x = Math.round(e.x - 1 - cam);
       const y = Math.round(e.y + e.h - 16);
@@ -5051,6 +5114,7 @@
       case "map": worldMap.draw(); return;
       case "beach": beachMap.draw(); return;
       case "snow": snowMap.draw(); return;
+      case "desert": desertMap.draw(); return;
       case "village": village.draw(); return;
       case "harbor": harbor.draw(); return;
       case "sekisho": sekisho.draw(); return;
@@ -5151,7 +5215,7 @@
   }
 
   // デバッグ・テスト用
-  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, beachMap, snowMap, openBeach, openSnow, newGame, loadLevel, update, draw };
+  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, beachMap, snowMap, desertMap, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
 
   requestAnimationFrame(frame);
 })();

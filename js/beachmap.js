@@ -1,4 +1,4 @@
-// 島の ワールドマップ (ワールド 2: ポポ諸島 / ワールド 3: ポポゆきやま)
+// 島の ワールドマップ (ワールド 2: ポポ諸島 / ワールド 3: ポポゆきやま / ワールド 4: ポポさばく)
 // ポポ諸島: 南の 海に 小さい 島と 岩礁 (がんしょう) が あつまった ところ。コースは 1 つずつ べつの 島に あって、
 //   木の 橋で つながっている。ヤシの木と パラソル、うきわで 泳ぐ ポポ、すなの お城、さんご、岩に くだける なみ。
 // ポポゆきやま: 北の 雪の 島。雪の つもった もみの木、かまくら、雪だるま、こおった 海で スケートする ポポ。
@@ -36,8 +36,8 @@
     },
     snow: {
       world: 3, name: "ポポゆきやま", saveKey: "popo2.w3", openKey: "popo2.world3", music: "snowMap",
-      back: { title: "TO WORLD 2", jp: "みちで ポポ諸島へ" }, nextJp: "", label: [150, 186],
-      DOCK: { x: 40, y: 172 }, NEXT: null, road: true, // ふなつきばの かわりに 道 (下へ つづいて ポポ諸島の せきしょへ)
+      back: { title: "TO WORLD 2", jp: "みちで ポポ諸島へ" }, nextJp: "→: さばくへ", label: [150, 186],
+      DOCK: { x: 40, y: 172 }, NEXT: { x: 400, y: 176 }, nextRoad: true, road: true, // 3-6 の 先の 道は 右へ つづいて さばくへ // ふなつきばの かわりに 道 (下へ つづいて ポポ諸島の せきしょへ)
       NODES: [
         { x: 100, y: 156, bend: -12 }, { x: 150, y: 116, bend: 14 }, { x: 218, y: 150, bend: -16 },
         { x: 276, y: 108, bend: 12 }, { x: 342, y: 116, bend: -10 }, { x: 352, y: 176, bend: 0 },
@@ -49,6 +49,19 @@
         { h: 14, blobs: [[98, 158, 64, 26], [206, 158, 72, 22], [300, 150, 40, 14], [44, 192, 22, 22], [40, 218, 24, 16]] },
       ],
       col: { sea: "#1e4a8a", seaHi: "#4a7ac0", seaLo: "#163a70", ring: ["#2e5e9e", "#5a8ac8", "#a8cce8"], edge: "#8aa8c8", land: "#f4f8ff", dot: ["#d8e6f4", "#ffffff"], path: ["#7a9ac0", "#ffffff"], wave: "rgba(220,240,255,0.8)" },
+    },
+    desert: {
+      world: 4, name: "ポポさばく", saveKey: "popo2.w4", openKey: "popo2.world4", music: "desertMap",
+      back: { title: "TO WORLD 3", jp: "みちで ゆきやまへ" }, nextJp: "", label: [14, 180],
+      DOCK: { x: 26, y: 150 }, NEXT: null, road: "left", // 左の はしから 道が 入ってくる (ゆきやまへ もどる 道)
+      NODES: [
+        { x: 84, y: 156, bend: -12 }, { x: 140, y: 118, bend: 12 }, { x: 204, y: 150, bend: -14 },
+        { x: 262, y: 112, bend: 10 }, { x: 316, y: 150, bend: -10 }, { x: 352, y: 104, bend: 0 },
+      ],
+      ISLAND: [],
+      OASIS: [[196, 194, 30, 9]], // オアシスの いずみ
+      CACTI: [[56, 120], [112, 186], [176, 104], [236, 176], [292, 86], [340, 188], [20, 112], [372, 140], [110, 92]],
+      col: { sea: "#2a78c8", seaHi: "#5aa6e8", seaLo: "#1e64b0", ring: ["#3aa8d8", "#4ac8d8", "#7ae0d8"], edge: "#d8a858", land: "#f2cc84", dot: ["#e0b46a", "#fff0c0"], path: ["#a8783a", "#fff0c8"], wave: "rgba(255,255,255,0.7)" },
     },
   };
   // ヤシの木 (x, y, 向き)
@@ -103,7 +116,9 @@
       return { x: (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * mx + u * u * b.x, y: (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * my + u * u * b.y };
     }
     // ゆきやまの 入り口の 道 (下の はしから ROAD まで)
-    const roadPoint = (u) => ({ x: DOCK.x, y: H + 16 + (DOCK.y - H - 16) * u });
+    const roadPoint = K.road === "left" ? (u) => ({ x: -16 + (DOCK.x + 16) * u, y: DOCK.y }) : (u) => ({ x: DOCK.x, y: H + 16 + (DOCK.y - H - 16) * u });
+    // つぎの ワールドへの 道 (さいごの 点から 右の はしへ)
+    const nextPoint = (u) => { const a = NODES[stages.length - 1] || NODES[NODES.length - 1]; return { x: a.x + (NEXT.x - a.x) * u, y: a.y + (NEXT.y - a.y) * u }; };
     function pathPoint(seg, u) {
       if (seg < 0) { // ふなつきば → 2-1
         const b = NODES[0];
@@ -208,10 +223,10 @@
         st.walk = { from: st.at, to: st.at + 1, t: 0 };
       } else if (Input.pressed("right") && st.at === stages.length - 1 && st.at <= unlocked && nextOpen()) {
         st.sail = { t: 0 };
-        Snd.play("ufo");
+        Snd.play(K.nextRoad ? "select" : "ufo");
       } else if ((Input.pressed("left") || Input.pressed("down")) && st.at > -1) {
         st.walk = { from: st.at, to: st.at - 1, t: 0 };
-      } else if (K.road && st.at < 0 && Input.pressed("down")) { // 道を もどる
+      } else if (K.road && st.at < 0 && (Input.pressed(K.road === "left" ? "left" : "down"))) { // 道を もどる
         st.boat = { t: 0, dir: -1 };
       } else if (st.t > 0.3 && (Input.pressed("jump") || Input.pressed("start") || tap)) {
         if (st.at < 0) { // ふねに のって (ゆきやまは 道を あるいて) 前の ワールドへ
@@ -362,13 +377,77 @@
       }
     }
 
+    // ---- さばく: あつい 空、お日さま、ピラミッド、砂丘の なみ もよう、オアシス ----
+    const DH = 74; // 砂丘の はじまり
+    function desertGround(g) {
+      const gr = g.createLinearGradient(0, 0, 0, DH);
+      gr.addColorStop(0, "#3a8ae0"); gr.addColorStop(0.6, "#8ac8f0"); gr.addColorStop(1, "#f4e2b0");
+      g.fillStyle = gr; g.fillRect(0, 0, W, DH + 4);
+      // お日さま
+      for (const [r, a] of [[24, 0.14], [18, 0.24], [14, 0.4]]) { g.fillStyle = `rgba(255,244,190,${a})`; g.beginPath(); g.arc(320, 38, r, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = "#fff8d0"; g.beginPath(); g.arc(320, 38, 10, 0, Math.PI * 2); g.fill();
+      // とおくの ピラミッド
+      for (const [cx, hgt] of [[70, 30], [104, 20], [236, 26]]) {
+        for (let y = 0; y < hgt; y++) {
+          const w = Math.round(y * 1.1);
+          g.fillStyle = y % 5 === 4 ? "#d4ac68" : "#e8c47c"; g.fillRect(cx - w, DH - hgt + y, w, 1);
+          g.fillStyle = y % 5 === 4 ? "#a07a3a" : "#b8904c"; g.fillRect(cx, DH - hgt + y, w + 1, 1);
+        }
+      }
+      // 砂丘 (おく から てまえへ)
+      for (const [y0, amp, f, ph, lit, dark] of [[DH - 4, 5, 0.03, 0, "#f0d098", "#d8b070"], [DH + 6, 7, 0.022, 2, "#f2cc84", "#dcac62"]]) {
+        for (let x = 0; x < W; x++) {
+          const y = Math.round(y0 + Math.sin(x * f + ph) * amp + Math.sin(x * f * 2.7) * 2);
+          const shade = Math.cos(x * f + ph) < 0;
+          g.fillStyle = shade ? dark : lit; g.fillRect(x, y, 1, H - y);
+          g.fillStyle = "#fff0c8"; g.fillRect(x, y, 1, 1);
+        }
+      }
+      g.fillStyle = C.land; g.fillRect(0, DH + 16, W, H);
+      // 風の もよう (砂の なみ)
+      for (let i = 0; i < 40; i++) {
+        const x = Math.floor(hash(i, 51) * W), y = DH + 20 + Math.floor(hash(i, 52) * (H - DH - 30));
+        g.fillStyle = "#e2b46c";
+        for (let k = 0; k < 14; k++) g.fillRect(x + k, y + Math.round(Math.sin(k * 0.45) * 1.5), 1, 1);
+      }
+      // オアシス
+      for (const [x, y, rx, ry] of K.OASIS) {
+        for (const [gw, col] of [[6, "#8ac85a"], [3, "#d8b070"], [0, "#2a8ad8"]]) { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx + gw, ry + gw, 0, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = "#6ab8f0"; g.beginPath(); g.ellipse(x - 4, y - 2, rx - 8, ry - 4, 0, 0, Math.PI * 2); g.fill();
+      }
+    }
+    function cactus(x, y, t) {
+      const O = "#1a3a1a";
+      const sw = Math.sin(t * 1.5 + x) > 0.97 ? 1 : 0;
+      ctx.fillStyle = O; ctx.fillRect(x - 3, y - 15, 7, 15); ctx.fillRect(x - 8, y - 11, 4, 7); ctx.fillRect(x - 8, y - 6, 6, 3); ctx.fillRect(x + 4, y - 13, 4, 7); ctx.fillRect(x + 3, y - 8, 4, 3);
+      ctx.fillStyle = "#4aa84a"; ctx.fillRect(x - 2, y - 14, 5, 14); ctx.fillRect(x - 7, y - 10, 2, 5); ctx.fillRect(x - 7, y - 5, 5, 1); ctx.fillRect(x + 5, y - 12, 2, 5); ctx.fillRect(x + 3, y - 7, 3, 1);
+      ctx.fillStyle = "#8ad86a"; ctx.fillRect(x - 1, y - 13, 1, 12);
+      ctx.fillStyle = "rgba(120,80,30,0.3)"; ctx.fillRect(x - 4, y, 10, 2);
+      if (sw) { ctx.fillStyle = "#ff8ac8"; ctx.fillRect(x, y - 17, 2, 2); }
+      else { ctx.fillStyle = "#ff69b4"; ctx.fillRect(x, y - 16, 2, 1); }
+    }
+    // 4-1 の 目じるし: サボテンと 小さな 砂の 山
+    function sandMark(x, y, t) { cactus(x + 2, y, t); }
+    // さいごの コースの 目じるし: 大きな ピラミッド
+    function pyramidMark(x, y, t) {
+      const O = "#3a2410";
+      for (let k = 0; k < 22; k++) {
+        ctx.fillStyle = O; ctx.fillRect(x - k - 1, y - 22 + k, 2 * k + 3, 1);
+        ctx.fillStyle = k % 5 === 4 ? "#d0a860" : "#e8c078"; ctx.fillRect(x - k, y - 22 + k, k, 1);
+        ctx.fillStyle = k % 5 === 4 ? "#a07838" : "#b88a48"; ctx.fillRect(x, y - 22 + k, k + 1, 1);
+      }
+      ctx.fillStyle = "#1a1030"; ctx.fillRect(x - 3, y - 6, 6, 6);
+      const k = Math.floor(t * 2) % 4 === 0;
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 4, y - 15, 8, 3); ctx.fillStyle = k ? "#e8c078" : "#3aa85a"; ctx.fillRect(x - 1, y - 15, 2, 3);
+    }
     function buildGround() {
       const c = document.createElement("canvas");
       c.width = W; c.height = H;
       const g = c.getContext("2d");
       // 海 (とおくは こい 青)。ゆきやまは 上が よぞら (sky に かく) なので 山の ふもとから 下だけ
-      g.fillStyle = kind === "snow" ? "#e2ebfa" : C.sea; // ゆきやまは 海なし。下は ひくい 雪の だいち
+      g.fillStyle = kind === "snow" ? "#e2ebfa" : kind === "desert" ? C.land : C.sea; // ゆきやまは 海なし。下は ひくい 雪の だいち
       g.fillRect(0, kind === "snow" ? HZ - 12 : 0, W, H);
+      if (kind === "desert") desertGround(g);
       if (kind === "snow") for (let i = 0; i < 260; i++) {
         g.fillStyle = i % 3 ? "#cfdcf2" : "#ffffff";
         g.fillRect(Math.floor(hash(i, 81) * W), HZ + Math.floor(hash(i, 82) * (H - HZ)), 2, 1);
@@ -433,6 +512,15 @@
         }
         g.fillStyle = i % 2 ? C.seaHi : C.seaLo;
         g.fillRect(x, y, 4, 1);
+      }
+      if (kind === "desert") { // 砂の つぶ
+        for (let i = 0; i < 700; i++) {
+          const x = Math.floor(hash(i, 91) * W), y = DH + Math.floor(hash(i, 92) * (H - DH));
+          const k = (y * W + x) * 4;
+          if (img[k] !== L0[0] || img[k + 1] !== L0[1]) continue;
+          g.fillStyle = i % 3 ? C.dot[0] : C.dot[1];
+          g.fillRect(x, y, 2, 1);
+        }
       }
       if (K.road) return c; // ゆきやまは ふなつきばの かわりに 道 (draw で かく)
       // ふなつきば (木の さんばし)
@@ -542,7 +630,7 @@
         const p = pt ? pt(u) : pathPoint(seg, u);
         if (locked) {
           if (Math.floor(u / 0.07) % 2) continue;
-          ctx.fillStyle = kind === "snow" ? "rgba(90,120,170,0.6)" : "rgba(160,120,70,0.6)";
+          ctx.fillStyle = kind === "snow" ? "rgba(90,120,170,0.6)" : kind === "desert" ? "rgba(140,90,40,0.6)" : "rgba(160,120,70,0.6)";
           ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y), 2, 2);
           continue;
         }
@@ -766,7 +854,9 @@
       // 土台
       ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(n.x, n.y + 1, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = open ? "#ff69b4" : "#a89a8a"; ctx.beginPath(); ctx.ellipse(n.x, n.y, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
-      if (real && i === 0) (kind === "snow" ? iceMark : jellyMark)(n.x, n.y - 2, st.t);
+      if (real && i === 0 && kind === "desert") sandMark(n.x, n.y - 2, st.t);
+      else if (kind === "desert" && i === NODES.length - 1) pyramidMark(n.x, n.y - 2, st.t);
+      else if (real && i === 0) (kind === "snow" ? iceMark : jellyMark)(n.x, n.y - 2, st.t);
       else if (real && i === 1 && kind === "beach") tideMark(n.x, n.y - 2, st.t);
       else if (real && i === 1 && kind === "snow") pine(n.x, n.y - 2, 0.9); // 3-2 カラツリーの もり
       else if (real && i === 2 && kind === "snow") obakeMark(n.x, n.y - 2, st.t);
@@ -811,6 +901,10 @@
         swimmer(60, 124, pals[0], "bswim2", t, 4);
         sandCastle(56, 170);
         ctx.drawImage(A.popoFrame(Math.floor(t * 2) % 2 ? "idle" : "jump", "bcastle", pals[1] || null), 64, 152, 16, 16);
+      } else if (kind === "desert") {
+        // ポポたち: オアシスで およぐ
+        swimmer(190, 196, pals[0], "dswim0", t, 0);
+        swimmer(206, 192, pals[1], "dswim1", t, 2);
       } else {
         // ポポたち: こおった 池で スケート、かまくら、雪だるま
         skater(316, 199, pals[0], "sskate0", t, 0);
@@ -844,6 +938,7 @@
       }
       // ゆきやまの 入り口の 道 (下へ ポポ諸島へ)
       if (K.road) drawPath(0, 1, false, roadPoint);
+      if (K.nextRoad && NEXT) drawPath(0, 1, !nextOpen(), nextPoint); // つぎの ワールドへの 道
       // ひみつの 道
       if (SEC && (secretOpen || st.sreveal)) {
         const upto = st.sreveal ? Math.min(1, st.sreveal.t) : 1;
@@ -855,7 +950,8 @@
         if (st.sreveal && Math.floor(st.t * 10) % 2) { const p = secretPoint(upto); ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 6, 2, 2); }
       }
       // ヤシの木と パラソル (うしろから)
-      const props = kind === "snow" ? PINES.map((p) => ({ y: p[1], f: () => pine(p[0], p[1]) })).concat((forest || []).map((q) => ({ y: q.y, f: () => pine(q.x, q.y, q.sc, q.far) })))
+      const props = kind === "desert" ? [...K.CACTI.map((c) => ({ y: c[1], f: () => cactus(c[0], c[1], t) })), ...[[166, 192, 1], [226, 190, -1], [178, 182, 1]].map((p) => ({ y: p[1], f: () => palm(p[0], p[1], p[2], t) }))]
+        : kind === "snow" ? PINES.map((p) => ({ y: p[1], f: () => pine(p[0], p[1]) })).concat((forest || []).map((q) => ({ y: q.y, f: () => pine(q.x, q.y, q.sc, q.far) })))
         : [...PALMS.map((p) => ({ y: p[1], f: () => palm(p[0], p[1], p[2], t) })), ...PARASOLS.map((p) => ({ y: p[1], f: () => parasol(p[0], p[1], p[2]) }))];
       props.sort((a, b) => a.y - b.y).forEach((p) => p.f());
       for (let i = 0; i < NODES.length; i++) drawNode(i);
@@ -872,12 +968,12 @@
       }
       if (!K.road) boat(Math.round(bx), Math.round(by), !docked);
       // つぎの ワールドへの ふね
-      if (nextOpen()) {
+      if (nextOpen() && !K.nextRoad) {
         const sx = st.sail ? Math.max(0, st.sail.t - 0.5) * 60 : 0;
         boat(Math.round(NEXT.x + sx), Math.round(NEXT.y + Math.sin(t * 3)), !!st.sail && st.sail.t > 0.5);
       }
       // ポポ
-      if (docked && !(st.sail && st.sail.t > 0.5)) {
+      if (docked && !(st.sail && st.sail.t > 0.5 && !K.nextRoad)) {
         const here = nodeAt(st.at);
         let px = here.x, py = here.y, frame = "idle";
         const sp = st.walk ? [SAT, GI].find((k) => st.walk.to === k || st.walk.from === k) : undefined;
@@ -905,8 +1001,9 @@
           frame = "jump";
           py -= Math.sin(Math.min(1, st.enterT / 0.5) * Math.PI) * 14;
         }
-        if (st.sail) { const k = Math.min(1, st.sail.t / 0.5); px += (NEXT.x - 8 - px) * k; py += (NEXT.y - 4 - py) * k; }
-        const hop = st.walk || st.north || st.boat || st.enterT >= 0 ? 0 : Math.abs(Math.sin(t * 3)) * 2;
+        if (st.sail && K.nextRoad) { const q = nextPoint(Math.min(1, st.sail.t / 1.4)); px = q.x; py = q.y; frame = "walk_right" + (Math.floor(t * 8) % 2 ? 1 : 2); }
+        else if (st.sail) { const k = Math.min(1, st.sail.t / 0.5); px += (NEXT.x - 8 - px) * k; py += (NEXT.y - 4 - py) * k; }
+        const hop = st.walk || st.north || st.boat || st.sail || st.enterT >= 0 ? 0 : Math.abs(Math.sin(t * 3)) * 2;
         ctx.drawImage(A.popoFrame(frame, "normal", null), Math.round(px - 16), Math.round(py - 30 - hop), 32, 32);
       }
       if (kind === "snow") snowfall(t);

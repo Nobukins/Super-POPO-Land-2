@@ -132,6 +132,16 @@
       pipe: "#5ac8c0", pipeDark: "#1a6a6a", pipeLight: "#b0f0e8",
       lift: "#ffffff", liftDark: "#8aa8d0",
     },
+    // ポポさばく (ワールド 4): さらさらの 砂と、砂岩の ブロック
+    desert: {
+      bands: ["#5ab0f0", "#78c0f0", "#98d0f0", "#bce0ec", "#f0e8c8"],
+      ground: "#e8b868", groundDark: "#c08a40", groundLight: "#fad898", plain: true,
+      top: "#f8d890", topDark: "#d8a050", topLight: "#fff0c0",
+      brick: "#d0905a", brickDark: "#8a5428", brickLight: "#f0c890",
+      hard: "#c8a070", hardDark: "#7a5a30", hardLight: "#f0d8a8",
+      pipe: "#5ac86a", pipeDark: "#1a6a2a", pipeLight: "#b0f0a8",
+      lift: "#f0d8a8", liftDark: "#a87a40",
+    },
     // 雪山 (3-5 やまのぼり スキー): 山の 中まで まっしろな 雪
     yama: {
       bands: ["#9ab8e0", "#a8c4e8", "#b8d0ee", "#c8dcf4", "#d8e8fa"],
@@ -693,6 +703,48 @@
     });
   }
 
+  // さばくの おく: 大きな お日さまと とおくの ピラミッド、なみの ような 砂丘
+  function desertFarLayer() {
+    return paint(512, 160, (g, p, r) => {
+      // お日さま
+      for (const [rad, a] of [[34, 0.12], [26, 0.2], [20, 0.35]]) { g.fillStyle = `rgba(255,240,170,${a})`; g.beginPath(); g.arc(400, 40, rad, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = "#fff6c8"; g.beginPath(); g.arc(400, 40, 15, 0, Math.PI * 2); g.fill();
+      // ピラミッド (ひだりが ひなた、みぎが かげ)
+      for (const [cx, base, hgt] of [[120, 150, 70], [190, 150, 44], [330, 150, 56]]) {
+        for (let y = 0; y < hgt; y++) {
+          const w = Math.round(y * 1.05);
+          r(cx - w, base - hgt + y, w, 1, "#e8c078");
+          r(cx, base - hgt + y, w + 1, 1, "#b88a48");
+          if (y % 6 === 5) { r(cx - w, base - hgt + y, w, 1, "#d0a860"); r(cx, base - hgt + y, w + 1, 1, "#a07838"); }
+        }
+      }
+      // とおくの 砂丘
+      for (let x = 0; x < 512; x++) {
+        const y = Math.round(132 + Math.sin(x * 0.0123) * 8 + Math.sin(x * 0.037 + 1) * 4);
+        r(x, y, 1, 160 - y, "#e8c888");
+        p(x, y, "#f8e0a8");
+      }
+    });
+  }
+  function desertNearLayer() {
+    return paint(512, 120, (g, p, r) => {
+      for (let x = 0; x < 512; x++) {
+        const y = Math.round(60 + Math.sin(x * 0.0245 + 2) * 14 + Math.sin(x * 0.061) * 5);
+        const shade = Math.cos(x * 0.0245 + 2) * 14 + Math.cos(x * 0.061) * 5 * 2.5 < 0;
+        r(x, y, 1, 120 - y, shade ? "#d8a860" : "#f0c878");
+        p(x, y, "#fff0c0");
+      }
+      // サボテンの かげ
+      for (const [cx, h] of [[40, 26], [170, 18], [300, 30], [430, 22]]) {
+        const by = Math.round(60 + Math.sin(cx * 0.0245 + 2) * 14 + Math.sin(cx * 0.061) * 5) + 2;
+        r(cx - 2, by - h, 5, h, "#6a8a4a");
+        r(cx - 8, by - h + 8, 3, 8, "#6a8a4a"); r(cx - 8, by - h + 14, 8, 3, "#6a8a4a");
+        r(cx + 6, by - h + 4, 3, 8, "#6a8a4a"); r(cx + 2, by - h + 10, 7, 3, "#6a8a4a");
+        r(cx - 1, by - h, 1, h, "#8aaa5a");
+      }
+    });
+  }
+
   // こおりの どうくつの おく: 大きな こおりの けっしょうと、天じょうから たれる つらら
   function iceCaveLayer(near) {
     return paint(512, 224, (g, p, r) => {
@@ -784,6 +836,9 @@
     } else if (themeName === "snow" || themeName === "yama") {
       layers.push({ c: snowPeaksLayer(), par: 0.12, y: 40 });
       layers.push({ c: cloudsLayer("#ffffff", "#d8e4f4", 4, 21, 60), par: 0.2, y: 4 });
+    } else if (themeName === "desert") {
+      layers.push({ c: desertFarLayer(), par: 0.08, y: 0 });
+      layers.push({ c: desertNearLayer(), par: 0.25, y: 104 });
     } else if (themeName === "beach") {
       layers.push({ c: seaLayer(), par: 0.05, y: 0 });
       layers.push({ c: cloudsLayer("#ffe0e8", "#ffb0c0", 4, 11, 60), par: 0.12, y: 6 });

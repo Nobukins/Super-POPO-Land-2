@@ -27,7 +27,7 @@ js/chars3.js        湊の 新キャラ 16 人 (tools/make_chars3.py で 自動�
 js/audio.js         効果音と BGM (WebAudio のチップチューン。すべてオリジナル曲)
 js/input.js         キーボード / タッチ / ゲームパッド
 js/levels.js        ステージデータ (b.ground / b.row / b.enemy / b.goal …)
-js/beachmap.js      ワールド 2 ポポ諸島 / ワールド 3 ポポゆきやま のマップ (ふねで 行き来する)
+js/beachmap.js      ワールド 2 ポポ諸島 / ワールド 3 ポポゆきやま / ワールド 4 ポポさばく のマップ
 js/village.js       ポポむら (村の中を歩いて、村のポポとお話し)
 js/harbor.js        ポポみなと (1-5 の おくの みなと。船長・船員・うちゅうじんと お話し)
 js/sekisho.js       ポポせきしょ (2-B を クリアすると 入れる せきしょの 中。左は ポポ諸島、右は ゆきやま)
