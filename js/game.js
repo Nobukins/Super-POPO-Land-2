@@ -3839,26 +3839,48 @@
   }
 
   // せつめいの かんばん: 木の板に 日本語で 2 行
-  function drawTip(tp, cam) {
+  // せつめいは ぼうけんしゃの ポポが ふきだしで おしえてくれる (いろは ばしょごとに ちがう)
+  const TIP_POPOS = [
+    { 0: "#8ad0ff", 2: "#3a7ac8" }, { 0: "#ffd06a", 2: "#c8901a" }, { 0: "#9ae07a", 2: "#3a9a3a" },
+    { 0: "#c8a0ff", 2: "#7a4ac8" }, { 0: "#ffa860", 2: "#c8602a" }, { 0: "#6ae0d0", 2: "#2a9a8a" }, // ピンクは つかわない (ポポと まちがえる)
+  ];
+  function drawTip(tp, cam, bubble) {
     ctx.font = PRO_FONT;
-    const tw = Math.max(...tp.lines.map((l) => ctx.measureText(l).width));
-    const w = Math.ceil(tw) + 12, h = tp.lines.length * 13 + 6;
-    const x = Math.round(tp.x * TILE - cam), y = tp.y * TILE - 4;
-    if (x + w < 0 || x > W) return;
-    const cx = x + Math.floor(w / 2);
-    const gy = (L.rows - 2) * TILE;
-    ctx.fillStyle = A.OUTLINE; ctx.fillRect(cx - 3, y + h, 6, gy - y - h);
-    ctx.fillStyle = "#a86a3a"; ctx.fillRect(cx - 2, y + h, 4, gy - y - h);
+    const name = "ぼうけんしゃの ポポ";
+    const lines = [name, ...tp.lines];
+    const tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    const w = Math.ceil(tw) + 12, h = lines.length * 13 + 6;
+    if (tp.gy === undefined) { // 足もと: かんばんの 下で いちばん 上の 地面
+      let y = tp.y + 1;
+      while (y < L.rows - 1 && !isSolid(tileAt(tp.x, y))) y++;
+      tp.gy = y * TILE;
+    }
+    const gy = tp.gy;
+    const px = Math.round(tp.x * TILE - cam + 8); // ポポの まんなか
+    if (px + w < -20 || px - w > W + 20) return;
+    const k = tp.x % TIP_POPOS.length;
+    const flip = player.x + player.w / 2 < tp.x * TILE + 8;
+    const bob = Math.floor(game.frame / 30) % 2;
+    if (!bubble) { ctx.drawImage(A.popoFrame("idle", "tip" + k, TIP_POPOS[k], flip), px - 16, gy - 32 + bob, 32, 32); return; }
+    if (bubble === "dots") { // とおい ときは 小さな「…」
+      const bx = px - 8, by = gy - 46;
+      ctx.fillStyle = A.OUTLINE; ctx.fillRect(bx - 1, by - 1, 18, 10);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(bx, by, 16, 8);
+      ctx.fillStyle = A.OUTLINE; ctx.fillRect(px - 1, by + 8, 2, 3);
+      for (let d = 0; d < 3; d++) { ctx.fillStyle = Math.floor(game.frame / 15) % 3 === d ? "#e8501a" : "#2a2030"; ctx.fillRect(bx + 3 + d * 4, by + 3, 2, 2); }
+      return;
+    }
+    // ふきだし (ブロックより 手前に かく)
+    const x = Math.round(Math.max(2, Math.min(W - w - 2, px - w / 2))), y = gy - 38 - h;
     ctx.fillStyle = A.OUTLINE; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
-    ctx.fillStyle = "#e8b878"; ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = "#c88a50"; ctx.fillRect(x, y + h - 2, w, 2); ctx.fillRect(x + w - 2, y, 2, h);
-    ctx.fillStyle = "#fff0c8"; ctx.fillRect(x, y, w - 2, 1);
-    ctx.textBaseline = "top"; ctx.textAlign = "center";
-    tp.lines.forEach((l, i) => {
-      ctx.fillStyle = i === 0 ? "#c03020" : "#4a2a10";
-      ctx.fillText(l, cx, y + 4 + i * 13);
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = A.OUTLINE; ctx.fillRect(px - 3, y + h, 6, 4);
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(px - 2, y + h - 1, 4, 4);
+    ctx.textBaseline = "top"; ctx.textAlign = "left";
+    lines.forEach((l, i) => {
+      ctx.fillStyle = i === 0 ? TIP_POPOS[k][2] : "#2a2030";
+      ctx.fillText(l, x + 6, y + 4 + i * 13);
     });
-    ctx.textAlign = "left";
   }
 
   // ---- 森の ステージ (3-2): 雪の つもった もみの木
@@ -3928,7 +3950,7 @@
       const x = s.x * TILE - cam;
       if (x > -16 && x < W) ctx.drawImage(signArt[s.dir], x, s.y * TILE);
     }
-    for (const tp of L.tips) drawTip(tp, cam);
+    for (const tp of L.tips) drawTip(tp, cam, false);
     for (const cp of L.checkpoints) {
       const x = cp.x * TILE - cam;
       if (x > -16 && x < W) ctx.drawImage(checkpointArt[cp.on ? 1 : 0], x, (cp.y) * TILE);
@@ -4148,7 +4170,9 @@
       const want = Math.max(40, Math.min(W - 40, px + Math.sin(S.t * 0.7) * 50));
       const sp = S.state === "angry" ? 50 : 10;
       S.sx += Math.max(-sp * dt, Math.min(sp * dt, want - S.sx));
-      S.y += (SUN_HOME.y - 6 + Math.sin(S.t * 2) * 4 - S.y) * Math.min(1, dt * 3);
+      // ポポが 高い ところに のぼると、とどかない ように すこし 上へ にげる
+      const hy = Math.min(SUN_HOME.y - 10, p.y - 92) + Math.sin(S.t * 2) * 2;
+      S.y += (hy - S.y) * Math.min(1, dt * 3);
     }
     if (S.state === "angry") {
       if (p.x < (L.goalX - 24) * TILE) S.cd -= dt; // ゴールの ちかくでは もう こうげき しない
@@ -4200,7 +4224,7 @@
       f.vx *= 1 - 0.6 * dt;
       const t = tileAt(Math.floor((f.x + 4) / TILE), Math.floor((f.y + 4) / TILE));
       if (isSolid(t) || t === T.QSAND || f.y > H + 8) { f.dead = true; puff(f.x + 4, f.y + 4, 3, "#ffb040"); }
-      else if (!goal && overlap(f, p)) { f.dead = true; hurt(false); }
+      else if (!goal && f.t > 0.3 && overlap(f, p)) { f.dead = true; hurt(false); } // 出た ばかりの 火の玉は あたらない
     }
     S.fire = S.fire.filter((f) => !f.dead);
   }
@@ -4224,7 +4248,7 @@
     S.say = t > 1.4 && t < 3.0 ? { who: "wiz", text: ["マジロボ", "ケケケ! クレインさまの", "まほうを くらえ〜!"] }
       : t >= 3.0 && t < 4.6 ? { who: "sun", text: ["サン", "メラメラ〜!!", "あつく してやる〜!"] } : null;
     S.heat = t > 2.8 ? Math.min(1, (t - 2.8) / 1.2) : 0;
-    if (t > 4.8) { S.state = "angry"; S.cd = 1.2; S.say = null; S.wiz = null; game.sunCut = L.index; Snd.playMusic(L.music); }
+    if (t > 4.8) { S.state = "angry"; S.cd = 2.5; S.say = null; S.wiz = null; game.sunCut = L.index; Snd.playMusic(L.music); }
   }
 
   function drawSun() {
@@ -4514,6 +4538,11 @@
     for (const a of L.awas) if (!a.ride) drawAwa(a);
     if (L.bake) drawBake();
     drawPlayer();
+    { // ふきだしは いちばん ちかい ぼうけんしゃ だけ (ほかは「…」)
+      let near = null, best = 130;
+      for (const tp of L.tips) { const d = Math.abs(tp.x * TILE + 8 - (player.x + player.w / 2)); if (d < best) { best = d; near = tp; } }
+      for (const tp of L.tips) drawTip(tp, L.cam, tp === near ? true : "dots");
+    }
     if (player.ski && !player.hidden) drawSkis();
     if (L.skis.length) drawSkiSigns();
     if (game.bakeCarry && L.bake && !player.hidden) drawLantern(Math.round(player.x + player.w / 2 + player.facing * 9 - L.cam), Math.round(player.y + 15), true);
