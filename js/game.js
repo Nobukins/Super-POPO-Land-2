@@ -2867,6 +2867,7 @@
     const angry = B.hp <= 1;
     const vxs = angry ? [-120, -50, 50, 120] : [-80, 80];
     const ice = B.kind === "koori"; // アイスキング は こおりの だま
+    if (B.safe > 0) return; // ふまれた すぐ あとは はかない
     for (const vx of vxs) L.fireballs.push({ x: cx - 4, y: cy - 4, w: 8, h: 8, vx, vy: -160, t: 0, ice });
     L.fireballs.push({ x: cx - 4, y: cy - 4, w: 8, h: 8, vx: toP * 140, vy: -60, t: 0, ice });
     Snd.play("laser");
@@ -2904,7 +2905,7 @@
       if (isSolid(t) || t === T.LAVA || f.y > H) {
         f.dead = true;
         puff(f.x + 4, f.y + 4, 3, "#ffb040");
-      } else if (!frozen && game.mode === "play" && overlap(f, p)) {
+      } else if (!frozen && game.mode === "play" && f.t > 0.2 && !(B.safe > 0) && overlap(f, p)) { // 出た ばかりの だまと、ふんだ すぐ あとは あたらない
         f.dead = true;
         hurt(false);
       }
@@ -2952,14 +2953,21 @@
     }
 
     // ポポとの接触
+    if (B.safe > 0) B.safe -= dt;
     if (game.mode !== "play" || !overlap(B, p)) return;
-    if (B.state === "cool") {
-      const stomping = p.vy > 0 && p.y + p.h - B.y < 14;
+    if (B.safe > 0) return; // ふんだ すぐ あとは ぶつかっても へいき
+    const koori = B.kind === "koori";
+    // アイスキングは いつでも 上から ふめる (ジャンプ中でも OK)。上からの はんていも すこし ひろい
+    const fromTop = p.vy > 0 && p.y + p.h - B.y < (koori ? 22 : 14);
+    if (B.state === "cool" || (koori && fromTop && B.state !== "enter" && B.state !== "dying")) {
+      const stomping = fromTop;
       if (!stomping) return; // 冷えているときは横から触れても平気
       p.y = B.y - p.h;
       stompBounce();
       B.hp--;
       B.flash = 0.6;
+      B.safe = 1.0;
+      for (const f of L.fireballs) if (Math.abs(f.x - p.x) < 64 && Math.abs(f.y - p.y) < 64) { f.dead = true; puff(f.x + 4, f.y + 4, 3, "#d8f0ff"); } // ちかくの だまは きえる
       Snd.play("stomp");
       for (let i = 0; i < 8; i++) sparkle(B.x + B.w / 2, B.y, "#ffd23a");
       if (B.kind === "koori") { // こおりの かけらが とびちる
