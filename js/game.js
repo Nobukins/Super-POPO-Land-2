@@ -348,6 +348,8 @@
     // 湊の さばくの キャラ: サボール (トゲトゲの サボテン。ふむと いたい) と ギラミッド (砂に かくれた ピラミッド)
     if (type === "saboru") { e.w = 24; e.h = 30; e.x = x - 5; e.y = bottom - e.h; e.vx = -16; e.hop = 1 + Math.random() * 2; }
     if (type === "giramid") { e.w = 30; e.h = 26; e.x = x - 8; e.y = bottom - e.h; e.vx = 0; e.state = "hide"; e.rise = 0; }
+    // 湊の ヨツカラ: 4 本足で てくてく はやく 歩く カラの なかま。ふむと こうらに なって けれる
+    if (type === "yotsukara") { e.type = "kara"; e.four = true; e.w = 18; e.h = 18; e.y = bottom - 18; e.x = x - 1; e.vx = -40; }
     if (type === "chochin") { e.w = 14; e.h = 18; e.y = bottom - e.h; e.vx = 0; e.wait = Math.random() * 0.6; }
     if (type === "karakasa") { e.w = 14; e.h = 22; e.y = bottom - e.h; e.vx = 0; e.wait = Math.random() * 0.8; }
     L.enemies.push(e);
@@ -2844,6 +2846,7 @@
           e.t = 0;
         } else if (e.type === "kara") {
           if (e.state === "walk" || e.vx !== 0) {
+            if (e.four && e.h > 14) { e.y += e.h - 14; e.h = 14; } // ヨツカラは 足を ひっこめる
             e.state = "shell";
             e.vx = 0;
             e.combo = 0;
@@ -3981,10 +3984,64 @@
     if (e.state === "rev" && Math.floor(e.rt * 10) % 2 === 0) A.drawText(ctx, "!", x + im.width / 2, y - 8, "#ff5a5a", { align: "center", outline: A.OUTLINE });
   }
 
+  // ヨツカラの ドット絵 (左むき)。0, 1 = 歩く (足が いれかわる)、"shell" = こうら
+  const yotsuArt = {};
+  function yotsuImg(k, flip) {
+    const key = k + (flip ? "r" : "l");
+    if (yotsuArt[key]) return yotsuArt[key];
+    const c = document.createElement("canvas");
+    const shell = k === "shell";
+    c.width = shell ? 18 : 24; c.height = shell ? 16 : 20;
+    const g = c.getContext("2d");
+    const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(flip ? c.width - x - w : x, y, w, h); };
+    const O = "#2a1a10", SH = "#d89a48", SD = "#9a5a22", SL = "#f6d08a", RIM = "#fff0c8", SK = "#8ac85a", SKD = "#4a8a3a";
+    const x0 = shell ? 1 : 6; // こうらの 左はし
+    // こうら (まるい おわん)
+    for (let i = 0; i < 16; i++) {
+      const top = Math.round(10 - Math.sqrt(Math.max(0, 64 - (i - 7.5) * (i - 7.5))) * (shell ? 0.9 : 1));
+      px(x0 + i, top, 1, 1, O);
+      px(x0 + i, top + 1, 1, 11 - top - 1, (i + Math.floor(top / 3)) % 5 === 0 ? SD : SH);
+      if (i > 2 && i < 8 && top + 2 < 9) px(x0 + i, top + 2, 1, 1, SL);
+    }
+    // もようの すじ (ろっかっけい ふう)
+    for (const [xx, yy] of [[5, 5], [10, 5], [7, 8], [12, 8], [3, 8]]) { px(x0 + xx, yy, 3, 1, SD); }
+    // ふち
+    px(x0 - 1, 10, 18, 1, O); px(x0, 11, 16, 2, RIM); px(x0 - 1, 13, 18, 1, O);
+    if (!shell) {
+      // あたま (左)
+      px(0, 5, 8, 7, O); px(1, 6, 6, 5, SK); px(1, 10, 6, 1, SKD);
+      px(2, 7, 3, 3, "#ffffff"); px(2, 8, 2, 2, O); // 目
+      px(0, 9, 1, 1, SKD);
+      // しっぽ
+      px(22, 10, 2, 2, O); px(22, 10, 1, 1, SK);
+      // 4 本の 足 (2 本ずつ いれかわって、てくてく)
+      // まえ 2 本・うしろ 2 本。おくの 足は こい 色
+      const legs = [[10, 1], [19, 1], [7, 0], [16, 0]];
+      for (const [lx, ph] of legs) {
+        const up = (ph === k) ? 2 : 0;
+        px(lx - 1, 14, 4, 6 - up, O); px(lx, 14, 2, 4 - up, ph ? SKD : SK);
+        if (!ph) px(lx, 14, 1, 4 - up, "#b8f08a");
+      }
+    } else {
+      px(x0 + 6, 14, 4, 1, O);
+    }
+    yotsuArt[key] = c;
+    return c;
+  }
+
   function drawEnemies() {
     const cam = L.cam;
     for (const e of L.enemies) {
       if (!e.active) continue;
+      if (e.four) { // ヨツカラ
+        const shell = e.state === "shell" || e.state === "dead";
+        const im = yotsuImg(shell ? "shell" : Math.floor(e.t * 8) % 2, e.vx > 0);
+        const x = Math.round(e.x + e.w / 2 - im.width / 2 - cam), y = Math.round(e.y + e.h - im.height);
+        if (x < -30 || x > W + 4) continue;
+        if (e.state === "dead" && e.flip) { ctx.save(); ctx.translate(x, y + im.height); ctx.scale(1, -1); ctx.drawImage(im, 0, 0); ctx.restore(); }
+        else ctx.drawImage(im, x, y);
+        continue;
+      }
       if (e.type === "karatree" || e.type === "gumicat" || e.type === "hovertoge" || e.type === "saboru" || e.type === "giramid") { drawBigFoe(e, cam); continue; }
       if (e.type === "yurei" || e.type === "chochin" || e.type === "karakasa") { drawObake(e, cam); continue; }
       const x = Math.round(e.x - 1 - cam);
