@@ -346,10 +346,10 @@
     // 湊の ホバートゲ: ロケットで ふわふわ うかぶ トゲ (ふむと いたい)
     if (type === "hovertoge") { e.w = 24; e.h = 22; e.x = x - 5; e.baseY = bottom - 22; e.y = e.baseY; e.x0 = e.x; e.vx = -18; e.t = Math.random() * 6; }
     // 湊の さばくの キャラ: サボール (トゲトゲの サボテン。ふむと いたい) と ギラミッド (砂に かくれた ピラミッド)
-    if (type === "saboru") { e.w = 24; e.h = 30; e.x = x - 5; e.y = bottom - e.h; e.vx = -16; e.hop = 1 + Math.random() * 2; }
+    if (type === "saboru") { e.w = 16; e.h = 20; e.x = x - 1; e.y = bottom - e.h; e.vx = -16; e.hop = 1 + Math.random() * 2; }
     if (type === "giramid") { e.w = 30; e.h = 26; e.x = x - 8; e.y = bottom - e.h; e.vx = 0; e.state = "hide"; e.rise = 0; }
     // 湊の ヨツカラ: 4 本足で てくてく はやく 歩く カラの なかま。ふむと こうらに なって けれる
-    if (type === "yotsukara") { e.type = "kara"; e.four = true; e.w = 18; e.h = 18; e.y = bottom - 18; e.x = x - 1; e.vx = -40; }
+    if (type === "yotsukara") { e.type = "kara"; e.four = true; e.w = 18; e.h = 15; e.y = bottom - 15; e.x = x - 1; e.vx = -40; }
     if (type === "chochin") { e.w = 14; e.h = 18; e.y = bottom - e.h; e.vx = 0; e.wait = Math.random() * 0.6; }
     if (type === "karakasa") { e.w = 14; e.h = 22; e.y = bottom - e.h; e.vx = 0; e.wait = Math.random() * 0.8; }
     L.enemies.push(e);
@@ -3961,10 +3961,27 @@
     ctx.drawImage(img, x, y);
   }
 
+  // キャラの 絵を 小さく した もの (ドットが にじまない ように 1 マスずつ ちぢめる)
+  const smallCache = new Map();
+  function smallFoe(src, k) {
+    if (smallCache.has(src)) return smallCache.get(src);
+    const w = Math.round(src.width * k), h = Math.round(src.height * k);
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const g = c.getContext("2d"), d = src.getContext("2d").getImageData(0, 0, src.width, src.height).data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const sx = Math.min(src.width - 1, Math.floor((x + 0.5) / k)), sy = Math.min(src.height - 1, Math.floor((y + 0.5) / k));
+      const i = (sy * src.width + sx) * 4;
+      if (d[i + 3] < 128) continue;
+      g.fillStyle = `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`; g.fillRect(x, y, 1, 1);
+    }
+    smallCache.set(src, c);
+    return c;
+  }
   function drawBigFoe(e, cam) {
     const dir = e.state === "rev" || e.state === "dash" ? e.dir : e.vx;
-    const im = window.PopoChars && PopoChars.img(e.type, 0, dir > 0);
-    if (!im) return;
+    const src = window.PopoChars && PopoChars.img(e.type, 0, dir > 0);
+    if (!src) return;
+    const im = e.type === "saboru" ? smallFoe(src, 0.62) : src; // サボールは とびこえられる 小ささ
     let x = Math.round(e.x + e.w / 2 - im.width / 2 - cam);
     let y = Math.round(e.y + e.h - im.height + 1);
     if (x < -im.width || x > W + 4) return;
@@ -3991,7 +4008,7 @@
     if (yotsuArt[key]) return yotsuArt[key];
     const c = document.createElement("canvas");
     const shell = k === "shell";
-    c.width = shell ? 18 : 24; c.height = shell ? 16 : 20;
+    c.width = shell ? 18 : 24; c.height = shell ? 16 : 17;
     const g = c.getContext("2d");
     const px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(flip ? c.width - x - w : x, y, w, h); };
     const O = "#2a1a10", SH = "#d89a48", SD = "#9a5a22", SL = "#f6d08a", RIM = "#fff0c8", SK = "#8ac85a", SKD = "#4a8a3a";
@@ -4018,9 +4035,9 @@
       // まえ 2 本・うしろ 2 本。おくの 足は こい 色
       const legs = [[10, 1], [19, 1], [7, 0], [16, 0]];
       for (const [lx, ph] of legs) {
-        const up = (ph === k) ? 2 : 0;
-        px(lx - 1, 14, 4, 6 - up, O); px(lx, 14, 2, 4 - up, ph ? SKD : SK);
-        if (!ph) px(lx, 14, 1, 4 - up, "#b8f08a");
+        const up = (ph === k) ? 1 : 0; // みじかい 足
+        px(lx - 1, 14, 4, 3 - up, O); px(lx, 14, 2, 2 - up, ph ? SKD : SK);
+        if (!ph) px(lx, 14, 1, 2 - up, "#b8f08a");
       }
     } else {
       px(x0 + 6, 14, 4, 1, O);
