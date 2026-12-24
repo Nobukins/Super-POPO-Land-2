@@ -3515,6 +3515,23 @@
           updateCamera();
           break;
         }
+        // ぼうけんしゃの ポポ: となりで A を おすと お話を きける (お話の あいだは とまる)
+        if (L.talk) {
+          if (Input.pressed("jump") || Input.pressed("start") || tap) { L.talk = null; Snd.play("select"); }
+          updateParticles(dt);
+          break;
+        }
+        if (Input.pressed("jump") && player.onGround && !Input.held("left") && !Input.held("right")) { // とまって A = お話 (あるきながら A は ジャンプ)
+          const tp = nearTip();
+          if (tp) {
+            L.talk = tp; player.vx = 0; Snd.play("select");
+            // ぼうけんしゃと かさならない ように となりに ならぶ
+            const nx = tp.x * TILE + 8, side = player.x + player.w / 2 < nx ? -1 : 1;
+            const tx = nx + side * 20 - player.w / 2;
+            if (!overlapsSolid(tx, player.y, player.w, player.h)) { player.x = tx; player.facing = -side; }
+            break;
+          }
+        }
         if (L.tide) updateTide(dt);
         updateLifts(dt);
         updatePlayer(dt);
@@ -3839,6 +3856,13 @@
   }
 
   // せつめいの かんばん: 木の板に 日本語で 2 行
+  // ポポの となりに いる ぼうけんしゃ (いなければ null)
+  function nearTip() {
+    const cx = player.x + player.w / 2;
+    for (const tp of L.tips) if (Math.abs(tp.x * TILE + 8 - cx) < 22 && player.y + player.h > (tp.gy || 0) - 40) return tp;
+    return null;
+  }
+
   // せつめいは ぼうけんしゃの ポポが ふきだしで おしえてくれる (いろは ばしょごとに ちがう)
   const TIP_POPOS = [
     { 0: "#8ad0ff", 2: "#3a7ac8" }, { 0: "#ffd06a", 2: "#c8901a" }, { 0: "#9ae07a", 2: "#3a9a3a" },
@@ -3868,6 +3892,17 @@
       ctx.fillStyle = "#ffffff"; ctx.fillRect(bx, by, 16, 8);
       ctx.fillStyle = A.OUTLINE; ctx.fillRect(px - 1, by + 8, 2, 3);
       for (let d = 0; d < 3; d++) { ctx.fillStyle = Math.floor(game.frame / 15) % 3 === d ? "#e8501a" : "#2a2030"; ctx.fillRect(bx + 3 + d * 4, by + 3, 2, 2); }
+      return;
+    }
+    if (bubble === "a") { // となりに いる: 「A で おはなし」
+      ctx.font = PRO_FONT;
+      const label = "A: おはなし", lw = Math.ceil(ctx.measureText(label).width) + 10;
+      const bx = Math.round(px - lw / 2), by = gy - 52 + (Math.floor(game.frame / 20) % 2);
+      ctx.fillStyle = A.OUTLINE; ctx.fillRect(bx - 1, by - 1, lw + 2, 16);
+      ctx.fillStyle = "#fff6c8"; ctx.fillRect(bx, by, lw, 14);
+      ctx.fillStyle = A.OUTLINE; ctx.fillRect(px - 2, by + 14, 4, 4);
+      ctx.textBaseline = "top"; ctx.textAlign = "left"; ctx.fillStyle = "#c03020";
+      ctx.fillText(label, bx + 5, by + 1);
       return;
     }
     // ふきだし (ブロックより 手前に かく)
@@ -4538,10 +4573,9 @@
     for (const a of L.awas) if (!a.ride) drawAwa(a);
     if (L.bake) drawBake();
     drawPlayer();
-    { // ふきだしは いちばん ちかい ぼうけんしゃ だけ (ほかは「…」)
-      let near = null, best = 130;
-      for (const tp of L.tips) { const d = Math.abs(tp.x * TILE + 8 - (player.x + player.w / 2)); if (d < best) { best = d; near = tp; } }
-      for (const tp of L.tips) drawTip(tp, L.cam, tp === near ? true : "dots");
+    { // お話ちゅうは ふきだし、となりに いると「A」、ほかは「…」
+      const near = nearTip();
+      for (const tp of L.tips) drawTip(tp, L.cam, tp === L.talk ? true : tp === near ? "a" : "dots");
     }
     if (player.ski && !player.hidden) drawSkis();
     if (L.skis.length) drawSkiSigns();
