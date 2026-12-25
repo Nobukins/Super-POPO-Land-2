@@ -1,4 +1,3 @@
-node_modules/
-playtest/
 dist/
-.DS_Store
+_site/
+__pycache__/
