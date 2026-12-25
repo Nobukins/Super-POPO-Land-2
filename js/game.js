@@ -149,6 +149,30 @@
       drawMajirobo: (...a) => drawMajirobo(...a), sayBubble: (...a) => drawSayBubble(...a),
     },
   });
+  // ---- ステージの はじめの ムービー (js/movie.js)。マップから 入った ときに ながれる
+  const movie = window.PopoMovie.create({
+    ctx, W, H, A, Input, Snd,
+    fn: {
+      drawMajirobo: (...a) => drawMajirobo(...a), sayBubble: (...a) => drawSayBubble(...a),
+      drawSun: (o) => { const keep = L.sun; L.sun = { fire: [], wiz: null, say: null, flash: 0, heat: 0, ...o }; drawSun(); L.sun = keep; },
+      background: (theme, scroll) => {
+        const bg = backgrounds[theme], bh = Math.ceil(H / bg.bands.length);
+        bg.bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * bh, W, bh); });
+        for (const l of bg.layers) { const off = Math.floor(scroll * l.par * 2) % l.c.width; for (let x = -off; x < W; x += l.c.width) ctx.drawImage(l.c, x, l.y); }
+      },
+      ground: (theme, y, scroll) => {
+        const ts = tilesets[theme], off = Math.floor(scroll) % TILE;
+        for (let x = -off; x < W; x += TILE) { ctx.drawImage(ts.groundTop, x, y); for (let q = y + TILE; q < H; q += TILE) ctx.drawImage(ts.ground, x, q); }
+      },
+    },
+  });
+  function startMovie() {
+    game.sunCut = null; // ムービーの つづきで、マジロボが サンに まほうを かける
+    loadLevel(game.levelIndex, false);
+    game.mode = "movie";
+    game.modeTime = 0;
+    movie.play(L.name);
+  }
   // ---- アラビアンな お城 (js/shiro.js)。4-4 の ひみつの はたで 道が ひらく
   const shiro = window.PopoShiro.create({ ctx, W, H, A, Input, Snd, senya: () => senya, gift: () => { game.lives += 3; saveHi(); } });
   function openShiro() {
@@ -348,7 +372,7 @@
     L.wind = lv.blizzard ? { phase: "calm", t: 3.5, dir: -1, k: 0 } : null;
     // 4-3: マジロボが お日さまに まほうを かける (いちど 見たら、やりなおしでは もう おこっている)
     L.senya = lv.senya ? senya.init(lv, fromCheckpoint && game.checkpoint !== null ? game.checkpoint : 0) : null;
-    L.sun = lv.sunMagic ? sunInit(fromCheckpoint || game.sunCut === index) : null;
+    L.sun = lv.sunMagic ? sunInit((fromCheckpoint && game.checkpoint !== null) || game.sunCut === index) : null;
     L.bake = null; L.lantern = null;
     if (index === OBAKE && (obakeCleared || bakeDone)) {
       L.bake = { x: 5 * TILE + 8, y: 12 * TILE - 6, t: 0, happy: bakeDone, pay: 0, near: false, face: -1, joy: 0 };
@@ -3538,6 +3562,9 @@
       case "prologue":
         updatePrologue(dt, tap);
         break;
+      case "movie":
+        if (movie.update(dt, tap)) startIntro();
+        break;
       case "intro":
         if (game.modeTime > 2.2 || (game.modeTime > 0.5 && Input.pressed("start"))) {
           game.mode = "play";
@@ -3739,7 +3766,7 @@
         else if (pick >= 0) {
           game.levelIndex = pick;
           game.checkpoint = null;
-          startIntro();
+          if (movie.has(Levels.build(pick).name)) startMovie(); else startIntro();
         }
         break;
       }
@@ -5636,6 +5663,7 @@
     switch (game.mode) {
       case "title": drawTitle(); return;
       case "prologue": drawPrologue(); return;
+      case "movie": movie.draw(); return;
       case "intro": drawIntro(); return;
       case "gameover": drawGameOver(); return;
       case "ending": drawEnding(); return;
@@ -5745,7 +5773,7 @@
   }
 
   // デバッグ・テスト用
-  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, sunamachi, openSunamachi, shiro, openShiro, senya, beachMap, snowMap, desertMap, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
+  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, sunamachi, openSunamachi, shiro, openShiro, senya, movie, beachMap, snowMap, desertMap, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
 
   requestAnimationFrame(frame);
 })();
