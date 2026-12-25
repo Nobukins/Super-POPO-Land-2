@@ -1671,7 +1671,10 @@
       }
       case "drop":
         fall();
-        if (d.onGround) { Snd.play("kingLand"); L.shake = 0.3; puff(kcx(d), d.floorY, 10); dkGo(d, "laugh", { laughFor: 1.1 }); Snd.play("kingRoar"); }
+        if (d.onGround) { Snd.play("kingLand"); L.shake = 0.3; puff(kcx(d), d.floorY, 10); dkGo(d, "say"); }
+        break;
+      case "say": // たたかう まえの セリフ (A を おすと はじまる。その あいだ ポポは とまっている)
+        dkFace(d);
         break;
       case "laugh": // わっはっは
         fall();
@@ -1743,7 +1746,7 @@
         player.y = d.y - player.h;
         Snd.play("bump");
         sparkle(kcx(d), d.y - 4, "#ffffff");
-      } else if (d.state !== "dizzy" && d.state !== "laugh") hurt();
+      } else if (d.state !== "dizzy" && d.state !== "laugh" && d.state !== "say") hurt();
       else if (p.star > 0) { d.hp = 0; dokuroDefeat(d); }
     }
     function dkHit() { // けった ばくだんが あたった
@@ -3555,6 +3558,17 @@
         }
         if (L.senya && senya.modal(dt, tap)) { updateParticles(dt); break; }
         // ぼうけんしゃの ポポ: となりで A を おすと お話を きける (お話の あいだは とまる)
+        if (L.dokuro && L.dokuro.state === "say") { // ドクロボム たいちょうの セリフ
+          const d = L.dokuro;
+          const held = Input.held, pressed = Input.pressed, go = pressed("jump") || pressed("start") || tap;
+          Input.held = Input.pressed = () => false;
+          updatePlayer(dt);
+          Input.held = held; Input.pressed = pressed;
+          updateDokuro(dt);
+          updateParticles(dt);
+          if (go && d.state === "say" && d.t > 0.6) { dkGo(d, "laugh", { laughFor: 1.1 }); Snd.play("kingRoar"); }
+          break;
+        }
         if (L.talk) {
           if (Input.pressed("jump") || Input.pressed("start") || tap) { L.talk = null; Snd.play("select"); }
           updateParticles(dt);
@@ -4620,6 +4634,11 @@
     if (L.bake) drawBake();
     drawPlayer();
     if (L.senya) senya.drawFront();
+    if (L.dokuro && L.dokuro.state === "say") {
+      const d = L.dokuro;
+      drawSayBubble(["ドクロボム たいちょう", "クレインさまの命令で", "お前をここで排除するボム！"], kcx(d) - L.cam, d.y - 62, "#c82a3a", false, kcx(d) - L.cam);
+      if (d.t > 0.6 && Math.floor(d.t * 3) % 2 === 0) A.drawText(ctx, "A", kcx(d) - L.cam + 26, d.y - 24, "#ffd23a", { align: "center", outline: A.OUTLINE });
+    }
     { // お話ちゅうは ふきだし、となりに いると「A」、ほかは「…」
       const near = nearTip();
       for (const tp of L.tips) drawTip(tp, L.cam, tp === L.talk ? true : tp === near ? "a" : "dots");
