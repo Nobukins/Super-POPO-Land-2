@@ -336,6 +336,24 @@
         "A2 . A3 . A2 . A3 . E2 . E3 . E2 . E3 . D2 . D3 . F2 . F3 . E2 . B2 . E2 . . .",
       drums: "k . h k s . h . k k h . s . h h",
     },
+    // 4-4 せんやの じゅうたん: 夜空を すべる ような、ふしぎな おどりの 曲
+    senya: {
+      bpm: 122,
+      lead: "D5 . D#5 . F#5 - G5 . F#5 . D#5 . D5 - - . A5 . A#5 A5 G5 . F#5 . G5 . F#5 D#5 D5 - - . " +
+        "D6 . C6 . A#5 - A5 . G5 . A5 . A#5 - A5 . G5 . F#5 . D#5 . F#5 . D5 - - - . . . .",
+      bass: "D3 . . A2 D3 . F#3 . D3 . . A2 D3 . F#3 . G2 . . D3 G2 . A#2 . D3 . . A2 D3 . F#3 . " +
+        "G2 . . D3 G2 . A#2 . C3 . . G2 C3 . D#3 . D3 . A2 . D#3 . A2 . D3 . A2 . D3 . . .",
+      drums: "k . h . s . k h k . h k s . h h",
+    },
+    // アラビアンな お城: キラキラした ひろまの 曲
+    shiro: {
+      bpm: 100,
+      lead: "A5 - G5 . F5 . E5 . F5 - A5 . D6 - - . C#6 . D6 . E6 . D6 . C#6 - A#5 . A5 - - . " +
+        "G5 . A#5 . D6 - C6 . A#5 . A5 . G5 - F5 . E5 . F5 . G5 . C#5 . D5 - - - . . . .",
+      bass: "D3 . A3 . F3 . A3 . D3 . A3 . F3 . A3 . A2 . E3 . C#3 . E3 . A2 . E3 . C#3 . E3 . " +
+        "G2 . D3 . A#2 . D3 . F2 . C3 . A2 . C3 . A2 . E3 . C#3 . E3 . D3 . A2 . D3 . . .",
+      drums: "k . . h . . h . s . . h . . h .",
+    },
     beachMap: {
       bpm: 112,
       lead: "G5 . E5 . C5 . E5 . G5 - A5 . G5 - - . F5 . A5 . C6 - A5 . G5 . E5 . D5 - - . " +

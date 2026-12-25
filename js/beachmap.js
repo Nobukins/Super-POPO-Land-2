@@ -61,7 +61,8 @@
       ISLAND: [],
       OASIS: [[196, 194, 30, 9]], // オアシスの いずみ (いまは 水が かれている)
       TOWN: { x: 138, y: 196, from: 0, bend: -6 }, // ポポすなまち (4-1 から ↓)
-      CACTI: [[56, 120], [176, 104], [236, 176], [292, 86], [340, 188], [20, 112], [372, 140], [110, 92]],
+      SECRET: { x: 292, y: 82, from: 3, bend: -8, key: "up" }, // アラビアンな お城 (4-4 から ↑)
+      CACTI: [[56, 120], [176, 104], [236, 176], [340, 188], [20, 112], [372, 140], [110, 92]],
       col: { sea: "#2a78c8", seaHi: "#5aa6e8", seaLo: "#1e64b0", ring: ["#3aa8d8", "#4ac8d8", "#7ae0d8"], edge: "#d8a858", land: "#f2cc84", dot: ["#e0b46a", "#fff0c0"], path: ["#a8783a", "#fff0c8"], wave: "rgba(255,255,255,0.7)" },
     },
   };
@@ -151,6 +152,7 @@
         secretOpen = true;
         try { localStorage.setItem("popo2.w" + K.world + "secret", "1"); } catch (e) { /* storage unavailable */ }
         st.sreveal = { t: 0 };
+        if (revealTo !== undefined && revealTo < stages.length && revealTo > unlocked) { unlocked = revealTo; save(); }
         revealTo = undefined; // さきに ひみつの 道を 見せる
       }
       st.walk = null;
@@ -228,7 +230,7 @@
         else if (st.t > 0.3 && (Input.pressed("jump") || Input.pressed("start") || tap)) { st.tin = { t: 0 }; Snd.stopMusic(); Snd.play("appear"); }
       } else if (toGate && Input.pressed("up")) {
         st.walk = { from: st.at, to: GI, t: 0 };
-      } else if (SEC && secretOpen && st.at === SEC.from && Input.pressed("right")) {
+      } else if (SEC && secretOpen && st.at === SEC.from && Input.pressed(SEC.key || "right")) {
         st.walk = { from: st.at, to: SAT, t: 0 };
       } else if (st.at === SAT) {
         if (Input.pressed("down") || Input.pressed("left")) st.walk = { from: SAT, to: SEC.from, t: 0 };
@@ -782,9 +784,24 @@
       }
     }
 
+    // アラビアンな お城 (たまねぎの やね)
+    function castleNode(x, y, t) {
+      const O = "#1a1030";
+      const box = (dx, w, h) => { ctx.fillStyle = O; ctx.fillRect(x + dx - 1, y - h - 1, w + 2, h + 2); ctx.fillStyle = "#f8ecd8"; ctx.fillRect(x + dx, y - h, w, h); ctx.fillStyle = "#d8b8a0"; ctx.fillRect(x + dx + w - 2, y - h, 2, h); };
+      const dome = (dx, by, ws, c) => ws.forEach((w, k) => { ctx.fillStyle = O; ctx.fillRect(x + dx - w - 1, by - k, w * 2 + 2, 1); ctx.fillStyle = c; ctx.fillRect(x + dx - w, by - k, w * 2, 1); });
+      box(-18, 6, 18); box(12, 6, 18); box(-11, 22, 13);
+      dome(-15, y - 19, [3, 4, 4, 3, 2, 1, 0], "#3a8ae0"); dome(15, y - 19, [3, 4, 4, 3, 2, 1, 0], "#3a8ae0");
+      dome(0, y - 14, [6, 8, 9, 9, 8, 7, 5, 4, 2, 1, 1, 0], "#8a4ad8");
+      ctx.fillStyle = "#ffd23a"; ctx.fillRect(x - 1, y - 29, 2, 4); ctx.fillRect(x - 11, y - 13, 22, 1);
+      ctx.fillStyle = O; ctx.fillRect(x - 3, y - 8, 6, 8);
+      if (Math.floor(t * 2) % 2) { ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 5, y - 22, 1, 3); ctx.fillRect(x - 6, y - 21, 3, 1); }
+      A.drawText(ctx, "CASTLE", x, y + 4, "#ffe08a", { align: "center", outline: O });
+    }
+
     // ひみつの 点: 海べの ほらあな (中が きらきら)
     function drawSecretNode(t) {
       const n = SEC, O = "#1a1030";
+      if (kind === "desert") { castleNode(n.x, n.y, t); return; }
       ctx.fillStyle = O; ctx.beginPath(); ctx.ellipse(n.x, n.y - 6, 13, 12, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(n.x - 13, n.y - 6, 26, 7);
       ctx.fillStyle = "#8a7a6a"; ctx.beginPath(); ctx.ellipse(n.x, n.y - 6, 12, 11, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(n.x - 12, n.y - 6, 24, 6);
       ctx.fillStyle = "#b0a090"; ctx.fillRect(n.x - 9, n.y - 15, 5, 2); ctx.fillRect(n.x + 3, n.y - 13, 4, 2);
@@ -1071,7 +1088,7 @@
       const idle = !st.walk && !st.reveal && !st.boat && !st.sail && !st.north && !st.inside && !st.tin && !st.greveal && !st.sreveal && st.enterT < 0;
       const hints = [];
       if (idle && GATE && st.at === GATE.from && gateOpen()) hints.push("↑: せきしょ");
-      if (idle && SEC && secretOpen && st.at === SEC.from) hints.push("→: ひみつの うみ");
+      if (idle && SEC && secretOpen && st.at === SEC.from) hints.push(env.secret.hint || "→: ひみつの うみ");
       if (idle && st.at === GI && gateBeaten()) hints.push("↑: ゆきやま  A: なかへ");
       if (idle && TOWN && townOpen() && st.at === TOWN.from) hints.push("↓: ポポすなまち");
       hints.forEach((h, i) => {
@@ -1100,7 +1117,7 @@
         ctx.fillRect(0, 0, W, H);
       }
       if (!st.walk && !st.reveal && !st.boat && !st.sail && !st.north && !st.inside && !st.greveal && Math.floor(t * 2) % 2 === 0) {
-        A.drawText(ctx, curI < 0 ? (K.road ? "A: GO" : "A: BOAT") : (curI === GI && gateBeaten()) || curI === TI ? "A: ENTER" : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
+        A.drawText(ctx, curI < 0 ? (K.road ? "A: GO" : "A: BOAT") : (curI === GI && gateBeaten()) || curI === TI || (curI === SAT && kind === "desert") ? "A: ENTER" : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
       }
       if (st.enterT >= 0 || st.inside || st.tin) {
         ctx.fillStyle = `rgba(255,255,255,${Math.min(1, (st.tin ? st.tin.t : st.inside ? st.inside.t : st.enterT) / 0.7)})`;

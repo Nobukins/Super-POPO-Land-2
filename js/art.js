@@ -143,6 +143,16 @@
       pipe: "#5ac86a", pipeDark: "#1a6a2a", pipeLight: "#b0f0a8",
       lift: "#f0d8a8", liftDark: "#a87a40",
     },
+    // せんやの さばく (4-4): こい 青むらさきの 夜空
+    arabian: {
+      bands: ["#120c3a", "#1e1452", "#34206e", "#5a3084", "#8a4a90"],
+      ground: "#a878a0", groundDark: "#6a4478", groundLight: "#c89ab8", plain: true,
+      top: "#d8a8c0", topDark: "#8a5a88", topLight: "#f8d8e0",
+      brick: "#c06a6a", brickDark: "#6a2c48", brickLight: "#f0a890",
+      hard: "#e0c0b0", hardDark: "#8a6078", hardLight: "#fff0e0",
+      pipe: "#3ac8b8", pipeDark: "#12605e", pipeLight: "#a8f8e8",
+      lift: "#f0d8a8", liftDark: "#a87a40",
+    },
     // 雪山 (3-5 やまのぼり スキー): 山の 中まで まっしろな 雪
     yama: {
       bands: ["#9ab8e0", "#a8c4e8", "#b8d0ee", "#c8dcf4", "#d8e8fa"],
@@ -819,6 +829,34 @@
     });
   }
 
+  // せんやの さばく: ほし、三日月、たまねぎ やねの まちの かげ (まどの あかり)
+  function arabianSkyLayer() {
+    return paint(512, 224, (g, p, r) => {
+      for (let i = 0; i < 90; i++) { const x = (i * 97) % 512, y = (i * 53) % 118; p(x, y, i % 5 === 0 ? "#ffe89a" : "#ffffff"); if (i % 17 === 0) { p(x - 1, y, "#b8a8e8"); p(x + 1, y, "#b8a8e8"); p(x, y - 1, "#b8a8e8"); p(x, y + 1, "#b8a8e8"); } }
+      for (const [rad, a] of [[40, 0.08], [30, 0.12]]) { g.fillStyle = `rgba(255,240,180,${a})`; g.beginPath(); g.arc(300, 48, rad, 0, Math.PI * 2); g.fill(); }
+      for (let y = -20; y <= 20; y++) for (let x = -20; x <= 20; x++) if (x * x + y * y <= 380 && (x - 9) ** 2 + (y + 4) ** 2 > 270) p(300 + x, 48 + y, x < -10 ? "#fffbe0" : "#ffe89a");
+    });
+  }
+  function arabianTownLayer(far) {
+    return paint(512, 120, (g, p, r) => {
+      const C = far ? "#3e2468" : "#28164e", L1 = far ? "#4e3080" : "#382064";
+      const dome = (cx, by, rr) => {
+        for (let k = 0; k < rr * 2; k++) {
+          const u = k / (rr * 2), w = Math.round(rr * (u < 0.55 ? Math.sin((u / 0.55) * 1.3 + 0.5) : Math.pow(1 - (u - 0.55) / 0.45, 1.25)));
+          r(cx - w, by - k, w * 2, 1, C); r(cx - w, by - k, Math.max(1, Math.round(w * 0.3)), 1, L1);
+        }
+        r(cx, by - rr * 2 - 5, 1, 6, C);
+      };
+      for (let i = 0; i < 16; i++) {
+        const x = i * 32, h = 24 + ((i * 37) % 34) + (far ? 14 : 0), w = 18 + ((i * 13) % 15);
+        r(x, 120 - h, w, h, C); r(x, 120 - h, 2, h, L1);
+        if (i % 3 !== 1) dome(x + Math.floor(w / 2), 120 - h, Math.floor(w * 0.4)); else for (let k = 0; k < w; k += 5) r(x + k, 116 - h, 3, 4, C);
+        for (let k = 0; k < 3; k++) if ((i * 7 + k * 5) % 4) { const wx = x + 5 + (k * 7) % (w - 7), wy = 126 - h + k * 9; r(wx, wy, 3, 4, (i + k) % 3 ? "#ffc85a" : "#ff9a5a"); p(wx + 1, wy - 1, "#ffc85a"); }
+      }
+      r(0, 112, 512, 8, C);
+    });
+  }
+
   THEMES.desertsun = THEMES.desert; // 4-3: はいけいに お日さまが いない さばく
   function buildBackground(themeName) {
     const th = THEMES[themeName];
@@ -838,6 +876,10 @@
     } else if (themeName === "snow" || themeName === "yama") {
       layers.push({ c: snowPeaksLayer(), par: 0.12, y: 40 });
       layers.push({ c: cloudsLayer("#ffffff", "#d8e4f4", 4, 21, 60), par: 0.2, y: 4 });
+    } else if (themeName === "arabian") {
+      layers.push({ c: arabianSkyLayer(), par: 0.04, y: 0 });
+      layers.push({ c: arabianTownLayer(true), par: 0.14, y: 84 });
+      layers.push({ c: arabianTownLayer(false), par: 0.28, y: 108 });
     } else if (themeName === "desert" || themeName === "desertsun") {
       layers.push({ c: desertFarLayer(themeName === "desertsun"), par: 0.08, y: 0 });
       layers.push({ c: desertNearLayer(), par: 0.25, y: 104 });

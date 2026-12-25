@@ -64,6 +64,10 @@
       Snd.playMusic("sunamachi");
     }
 
+    // まほうの 水: 1 = もっている、2 = オハナーちゃんに あげた (js/shiro.js)
+    function mizu() { try { return localStorage.getItem("popo2.mizu"); } catch (e) { return null; } }
+    function setMizu(v) { try { localStorage.setItem("popo2.mizu", v); } catch (e) { /* storage unavailable */ } }
+
     function nearby() {
       let best = null, bd = 30;
       const pick = (d, max, o) => { if (d < max && d < bd) { bd = d; best = o; } };
@@ -80,8 +84,15 @@
         return;
       }
       const who = target.ref;
+      let lines = who.talk;
+      if (who.kind === "ohana" && mizu() === "1") { // お城で もらった まほうの 水を あげる
+        setMizu("2");
+        st.joy = 2.5;
+        Snd.play("powerup");
+        lines = [{ n: "ポポ", s: "オハナーちゃん、\n「まほうの 水」だポ！" }, { n: "オハナーちゃん", s: "ごく ごく…\nわあ、げんきが でてきた！" }, { n: "オハナーちゃん", s: "ポポちゃん、だいすき！\nありがとう！" }, { n: "カビーン", s: "オハナーちゃんが さいたカビ〜！\nポポ、ありがとうカビ！！" }];
+      } else if (who.kind === "ohana" && mizu() === "2") lines = [{ n: "オハナーちゃん", s: "ポポちゃん、こんにちは！\nわたし、とっても げんきよ！" }, { n: "カビーン", s: "つぎは まちの みんなに\n水を とりもどすカビ！" }];
       Snd.play("select");
-      st.talk = { who, name: who.name, lines: who.talk, i: 0, x: target.x, high: who.kind === "camel" || who.kind === "ohana" };
+      st.talk = { who, name: who.name, lines, i: 0, x: target.x, high: who.kind === "camel" || who.kind === "ohana" };
       who.face = p.x < target.x ? -1 : 1;
     }
 
@@ -308,6 +319,13 @@
       if (!im) return;
       const x = Math.round(sx - im.width / 2), y = GROUND - im.height;
       const cut = 21; // ここより 上が おはな
+      if (mizu() === "2") { // 水を のんで げんき!
+        const hop = Math.round(Math.abs(Math.sin(st.t * 3)) * 2);
+        ctx.drawImage(im, x, y - hop);
+        if (Math.floor(st.t * 3) % 2) { R(x + 2, y + 4 - hop, 1, 3, "#ffffff"); R(x + 1, y + 5 - hop, 3, 1, "#ffffff"); }
+        for (let k = 0; k < 3; k++) { const q = (st.t * 0.5 + k / 3) % 1; ctx.globalAlpha = 1 - q; R(x - 4 + k * 20, y + 10 - q * 24, 2, 2, "#ff8ab8"); R(x - 1 + k * 20, y + 10 - q * 24, 2, 2, "#ff8ab8"); R(x - 4 + k * 20, y + 12 - q * 24, 5, 1, "#ff8ab8"); R(x - 3 + k * 20, y + 13 - q * 24, 3, 1, "#ff8ab8"); ctx.globalAlpha = 1; }
+        return;
+      }
       ctx.drawImage(im, 0, cut, im.width, im.height - cut, x, y + cut, im.width, im.height - cut);
       // しおれて おはなが よこに たれる (ドットが くずれない ように まわさず ずらす)
       const dx = talking ? 2 : 4 + (Math.sin(st.t * 1.3) > 0.6 ? 1 : 0), dy = talking ? 1 : 3;

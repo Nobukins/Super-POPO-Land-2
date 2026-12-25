@@ -68,6 +68,7 @@
       ukiwa(x, y) { entities.push({ kind: "ukiwa", x, y }); },
       fish(x, y, type) { entities.push({ kind: "fish", x, y, type }); }, // 水の 中の てき: "ika" / "goggle"
       // ドカン (上で ↓ を おすと 入れる)。to = 行き先の ステージの 名前
+      carpet(x, y) { entities.push({ kind: "lift", x, y, w: 4, axis: "carpet", range: 0, speed: 1 }); }, // まほうの じゅうたん (js/senya.js)
       warp(x, y, to) { entities.push({ kind: "warp", x, y, to }); },
       // ボス部屋: x0 から画面 1 枚分 (24 マス)。右の壁はボスを倒すと開く
       bossArena(x0, boss) {
@@ -710,6 +711,66 @@
     b.tip(22, 10, ["ブロックの 下に かくれると", "火の玉を ふせげるよ!"]);
   }
 
+  // ------------------------------------------------------------ 4-4 せんやの じゅうたん (ワールド 4 ポポさばく)
+  // じゅうたんで 夜空を とぶ → とうぞくの どうくつ (玉を 3 つ あつめて とびらを ひらく) → 大岩から にげる →
+  // ランプの せいれいに 3 つの ねがい。大ジャンプで 空の 島へ のぼると ひみつの ドカン → ひみつの はた
+  function levelSenya(b) {
+    b.start = { x: 3, y: 10 };
+    // ---- 1. じゅうたん
+    b.ground(0, 16);
+    b.tip(7, 10, ["まほうの じゅうたんだポ!", "のると 空を とぶよ"]);
+    b.row(11, 8, "?B?");
+    b.carpet(17, 12);
+    const tower = (x, w, top) => b.fill(x, top, x + w - 1, 13, T.HARD);
+    b.coins(25, 7, 4);
+    b.enemy("pata", 33, 8);
+    tower(38, 3, 8); b.row(38, 4, "?P?");
+    b.coins(44, 6, 4);
+    b.enemy("pata", 53, 8);
+    tower(56, 2, 7); b.coins(56, 5, 2);
+    b.coins(65, 6, 3); b.coins(69, 4, 3); b.coins(73, 6, 3);
+    b.enemy("pata", 80, 7);
+    tower(79, 3, 9); b.coins(79, 7, 3);
+    // ---- 2. とうぞくの どうくつ
+    b.ground(91, 126); b.ground(129, 174);
+    b.checkpoint(94);
+    b.cave = [98, 182];
+    b.fill(98, 0, 181, 2, T.GROUND);
+    b.tip(101, 10, ["あいことばの 玉を 3つ", "あつめると とびらが ひらくよ"]);
+    b.fill(109, 9, 111, 9, T.HARD); b.fill(113, 6, 116, 6, T.HARD);
+    b.fill(130, 10, 130, 11, T.HARD); b.row(132, 8, "BBBBB"); b.coins(133, 11, 3);
+    b.enemy("kara", 138);
+    b.fill(142, 3, 143, 11, T.HARD); // 石の とびら (js/senya.js が あける)
+    // ---- 3. おたからと 大岩
+    b.checkpoint(146);
+    b.coins(158, 9, 3); b.set(162, 11, T.HARD); b.coins(164, 9, 3); b.set(168, 11, T.HARD); b.coins(170, 9, 3);
+    b.ground(178, 217);
+    // ---- 4. ランプの せいれい
+    b.checkpoint(185);
+    b.enemy("gumi", 197); b.enemy("kara", 202); b.enemy("toge", 207); b.enemy("gumi", 212);
+    // 空の 上の ひみつの 島 (大ジャンプで とどく)
+    b.fill(207, 4, 213, 4, T.HARD); b.pipe(211, 2, 3); b.coins(208, 3, 3);
+    b.warp(211, 2, "oku");
+    b.checkpoint(215);
+    b.clouds(221, 10, 2); b.clouds(226, 9, 2); b.enemy("pata", 226, 6);
+    b.ground(230, 270);
+    b.fill(235, 10, 236, 11, T.HARD); b.fill(239, 7, 240, 11, T.HARD); b.coins(236, 5, 3);
+    b.enemy("saboru", 246);
+    b.goal(253);
+    // ---- ひみつの はた
+    b.fill(270, 0, 272, 13, T.HARD);
+    b.ground(273, 319);
+    b.pipe(277, 10, 11);
+    b.coins(282, 8, 5); b.coins(283, 6, 3); b.coins(290, 9, 4);
+    b.secretZone = 272; b.secretOut = { x: 277, y: 10 };
+    b.goal2 = 300; b.set(300, 11, T.HARD);
+    b.senya = {
+      carpet: 17, wiz: 59, calm: 84, land: 91, door: 142, chest: 152, lamp: 190,
+      jars: [{ x: 104, what: "coin" }, { x: 107, what: "gumi" }, { x: 119, what: "gumi" }, { x: 121, what: "coin" }, { x: 123, what: "gumi" }, { x: 125, what: "key" }],
+      keys: [{ x: 115, y: 4 }, { x: 125, y: 10, jar: true }, { x: 134, y: 5 }],
+    };
+  }
+
   // ------------------------------------------------------------ 3-2 カラツリーの もり (ワールド 3 ポポゆきやま)
   // 雪の グミ・カラ・トゲ・パタ に、湊の カラツリー (ふむと かざりが コインに なって ふつうの カラに) と
   // グミウィール キャタピラー (ポポを 見つけると ブルルンと ためて ダッシュ。ふむと グミが とびだす)
@@ -941,6 +1002,7 @@
     { name: "4-1", title: "SABAKU NO MICHI", theme: "desert", width: 200, time: 300, music: "desert", world: 4, build: levelDesert },
     { name: "4-2", title: "RYUUSA NO TANI", theme: "desert", width: 200, time: 300, music: "desert", world: 4, build: levelRyusa },
     { name: "4-3", title: "OKOTTA OHISAMA", theme: "desertsun", width: 210, time: 300, music: "desert", world: 4, sunMagic: true, build: levelSun },
+    { name: "4-4", title: "SENYA NO JUUTAN", theme: "arabian", width: 320, time: 500, music: "senya", world: 4, build: levelSenya },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -983,6 +1045,7 @@
       gateBoss: !!def.gateBoss,
       forest: !!def.forest,
       dark: !!def.dark,
+      senya: b.senya || null,
       sunMagic: !!def.sunMagic,
       blizzard: !!def.blizzard,
       gate: b.gate || null,

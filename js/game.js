@@ -111,13 +111,14 @@
   let w3Cleared = false;
   try { w3Cleared = localStorage.getItem("popo2.w3clear") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ワールド 4 ポポさばく (js/beachmap.js の kind: "desert")
-  const W4_JP = ["さらさら さばくの みち", "ながれる すなの たに", "おこった おひさま"];
+  const W4_JP = ["さらさら さばくの みち", "ながれる すなの たに", "おこった おひさま", "せんやの じゅうたん"];
   const desertMap = window.PopoBeachMap.create({
     kind: "desert", ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
     stages: Levels.world4Info.map((s, i) => ({ ...s, jp: W4_JP[i] || "" })),
     // ポポすなまち (4-1 から ↓)。4-1 を クリアすると 行ける
     town: { open: () => w41Cleared, title: "POPO SUNAMACHI", jp: "水が なくて こまる まち" },
+    secret: { index: -7, name: "", title: "ARABIAN CASTLE", jp: "アラビアンな お城", hint: "↑: アラビアンな お城" },
   });
   let w41Cleared = false, townVisited = false;
   try { w41Cleared = localStorage.getItem("popo2.w41") === "1"; townVisited = localStorage.getItem("popo2.w4town") === "1"; } catch (e) { /* storage unavailable */ }
@@ -128,10 +129,32 @@
     game.modeTime = 0;
     sunamachi.open();
   }
-  function openDesert(at, revealTo, arrive) {
+  function openDesert(at, revealTo, arrive, secretReveal) {
+    // まえに クリアした ところの つぎの コースが あとから できても、道が ひらく ように する
+    let done = 0;
+    try { done = Number(localStorage.getItem("popo2.w4done")) || 0; } catch (e) { /* storage unavailable */ }
+    if (revealTo === undefined && !secretReveal && done > desertMap.unlocked && done < Levels.WORLD4.length) { revealTo = done; at = done - 1; arrive = false; }
     game.mode = "desert";
     game.modeTime = 0;
-    desertMap.open(at, revealTo, arrive);
+    desertMap.open(at, revealTo, arrive, secretReveal);
+  }
+  // ---- 4-4 せんやの じゅうたん の しくみ (js/senya.js)
+  const senya = window.PopoSenya.create({
+    ctx, W, H, A, Input, Snd, TILE, T, get game() { return game; },
+    get L() { return L; }, get player() { return player; },
+    fn: {
+      tileAt, setTile, isSolid: (t) => isSolid(t), sparkle, puff, debris, addCoin, hurt,
+      popup: (x, y, text) => L.popups.push({ x, y, text, t: 0 }),
+      spawnEnemy: (type, x, bottom) => { spawnEnemy(type, x, bottom); return L.enemies[L.enemies.length - 1]; },
+      drawMajirobo: (...a) => drawMajirobo(...a), sayBubble: (...a) => drawSayBubble(...a),
+    },
+  });
+  // ---- アラビアンな お城 (js/shiro.js)。4-4 の ひみつの はたで 道が ひらく
+  const shiro = window.PopoShiro.create({ ctx, W, H, A, Input, Snd, senya: () => senya, gift: () => { game.lives += 3; saveHi(); } });
+  function openShiro() {
+    game.mode = "shiro";
+    game.modeTime = 0;
+    shiro.open();
   }
   const w4Local = (index) => Levels.WORLD4.indexOf(index);
   function openSnow(at, revealTo, arrive) {
@@ -273,7 +296,7 @@
       } else if (e.kind === "fish") {
         L.fishes.push({ type: e.type, hx: e.x * TILE, hy: e.y * TILE, x: e.x * TILE, y: e.y * TILE, w: 14, h: 14, t: Math.random() * 6, vx: e.type === "goggle" ? -32 : 0, push: 0, dead: false, vy: 0 });
       } else if (e.kind === "warp") {
-        L.warps.push({ x: e.x * TILE, y: e.y * TILE, to: e.to, side: e.to === "cove" });
+        L.warps.push({ x: e.x * TILE, y: e.y * TILE, to: e.to, side: e.to === "cove", inner: e.to === "oku" });
       } else if (e.kind === "icicle") {
         L.icicles.push({ x: e.x * TILE + 3, y: e.y * TILE, w: 10, h: 16, state: "hang", t: 0, vy: 0 });
       } else if (e.kind === "jelly") {
@@ -291,7 +314,7 @@
         L.lifts.push({
           x: e.x * TILE, y: e.y * TILE, w, h: 8, axis: e.axis,
           x0: e.x * TILE, y0: e.y * TILE, range: e.range * TILE, speed: e.speed,
-          t: 0, dx: 0, dy: 0, art: e.axis === "tide" ? tilesets[lv.theme].raft(w) : tilesets[lv.theme].lift(w),
+          t: 0, dx: 0, dy: 0, art: e.axis === "carpet" ? null : e.axis === "tide" ? tilesets[lv.theme].raft(w) : tilesets[lv.theme].lift(w),
         });
       }
     }
@@ -324,6 +347,7 @@
     if (lv.dokuro) dokuroInit(lv);
     L.wind = lv.blizzard ? { phase: "calm", t: 3.5, dir: -1, k: 0 } : null;
     // 4-3: マジロボが お日さまに まほうを かける (いちど 見たら、やりなおしでは もう おこっている)
+    L.senya = lv.senya ? senya.init(lv, fromCheckpoint && game.checkpoint !== null ? game.checkpoint : 0) : null;
     L.sun = lv.sunMagic ? sunInit(fromCheckpoint || game.sunCut === index) : null;
     L.bake = null; L.lantern = null;
     if (index === OBAKE && (obakeCleared || bakeDone)) {
@@ -2420,6 +2444,7 @@
     if (p.buffer > 0 && p.coyote > 0) {
       jumpedNow = true;
       p.vy = -(PHYS.jump + Math.abs(p.vx) * PHYS.jumpRunBonus);
+      if (L.senya && L.senya.jumpT > 0) p.vy *= 1.4; // せいれいの 大ジャンプ
       p.onGround = false;
       p.onLift = null;
       p.coyote = 0;
@@ -2910,7 +2935,7 @@
       } else if (e.state === "shell" && e.kickGrace > 0) {
         // 蹴った直後は当たらない
       } else {
-        hurt(false);
+        if (!(e.bandit && e.t < 1)) hurt(false); // つぼから 出た ばかりの とうぞくグミは あたらない
       }
     }
     for (const e of L.enemies) if (e.kickGrace > 0) e.kickGrace -= dt;
@@ -3239,6 +3264,7 @@
   function updateLifts(dt) {
     for (const lf of L.lifts) {
       lf.t += dt;
+      if (lf.axis === "carpet") { senya.moveCarpet(lf, dt); continue; }
       const period = (lf.range * 2) / lf.speed;
       const phase = (lf.t % period) / period;
       const k = phase < 0.5 ? phase * 2 : 2 - phase * 2;
@@ -3336,6 +3362,11 @@
     Snd.play("flag");
   }
 
+  function clearedW4(k) { // ワールド 4 で クリアした いちばん 先
+    if (k === 0 && !townVisited) return;
+    try { if ((Number(localStorage.getItem("popo2.w4done")) || 0) < k + 1) localStorage.setItem("popo2.w4done", String(k + 1)); } catch (e) { /* storage unavailable */ }
+  }
+
   function updateGoal(dt) {
     const p = player;
     const baseY = (L.rows - 3) * TILE;
@@ -3401,6 +3432,12 @@
           // ひみつの うみの そこ から もどる
           game.checkpoint = null;
           openBeach(beachMap.SECRET);
+        } else if (L.secretExit && L.world === 4) {
+          // 4-4 の ひみつの はた: アラビアンな お城への 道が ひらく
+          game.checkpoint = null;
+          const k = w4Local(game.levelIndex);
+          clearedW4(k);
+          openDesert(k, k + 1, false, true);
         } else if (L.secretExit) {
           // ひみつの はたで ゴール: 2-2 クリア + ひみつの ステージへの 道が ひらく
           game.checkpoint = null;
@@ -3434,6 +3471,7 @@
             w41Cleared = true;
             try { localStorage.setItem("popo2.w41", "1"); } catch (e) { /* storage unavailable */ }
           }
+          clearedW4(k);
           // 4-2 への 道は、まちに 行って 出てきた ときに ひらく
           if (k === 0 && !townVisited) openDesert(k);
           else openDesert(k, k + 1);
@@ -3515,6 +3553,7 @@
           updateCamera();
           break;
         }
+        if (L.senya && senya.modal(dt, tap)) { updateParticles(dt); break; }
         // ぼうけんしゃの ポポ: となりで A を おすと お話を きける (お話の あいだは とまる)
         if (L.talk) {
           if (Input.pressed("jump") || Input.pressed("start") || tap) { L.talk = null; Snd.play("select"); }
@@ -3538,8 +3577,9 @@
         if (game.mode === "play") {
           updateNises(dt);
           updatePochi(dt);
-          updateEnemies(dt);
+          if (!(L.senya && L.senya.sleepT > 0)) updateEnemies(dt); // せいれいの ねがいで てきが ねむっている
           updateBoss(dt);
+          if (L.senya) senya.update(dt);
           if (L.sun) updateSun(dt);
           if (L.ride) updateRide(dt);
           if (L.king) updateKing(dt);
@@ -3562,7 +3602,7 @@
         if (L.tide) updateTide(dt);
         updateLifts(dt);
         updateParticles(dt);
-        if (game.pipe.side && game.modeTime > 1.0) { // ひみつの いりえの ドカンから 出てくる
+        if ((game.pipe.side || game.pipe.inner) && game.modeTime > 1.0) { // ひみつの いりえの ドカンから 出てくる
           const o = L.secretOut;
           game.pipe = { x: o.x * TILE, y: o.y * TILE };
           player.x = o.x * TILE + 16 - player.w / 2;
@@ -3681,6 +3721,7 @@
         const pick = desertMap.update(dt, tap);
         if (pick === -2) openSnow(Levels.WORLD3.length - 1); // 道を もどって ゆきやまへ
         else if (pick === -6) openSunamachi(); // ポポすなまちへ
+        else if (pick === -7) openShiro(); // アラビアンな お城へ
         else if (pick >= 0) {
           game.levelIndex = pick;
           game.checkpoint = null;
@@ -3694,6 +3735,9 @@
           if (!townVisited) { townVisited = true; try { localStorage.setItem("popo2.w4town", "1"); } catch (e) { /* storage unavailable */ } }
           openDesert(desertMap.TOWN, 1);
         }
+        break;
+      case "shiro":
+        if (shiro.update(dt, tap)) openDesert(desertMap.SECRET);
         break;
       case "sekisho": {
         const r = sekisho.update(dt, tap);
@@ -3998,7 +4042,7 @@
   function drawFlag(gx, flagY, secret) {
     if (gx < -140 || gx > W + 20) return;
     // 城
-    const castle = castles[L.theme];
+    const castle = secret && L.senya ? senya.palaceArt() : castles[L.theme];
     ctx.save(); ctx.translate(0, (L.rows - 14) * TILE); // 高い ステージでは いちばん 下に
     ctx.drawImage(castle, gx + 4 * TILE + 8, 12 * TILE - castle.height);
     // ポール
@@ -4479,7 +4523,7 @@
   }
 
   function drawLifts() {
-    for (const lf of L.lifts) ctx.drawImage(lf.art, Math.round(lf.x - L.cam), Math.round(lf.y));
+    for (const lf of L.lifts) if (lf.art) ctx.drawImage(lf.art, Math.round(lf.x - L.cam), Math.round(lf.y));
   }
 
   function drawParticles() {
@@ -4523,6 +4567,7 @@
   function drawHUD() {
     const sh = { shadow: A.OUTLINE };
     if (L.tide && !(L.secretZone && player.x > L.secretZone * TILE)) drawTideMeter();
+    if (L.senya) senya.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
     // コイン
@@ -4559,6 +4604,7 @@
     drawNises();
     drawSwitches();
     drawLifts();
+    if (L.senya) senya.drawBack();
     drawItems();
     drawEnemies();
     drawBoss();
@@ -4573,6 +4619,7 @@
     for (const a of L.awas) if (!a.ride) drawAwa(a);
     if (L.bake) drawBake();
     drawPlayer();
+    if (L.senya) senya.drawFront();
     { // お話ちゅうは ふきだし、となりに いると「A」、ほかは「…」
       const near = nearTip();
       for (const tp of L.tips) drawTip(tp, L.cam, tp === L.talk ? true : tp === near ? "a" : "dots");
@@ -5581,6 +5628,7 @@
       case "harbor": harbor.draw(); return;
       case "sekisho": sekisho.draw(); return;
       case "suna": sunamachi.draw(); return;
+      case "shiro": shiro.draw(); return;
     }
     drawWorld();
     drawHUD();
@@ -5678,7 +5726,7 @@
   }
 
   // デバッグ・テスト用
-  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, sunamachi, openSunamachi, beachMap, snowMap, desertMap, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
+  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, sunamachi, openSunamachi, shiro, openShiro, senya, beachMap, snowMap, desertMap, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
 
   requestAnimationFrame(frame);
 })();
