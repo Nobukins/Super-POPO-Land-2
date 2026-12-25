@@ -1,6 +1,6 @@
-// 4-4 せんやの じゅうたん (ワールド 4 ポポさばく) の しくみ
-//   まほうの じゅうたん / マジロボの いたずら / とうぞくの つぼ / あいことばの 玉と 石の とびら /
-//   おたからと ころがる 大岩 / ランプの せいれいと 3 つの ねがい
+// ワールド 4 ポポさばくの 4-4 と 4-5 の しくみ (levels.js の b.senya に 書いた ものだけ うごく)
+//   4-4 せんやの じゅうたん: まほうの じゅうたん / マジロボの いたずら / ランプの せいれいと 3 つの ねがい
+//   4-5 とうぞくの どうくつ: とうぞくの つぼ / あいことばの 玉と 石の とびら / おたからと ころがる 大岩
 // 使い方 (game.js から): const s = PopoSenya.create({ ctx, W, H, A, Input, Snd, TILE, fn, get L, get player, ... })
 //   s.init(lv, cp) → L.senya  /  s.modal(dt, tap) → true の 間は ゲームが とまる  /  s.update(dt)  /  s.moveCarpet(lf, dt)
 //   s.drawBack() (ポポの うしろ)  /  s.drawFront() (ポポの 手前)  /  s.drawHud()
@@ -30,14 +30,16 @@
     // cp: もどって きた 中間フラッグの 列 (さいしょからなら 0)
     function init(lv, cp) {
       const d = lv.senya;
+      if (!cp) env.game.senyaKeys = []; // とった 玉は ミスしても なくならない
+      const got = env.game.senyaKeys || [];
       return {
         t: 0, wild: 0, wiz: null, wizDone: false,
-        jars: d.jars.map((j) => ({ x: j.x * TILE + 8, what: j.what, shake: 0, gone: cp > j.x })),
-        keys: d.keys.map((k, i) => ({ i, x: k.x * TILE + 8, y: k.y * TILE + 8, hidden: !!k.jar, got: cp > d.door })),
-        door: { x: d.door * TILE, open: cp > d.door ? 1 : 0, clear: false, msg: 0 },
-        chest: { x: d.chest * TILE + 8, open: false },
+        jars: (d.jars || []).map((j) => ({ x: j.x * TILE + 8, what: j.what, shake: 0, gone: cp > j.x && j.what !== "key" })),
+        keys: (d.keys || []).map((k, i) => ({ i, x: k.x * TILE + 8, y: k.y * TILE + 8, hidden: !!k.jar && !got[i], got: !!got[i] || cp > d.door })),
+        door: d.door ? { x: d.door * TILE, open: cp > d.door ? 1 : 0, clear: false } : null,
+        chest: d.chest ? { x: d.chest * TILE + 8, open: cp > d.chest } : null,
         rock: null, d,
-        lamp: { x: d.lamp * TILE + 8 }, wishes: cp > d.lamp ? 3 : -1, // -1: まだ ランプを ひろっていない
+        lamp: d.lamp ? { x: d.lamp * TILE + 8 } : null, wishes: cp > d.lamp ? 3 : -1, // -1: まだ ランプを ひろっていない
         genie: cp > d.lamp ? { x: 0, y: 60, t: 0 } : null,
         talk: null, menu: null, sleepT: 0, jumpT: 0, note: null, bridge: [],
       };
@@ -131,6 +133,7 @@
       for (const k of S.keys) {
         if (k.got || k.hidden || Math.abs(k.x - pc) > 16 || Math.abs(k.y - p.y - p.h / 2) > 22) continue;
         k.got = true;
+        env.game.senyaKeys[k.i] = true;
         Snd.play("powerup");
         for (let q = 0; q < 10; q++) fn.sparkle(k.x + (Math.random() - 0.5) * 24, k.y + (Math.random() - 0.5) * 24, KEY_COL[k.i]);
         const n = S.keys.filter((q) => q.got).length;
@@ -138,18 +141,18 @@
       }
       // 石の とびら
       const D = S.door;
-      if (D.open <= 0 && D.x - (p.x + p.w) < 26 && p.x < D.x) {
+      if (D && D.open <= 0 && D.x - (p.x + p.w) < 26 && p.x < D.x) {
         if (S.keys.every((k) => k.got)) { D.open = 0.01; Snd.play("kingLand"); note("ひらけ、とびら!!"); L.shake = 0.5; }
         else if (!S.note) note("とびらが しまっている… 玉が 3つ いるポ");
       }
-      if (D.open > 0 && D.open < 1) { D.open = Math.min(1, D.open + dt * 0.8); L.shake = 0.1; fn.puff(D.x + Math.random() * 32, 190, 1, "#d8c8a8"); }
-      if (D.open > 0 && !D.clear) { // 下から じゅんに あく
+      if (D && D.open > 0 && D.open < 1) { D.open = Math.min(1, D.open + dt * 0.8); L.shake = 0.1; fn.puff(D.x + Math.random() * 32, 190, 1, "#d8c8a8"); }
+      if (D && D.open > 0 && !D.clear) { // 下から じゅんに あく
         for (let y = 11; y >= 3; y--) if (D.open >= 1 || y * TILE >= 192 - D.open * 144) for (let x = 0; x < 2; x++) fn.setTile(S.d.door + x, y, T.EMPTY);
         D.clear = D.open >= 1;
       }
       // おたから → 大岩
       const C = S.chest;
-      if (!C.open && Math.abs(C.x - pc) < 18 && p.y + p.h > 170) {
+      if (C && !C.open && Math.abs(C.x - pc) < 18 && p.y + p.h > 170) {
         C.open = true;
         for (let k = 0; k < 20; k++) fn.addCoin(C.x - 30 + (k % 7) * 9, 150 - Math.floor(k / 7) * 12);
         Snd.play("oneup");
@@ -158,7 +161,7 @@
       }
       if (S.rock) updateRock(S.rock, dt);
       // ランプ
-      if (S.wishes < 0 && Math.abs(S.lamp.x - pc) < 16 && p.onGround) {
+      if (S.lamp && S.wishes < 0 && Math.abs(S.lamp.x - pc) < 16 && p.onGround) {
         S.wishes = 3;
         S.note = null;
         S.genie = { x: S.lamp.x, y: 120, t: 0 };
@@ -187,8 +190,7 @@
     function updateRock(r, dt) {
       const L = env.L, p = env.player;
       if (r.wait > 0) { r.wait -= dt; L.shake = 0.1; return; }
-      const cx = Math.floor(r.x / TILE);
-      const floor = fn.isSolid(fn.tileAt(cx, 12));
+      const floor = r.x < L.senya.d.rockEnd * TILE; // 小さい あなは のりこえて、さいごの 大きい あなに おちる
       if (!r.land || r.fall || !floor) {
         if (r.land && !r.fall) { r.fall = true; r.vy = 0; r.vx = 30; } // あなに ストンと おちる
         r.vy += 900 * dt; r.y += r.vy * dt; r.x += r.vx * dt;
@@ -264,7 +266,7 @@
       const L = env.L, S = L.senya, cam = L.cam;
       const vis = (x, m = 60) => x - cam > -m && x - cam < W + m;
       // たからの 山 (とびらの おく)
-      if (vis(S.chest.x, 260)) {
+      if (S.chest && vis(S.chest.x, 260)) {
         for (const [dx, s] of [[-78, 14], [-46, 20], [34, 18], [62, 12]]) {
           const x = Math.round(S.chest.x + dx - cam);
           for (let k = 0; k < s; k++) { const w = Math.round((s - k) * 1.3); R(x - w - 1, 191 - k, w * 2 + 2, 1, O); R(x - w, 191 - k, w * 2, 1, (k * 7 + dx) % 5 === 0 ? "#fff0a0" : k % 3 ? "#ffc82a" : "#d89a18"); }
@@ -283,7 +285,7 @@
         if (x < -16 || x > W) continue;
         R(x, 192, 16, 8, O); R(x, 193, 16, 5, "#ffc82a"); R(x, 193, 16, 1, "#fff0a0"); R(x + 7, 194, 1, 4, "#b87a18"); R(x + 2, 188 - (Math.floor(S.t * 4 + b.x) % 3), 1, 1, "#ffffff");
       }
-      if (S.wishes < 0 && vis(S.lamp.x)) lampArt(Math.round(S.lamp.x - cam), 190 + Math.round(Math.sin(S.t * 3)) - 2, true);
+      if (S.lamp && S.wishes < 0 && vis(S.lamp.x)) lampArt(Math.round(S.lamp.x - cam), 190 + Math.round(Math.sin(S.t * 3)) - 2, true);
       if (S.rock && vis(S.rock.x)) drawRock(S.rock, cam);
     }
 
@@ -294,7 +296,9 @@
     }
 
     function drawDoor(S, cam) {
-      const D = S.door, x = Math.round(D.x - cam);
+      const D = S.door;
+      if (!D) return;
+      const x = Math.round(D.x - cam);
       if (x < -60 || x > W + 60 || D.open >= 1) return;
       const up = Math.round(D.open * 144);
       ctx.save(); ctx.beginPath(); ctx.rect(x - 4, 48, 40, 144); ctx.clip();
@@ -360,7 +364,7 @@
     function drawHud() {
       const S = env.L.senya;
       const got = S.keys.filter((k) => k.got).length;
-      if (S.wishes < 0 && got > 0 && S.door.open < 1) S.keys.forEach((k, i) => { if (k.got) keyArt(150 + i * 22, 34, i); });
+      if (S.door && got > 0 && S.door.open < 1) S.keys.forEach((k, i) => { if (k.got) keyArt(150 + i * 22, 34, i); });
       if (S.wishes >= 0) { // ランプと のこりの ねがい
         lampArt(22, 42, false);
         A.drawText(ctx, "×" + S.wishes, 38, 34, "#ffffff", { outline: O });

@@ -111,7 +111,7 @@
   let w3Cleared = false;
   try { w3Cleared = localStorage.getItem("popo2.w3clear") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ワールド 4 ポポさばく (js/beachmap.js の kind: "desert")
-  const W4_JP = ["さらさら さばくの みち", "ながれる すなの たに", "おこった おひさま", "せんやの じゅうたん"];
+  const W4_JP = ["さらさら さばくの みち", "ながれる すなの たに", "おこった おひさま", "せんやの じゅうたん", "とうぞくの どうくつ"];
   const desertMap = window.PopoBeachMap.create({
     kind: "desert", ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],

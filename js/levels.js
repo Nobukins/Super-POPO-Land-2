@@ -712,8 +712,8 @@
   }
 
   // ------------------------------------------------------------ 4-4 せんやの じゅうたん (ワールド 4 ポポさばく)
-  // じゅうたんで 夜空を とぶ → とうぞくの どうくつ (玉を 3 つ あつめて とびらを ひらく) → 大岩から にげる →
-  // ランプの せいれいに 3 つの ねがい。大ジャンプで 空の 島へ のぼると ひみつの ドカン → ひみつの はた
+  // じゅうたんで 夜空を とぶ (とちゅうで マジロボが いたずら) → ランプの せいれいに 3 つの ねがい。
+  // 大ジャンプで 空の 島へ のぼると ひみつの ドカン → ひみつの はた
   function levelSenya(b) {
     b.start = { x: 3, y: 10 };
     // ---- 1. じゅうたん
@@ -731,43 +731,83 @@
     b.coins(65, 6, 3); b.coins(69, 4, 3); b.coins(73, 6, 3);
     b.enemy("pata", 80, 7);
     tower(79, 3, 9); b.coins(79, 7, 3);
-    // ---- 2. とうぞくの どうくつ
-    b.ground(91, 126); b.ground(129, 174);
-    b.checkpoint(94);
-    b.cave = [98, 182];
-    b.fill(98, 0, 181, 2, T.GROUND);
-    b.tip(101, 10, ["あいことばの 玉を 3つ", "あつめると とびらが ひらくよ"]);
-    b.fill(109, 9, 111, 9, T.HARD); b.fill(113, 6, 116, 6, T.HARD);
-    b.fill(130, 10, 130, 11, T.HARD); b.row(132, 8, "BBBBB"); b.coins(133, 11, 3);
-    b.enemy("kara", 138);
-    b.fill(142, 3, 143, 11, T.HARD); // 石の とびら (js/senya.js が あける)
-    // ---- 3. おたからと 大岩
-    b.checkpoint(146);
-    b.coins(158, 9, 3); b.set(162, 11, T.HARD); b.coins(164, 9, 3); b.set(168, 11, T.HARD); b.coins(170, 9, 3);
-    b.ground(178, 217);
-    // ---- 4. ランプの せいれい
-    b.checkpoint(185);
-    b.enemy("gumi", 197); b.enemy("kara", 202); b.enemy("toge", 207); b.enemy("gumi", 212);
+    b.coins(87, 5, 3); b.coins(92, 7, 3);
+    tower(98, 2, 8); b.coins(98, 6, 2);
+    b.enemy("pata", 107, 7);
+    b.coins(104, 6, 4);
+    // ---- 2. ランプの せいれい
+    b.ground(117, 156);
+    b.checkpoint(121);
+    b.enemy("gumi", 136); b.enemy("kara", 141); b.enemy("toge", 146); b.enemy("gumi", 151);
     // 空の 上の ひみつの 島 (大ジャンプで とどく)
-    b.fill(207, 4, 213, 4, T.HARD); b.pipe(211, 2, 3); b.coins(208, 3, 3);
-    b.warp(211, 2, "oku");
-    b.checkpoint(215);
-    b.clouds(221, 10, 2); b.clouds(226, 9, 2); b.enemy("pata", 226, 6);
-    b.ground(230, 270);
-    b.fill(235, 10, 236, 11, T.HARD); b.fill(239, 7, 240, 11, T.HARD); b.coins(236, 5, 3);
-    b.enemy("saboru", 246);
-    b.goal(253);
+    b.fill(146, 4, 152, 4, T.HARD); b.pipe(150, 2, 3); b.coins(147, 3, 3);
+    b.warp(150, 2, "oku");
+    b.checkpoint(154);
+    b.clouds(160, 10, 2); b.clouds(165, 9, 2); b.enemy("pata", 165, 6);
+    b.ground(169, 194);
+    b.fill(174, 10, 175, 11, T.HARD); b.fill(178, 7, 179, 11, T.HARD); b.coins(175, 5, 3);
+    b.enemy("saboru", 186); b.row(188, 8, "B?B");
+    b.checkpoint(192);
+    b.clouds(198, 10, 2); b.clouds(203, 8, 2); b.coins(203, 6, 2);
+    b.ground(207, 247);
+    b.enemy("kara", 216); b.enemy("toge", 221); b.enemy("gumi", 226);
+    b.goal(231);
     // ---- ひみつの はた
-    b.fill(270, 0, 272, 13, T.HARD);
-    b.ground(273, 319);
-    b.pipe(277, 10, 11);
-    b.coins(282, 8, 5); b.coins(283, 6, 3); b.coins(290, 9, 4);
-    b.secretZone = 272; b.secretOut = { x: 277, y: 10 };
-    b.goal2 = 300; b.set(300, 11, T.HARD);
+    b.fill(248, 0, 250, 13, T.HARD);
+    b.ground(251, 297);
+    b.pipe(255, 10, 11);
+    b.coins(260, 8, 5); b.coins(261, 6, 3); b.coins(268, 9, 4);
+    b.secretZone = 250; b.secretOut = { x: 255, y: 10 };
+    b.goal2 = 278; b.set(278, 11, T.HARD);
+    b.senya = { carpet: 17, wiz: 59, calm: 110, land: 117, lamp: 128 };
+  }
+
+  // ------------------------------------------------------------ 4-5 とうぞくの どうくつ (ワールド 4 ポポさばく)
+  // つぼに かくれた とうぞくグミ、あいことばの 玉 3 つと 石の とびら、おたからと ころがる 大岩
+  function levelTouzoku(b) {
+    b.start = { x: 3, y: 10 };
+    b.ground(0, 57);
+    b.tip(7, 10, ["とうぞくの どうくつだポ!", "つぼに きをつけて!"]);
+    b.row(11, 8, "?P?");
+    b.enemy("saboru", 18);
+    b.cave = [22, 208];
+    b.fill(22, 0, 207, 2, T.GROUND);
+    // ---- 1 つめの 玉: 高い だいの 上
+    b.tip(25, 10, ["あいことばの 玉を 3つ", "あつめると とびらが ひらくよ"]);
+    b.fill(39, 9, 41, 9, T.HARD); b.fill(44, 6, 47, 6, T.HARD);
+    b.coins(39, 8, 3); b.coins(42, 11, 4);
+    // ---- 2 つめの 玉: つぼの どれかに かくれている
+    b.ground(61, 93);
+    b.checkpoint(63);
+    b.enemy("yotsukara", 84); b.row(85, 8, "B?BB");
+    // ---- 3 つめの 玉: はしらの あいだ
+    b.fill(96, 9, 97, 13, T.HARD); b.fill(100, 8, 102, 13, T.HARD); b.fill(105, 9, 107, 13, T.HARD);
+    b.coins(96, 7, 2); b.coins(105, 7, 3);
+    b.ground(110, 147);
+    b.checkpoint(112);
+    b.enemy("kara", 118);
+    b.fill(123, 3, 124, 11, T.HARD); // 石の とびら (js/senya.js が あける)
+    // ---- おたからと 大岩 (小さい あなは 岩も のりこえてくる)
+    b.checkpoint(127);
+    b.set(143, 11, T.HARD); b.coins(148, 8, 2);
+    b.ground(150, 163);
+    b.coins(153, 9, 3); b.set(157, 11, T.HARD); b.coins(164, 8, 2);
+    b.ground(166, 181);
+    b.set(171, 11, T.HARD); b.coins(173, 9, 3); b.fill(177, 10, 177, 11, T.HARD); b.coins(182, 8, 2);
+    b.ground(184, 197);
+    b.coins(187, 9, 3); b.set(191, 11, T.HARD);
+    // ---- そとへ
+    b.ground(201, 249);
+    b.checkpoint(204);
+    b.tip(211, 10, ["この さきは ピラミッド…", "ギラミッドが まっているポ!"]);
+    b.row(214, 8, "?B?");
+    b.enemy("giramid", 221);
+    b.goal(231);
     b.senya = {
-      carpet: 17, wiz: 59, calm: 84, land: 91, door: 142, chest: 152, lamp: 190,
-      jars: [{ x: 104, what: "coin" }, { x: 107, what: "gumi" }, { x: 119, what: "gumi" }, { x: 121, what: "coin" }, { x: 123, what: "gumi" }, { x: 125, what: "key" }],
-      keys: [{ x: 115, y: 4 }, { x: 125, y: 10, jar: true }, { x: 134, y: 5 }],
+      door: 123, chest: 135, rockEnd: 198,
+      jars: [{ x: 31, what: "coin" }, { x: 34, what: "gumi" }, { x: 50, what: "coin" }, { x: 53, what: "gumi" },
+        { x: 67, what: "gumi" }, { x: 69, what: "coin" }, { x: 72, what: "gumi" }, { x: 74, what: "key" }, { x: 77, what: "coin" }, { x: 79, what: "gumi" }],
+      keys: [{ x: 46, y: 4 }, { x: 74, y: 10, jar: true }, { x: 101, y: 5 }],
     };
   }
 
@@ -1002,7 +1042,8 @@
     { name: "4-1", title: "SABAKU NO MICHI", theme: "desert", width: 200, time: 300, music: "desert", world: 4, build: levelDesert },
     { name: "4-2", title: "RYUUSA NO TANI", theme: "desert", width: 200, time: 300, music: "desert", world: 4, build: levelRyusa },
     { name: "4-3", title: "OKOTTA OHISAMA", theme: "desertsun", width: 210, time: 300, music: "desert", world: 4, sunMagic: true, build: levelSun },
-    { name: "4-4", title: "SENYA NO JUUTAN", theme: "arabian", width: 320, time: 500, music: "senya", world: 4, build: levelSenya },
+    { name: "4-4", title: "SENYA NO JUUTAN", theme: "arabian", width: 298, time: 500, music: "senya", world: 4, build: levelSenya },
+    { name: "4-5", title: "TOUZOKU NO DOUKUTSU", theme: "arabian", width: 250, time: 500, music: "touzoku", world: 4, build: levelTouzoku },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
