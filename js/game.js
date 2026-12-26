@@ -1341,6 +1341,41 @@
     ctx.fillRect(cx - rx + 6, cy - ry / 2 - 2 + (a.ride ? 6 : 0), 2, 2);
   }
 
+  // ------------------------------------------------------------ ボスの セリフ (たたかう まえ)
+  // ボスが おりてきたら しゃべる。A で つぎへ、さいごまで 読むと たたかいが はじまる。その あいだは ポポも ボスも とまっている
+  const BOSS_TALK = {
+    king: { name: "グミキング", col: "#1a9a4a", up: 54, pages: [
+      ["ワシの 王かんを ぬすんだのは", "おまえか グミ〜!!"],
+      ["ゆるさん グミ!", "ぺっちゃんこに してやる!!"],
+    ] },
+    dokuro: { name: "ドクロボム たいちょう", col: "#c82a3a", up: 62, pages: [["クレインさまの命令で", "お前をここで排除するボム！"]] },
+    koori: { name: "アイスキング", col: "#2a7ac8", up: 46, pages: [
+      ["フハハハ! ワシの どうくつに", "よく 来たな、ポポ!"],
+      ["その からだ、カチコチに", "こおらせて やるコオ〜!!"],
+    ] },
+  };
+  function bossTalk(id, body, onEnd) { L.bossTalk = { ...BOSS_TALK[id], body, onEnd, i: 0, t: 0 }; }
+  function updateBossTalk(dt, tap) {
+    const B = L.bossTalk, held = Input.held, pressed = Input.pressed;
+    const go = pressed("jump") || pressed("start") || tap;
+    Input.held = Input.pressed = () => false;
+    updatePlayer(dt);
+    Input.held = held; Input.pressed = pressed;
+    if (L.shake > 0) L.shake -= dt;
+    B.t += dt;
+    updateParticles(dt);
+    updateCamera();
+    if (!go || B.t < (B.i ? 0.25 : 0.6)) return; // 出た しゅんかんの A は きかない
+    B.i++; B.t = 0;
+    if (B.i < B.pages.length) Snd.play("select");
+    else { L.bossTalk = null; B.onEnd(); }
+  }
+  function drawBossTalk() {
+    const B = L.bossTalk, b = B.body, x = b.x + b.w / 2 - L.cam;
+    drawSayBubble([B.name, ...B.pages[B.i]], x, b.y - B.up, B.col, false, x);
+    if (B.t > 0.6 && Math.floor(B.t * 3) % 2 === 0) A.drawText(ctx, "A", x + 26, b.y - B.up + 38, "#ffd23a", { align: "center", outline: A.OUTLINE });
+  }
+
   // ------------------------------------------------------------ グミキング (1-5 のボス)
   //   ぴょこぴょこ 近づく → しゃがむ (合図) → ポポめがけて 大ジャンプ → 着地で しぶきが 左右に 走る → ぜえぜえ 休む
   //   あぶないのは とんでいる 時だけ。じっと している 時は 上から ふめる。3 回 ふむと たおれて、出口の ビリビリが 消える
@@ -1424,7 +1459,7 @@
       }
       case "drop":
         kingFall(k, dt);
-        if (k.onGround) { kingSplashOnly(k); kingGo(k, "roar", { roarFor: 1.0 }); Snd.play("kingRoar"); }
+        if (k.onGround) { kingSplashOnly(k); kingFace(k); kingGo(k, "say"); bossTalk("king", k, () => { kingGo(k, "roar", { roarFor: 1.0 }); Snd.play("kingRoar"); }); }
         break;
       case "roar":
         kingFall(k, dt);
@@ -1695,10 +1730,7 @@
       }
       case "drop":
         fall();
-        if (d.onGround) { Snd.play("kingLand"); L.shake = 0.3; puff(kcx(d), d.floorY, 10); dkGo(d, "say"); }
-        break;
-      case "say": // たたかう まえの セリフ (A を おすと はじまる。その あいだ ポポは とまっている)
-        dkFace(d);
+        if (d.onGround) { Snd.play("kingLand"); L.shake = 0.3; puff(kcx(d), d.floorY, 10); dkFace(d); dkGo(d, "say"); bossTalk("dokuro", d, () => { dkGo(d, "laugh", { laughFor: 1.1 }); Snd.play("kingRoar"); }); }
         break;
       case "laugh": // わっはっは
         fall();
@@ -1770,7 +1802,7 @@
         player.y = d.y - player.h;
         Snd.play("bump");
         sparkle(kcx(d), d.y - 4, "#ffffff");
-      } else if (d.state !== "dizzy" && d.state !== "laugh" && d.state !== "say") hurt();
+      } else if (d.state !== "dizzy" && d.state !== "laugh") hurt();
       else if (p.star > 0) { d.hp = 0; dokuroDefeat(d); }
     }
     function dkHit() { // けった ばくだんが あたった
@@ -3068,6 +3100,7 @@
       if (res.hitX) { B.vx = -B.vx; B.facing = Math.sign(B.vx) || B.facing; }
       if (B.state === "hop" && !B.spat && prevVy < 0 && B.vy >= 0) { B.spat = true; bossFire(B); }
       if (res.hitBottom) {
+        if (B.state === "enter" && BOSS_TALK[B.kind]) { Snd.play("kingLand"); L.shake = 0.3; bossTalk(B.kind, B, () => Snd.play("kingRoar")); }
         B.state = "cool";
         B.t = 0;
         B.vx = 0;
@@ -3194,7 +3227,7 @@
     ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1;
     for (let i = 0; i < pts.length; i += 2) { ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(cx + (pts[i][0] - cx) * 0.5, cy + (pts[i][1] - cy) * 0.5); ctx.stroke(); }
     // 白い たてながの 目 (ときどき まばたき)
-    const blink = Math.floor(B.t * 10) % 37 === 0;
+    const blink = !L.bossTalk && Math.floor(B.t * 10) % 37 === 0;
     const look = B.facing * 2;
     for (const ex of [-7, 7]) {
       ctx.fillStyle = "#1a2e5a"; ctx.beginPath(); ctx.ellipse(cx + ex + look, cy - 2, 4.5, blink ? 1.5 : 8.5, 0, 0, Math.PI * 2); ctx.fill();
@@ -3585,17 +3618,7 @@
         }
         if (L.senya && senya.modal(dt, tap)) { updateParticles(dt); break; }
         // ぼうけんしゃの ポポ: となりで A を おすと お話を きける (お話の あいだは とまる)
-        if (L.dokuro && L.dokuro.state === "say") { // ドクロボム たいちょうの セリフ
-          const d = L.dokuro;
-          const held = Input.held, pressed = Input.pressed, go = pressed("jump") || pressed("start") || tap;
-          Input.held = Input.pressed = () => false;
-          updatePlayer(dt);
-          Input.held = held; Input.pressed = pressed;
-          updateDokuro(dt);
-          updateParticles(dt);
-          if (go && d.state === "say" && d.t > 0.6) { dkGo(d, "laugh", { laughFor: 1.1 }); Snd.play("kingRoar"); }
-          break;
-        }
+        if (L.bossTalk) { updateBossTalk(dt, tap); break; }
         if (L.talk) {
           if (Input.pressed("jump") || Input.pressed("start") || tap) { L.talk = null; Snd.play("select"); }
           updateParticles(dt);
@@ -4661,11 +4684,7 @@
     if (L.bake) drawBake();
     drawPlayer();
     if (L.senya) senya.drawFront();
-    if (L.dokuro && L.dokuro.state === "say") {
-      const d = L.dokuro;
-      drawSayBubble(["ドクロボム たいちょう", "クレインさまの命令で", "お前をここで排除するボム！"], kcx(d) - L.cam, d.y - 62, "#c82a3a", false, kcx(d) - L.cam);
-      if (d.t > 0.6 && Math.floor(d.t * 3) % 2 === 0) A.drawText(ctx, "A", kcx(d) - L.cam + 26, d.y - 24, "#ffd23a", { align: "center", outline: A.OUTLINE });
-    }
+    if (L.bossTalk) drawBossTalk();
     { // お話ちゅうは ふきだし、となりに いると「A」、ほかは「…」
       const near = nearTip();
       for (const tp of L.tips) drawTip(tp, L.cam, tp === L.talk ? true : tp === near ? "a" : "dots");
