@@ -3392,6 +3392,7 @@
   function updateLifts(dt) {
     for (const lf of L.lifts) {
       lf.t += dt;
+      if (lf.axis === "rocketter") { dog.moveLong(lf, dt); continue; }
       if (lf.axis === "blimp") { dog.moveBlimp(lf, dt); continue; }
       if (lf.axis === "carpet") { senya.moveCarpet(lf, dt); continue; }
       const period = (lf.range * 2) / lf.speed;

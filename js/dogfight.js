@@ -2,7 +2,8 @@
 //   ロケットン: 画面の 右から まっすぐ とんでくる。上から ふめる (絵は js/chars2.js)
 //   ドッグファイター: いぬの かおの 戦闘機。ワン! と ないてから 弾を うち、Uターンして もどってくる。上から ふめる
 //   ブリンプ: のんびり ひこうせん。せなかに のれる。下に いると ばくだんを おとす。mode: "bomb" うろうろ / "ferry" いったりきたり / "ride" のると 出発
-// levels.js で b.dog = { rockets: [{ x0, x1, every, ys }], planes: [{ at, y, passes }], blimps: [{ x, y, mode, range }] }
+//   ロケッター: ロケットンを よこに ながーく のばした なかま。前から とんでくる。せなかに のれる (はなさきに ぶつかると コツンと おしかえされる)
+// levels.js で b.dog = { rockets: [{ x0, x1, every, ys }], planes: [{ at, y, passes }], blimps: [{ x, y, mode, range }], longs: { x0, x1, up, y, n } }
 (() => {
   "use strict";
   function create(env) {
@@ -23,6 +24,25 @@
           L.lifts.push(lf); return lf;
         }),
       };
+      initLongs(D.longs);
+    }
+    // ロケッター: x1 から x0 へ、おなじ 間かくで つぎつぎ とんでくる。up より 左では 空へ のぼって いく
+    const LONG = { w: 98, speed: 44 };
+    function initLongs(q) {
+      const L = env.L; L.dog.longs = [];
+      if (!q) return;
+      const range = (q.x1 - q.x0) * TILE;
+      for (let i = 0; i < q.n; i++) {
+        const lf = { q, range, off: i * range / q.n, x: 0, y: 0, x0: 0, y0: q.y * TILE + (i % 2 ? 4 : -4), w: LONG.w, h: 8, axis: "rocketter", speed: 1, t: 0, dx: 0, dy: 0, art: null, wow: 0 };
+        moveLong(lf, 0); L.lifts.push(lf); L.dog.longs.push(lf);
+      }
+    }
+    function moveLong(lf, dt) {
+      const p = env.player, nx = lf.q.x1 * TILE - (lf.t * LONG.speed + lf.off) % lf.range, up = Math.max(0, lf.q.up * TILE - nx);
+      lf.wow = Math.max(0, lf.wow - dt);
+      const on = p && p.onLift === lf, ny = Math.round(lf.y0 + Math.sin(lf.t * 2 + lf.off) * 2 - up * up / 90 + (on ? 2 : 0));
+      lf.dx = nx - lf.x; lf.dy = ny - lf.y; lf.x = nx; lf.y = ny;
+      if (Math.abs(lf.dx) > 40) { lf.dx = lf.dy = 0; if (on) p.onLift = null; } // さいしょに もどった
     }
     // ブリンプの うごき (updateLifts から)
     function moveBlimp(lf, dt) {
@@ -74,6 +94,13 @@
         if (r.x < cam - 60) { r.dead = true; continue; }
         if (solid(r.x + 2, r.y + 7)) { r.dead = true; boom(r.x + 6, r.y + 7, false); continue; }
         touch(r, () => { r.dead = true; fn.addScore(300, r.x, r.y - 8); boom(r.x + 17, r.y + 7, false); });
+      }
+      // ロケッターの はなさき (上に いる 時は へいき)
+      for (const lf of D.longs) {
+        const nose = { x: lf.x - 4, y: lf.y + 5, w: 10, h: 9 };
+        if (!play || p.onLift === lf || p.y + p.h < lf.y + 7 || !fn.overlap(p, nose)) continue;
+        if (!lf.wow) Snd.play("bump");
+        lf.wow = 0.3; p.vx = -110; if (p.vy < 0) p.vy *= 0.5; // コツン! と おしかえす (いたくは ない)
       }
       // ドッグファイター
       for (const f of D.planes) {
@@ -195,6 +222,17 @@
       krain(g, dir > 0 ? 34 : 50, 18);
       return (cache[k] = c);
     }
+    // ロケットンの 絵を 切って、しましまの ところを くりかえして のばす
+    function longImg(frame) {
+      const k = "long" + frame;
+      if (cache[k]) return cache[k];
+      const src = window.PopoChars.img("rocketon", frame), c = document.createElement("canvas"), add = 78;
+      c.width = src.width + add; c.height = src.height; const g = c.getContext("2d");
+      g.drawImage(src, 0, 0, 18, src.height, 0, 0, 18, src.height);
+      for (let x = 0; x < add; x += 6) g.drawImage(src, 18, 0, 6, src.height, 18 + x, 0, 6, src.height);
+      g.drawImage(src, 18, 0, src.width - 18, src.height, 18 + add, 0, src.width - 18, src.height);
+      return (cache[k] = c);
+    }
     function mark(right, y) { // 「くるぞ!」の しるし
       if (Math.floor(env.game.frame / 5) % 2) return;
       const x = right ? W - 17 : 3;
@@ -209,6 +247,7 @@
     function draw() {
       const L = env.L, D = L.dog, cam = L.cam, f2 = Math.floor(env.game.frame / 5) % 2;
       for (const lf of D.blimps) { const x = Math.round(lf.x - 24 - cam); if (x > -120 && x < W + 10) ctx.drawImage(blimpImg(lf.dir, lf.wow > 0 ? 1 : 0, f2), x, lf.y - 2); }
+      for (const lf of D.longs) { const x = Math.round(lf.x - 4 - cam); if (x > -140 && x < W + 10) ctx.drawImage(longImg(f2), x, lf.y - 3); }
       for (const b of D.bombs) { const x = b.x - cam; ell(ctx, x + 5, b.y + 5, 6, 6, O); ell(ctx, x + 5, b.y + 5, 5, 5, "#4a4a62"); R(ctx, x + 2, b.y + 2, 2, 2, "#ffffff"); R(ctx, x + 4, b.y - 4, 2, 3, "#a8683a"); R(ctx, x + 4, b.y - 6, 3, 3, f2 ? "#ffe14a" : "#ff5a3a"); }
       for (const r of D.rockets) {
         if (r.warn > 0) { mark(true, r.y); continue; }
@@ -232,7 +271,7 @@
       const t = env.L.dog.t, base = W + 60 - (t * 22 + env.L.cam * 0.15) % (W + 160);
       for (const [dx, dy] of [[0, 0], [16, -8], [16, 8], [32, -16], [32, 16]]) { const x = base + dx, y = 58 + dy; R(ctx, x, y, 8, 2, "#5a3068"); R(ctx, x + 3, y - 2, 3, 6, "#5a3068"); R(ctx, x + 9, y, 10, 1, "rgba(255,240,220,0.5)"); }
     }
-    return { krain, blimpImg, init, moveBlimp, update, draw, back };
+    return { moveLong, longImg, krain, blimpImg, init, moveBlimp, update, draw, back };
   }
   window.PopoDogfight = { create };
 })();

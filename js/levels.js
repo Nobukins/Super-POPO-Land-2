@@ -482,24 +482,25 @@
     b.row(20, 8, "?B?"); b.row(34, 8, "BPB"); b.coins(26, 7, 4);
     // 2. ゼロワンの パラシュート
     b.ground(48, 78); b.coins(45, 7, 3); b.checkpoint(50);
-    b.row(58, 8, "B?B"); b.coins(66, 7, 5);
-    // 3. 雲わたり: ロケットン だけ
+    b.row(58, 8, "BPB"); b.coins(66, 7, 5);
+    // 3. ロケッター (湊の アイデア): ながい せなかから せなかへ とびうつる
     b.ground(82, 98); b.coins(79, 7, 3); b.checkpoint(84);
-    b.row(89, 8, "?P?");
-    b.clouds(101, 10, 6); b.clouds(109, 9, 6); b.clouds(117, 10, 7); b.coins(111, 5, 3); b.coins(119, 7, 3);
+    b.tip(88, 10, ["ながーい ロケッターの", "せなかには のれるポ!"]);
+    b.coins(102, 5, 3); b.coins(110, 4, 3); b.coins(118, 5, 3);
     // 4. ドクロボム とうじょう
-    b.ground(126, 160); b.checkpoint(128); b.row(138, 8, "BPB"); b.coins(146, 7, 6);
+    b.ground(126, 160); b.checkpoint(128); b.row(141, 8, "BPB"); b.coins(147, 7, 6);
     // 5. ぜんいん とつげき! スターで けちらせ
     b.ground(164, 206); b.coins(161, 7, 3); b.checkpoint(166); b.row(171, 8, "?S?");
     for (let k = 0; k < 5; k++) b.coins(178 + k * 5, 8, 3);
     b.ground(210, 235); b.coins(207, 7, 3);
     b.goal(222);
-    b.dog = { rockets: [{ x0: 90, x1: 114, every: 3.1, ys: [9, 6, 8] }, { x0: 142, x1: 154, every: 4, ys: [11] }, { x0: 180, x1: 198, every: 3.6, ys: [11, 8] }], planes: [], blimps: [] };
+    b.dog = { rockets: [{ x0: 102, x1: 116, every: 5.5, ys: [5, 7] }, { x0: 142, x1: 154, every: 4, ys: [11] }, { x0: 180, x1: 198, every: 3.6, ys: [11, 8] }], planes: [], blimps: [],
+      longs: { x0: 76, x1: 137, up: 90, y: 8.5, n: 8 } };
     b.yusou = { waves: [
       { at: 13, to: 42, every: 2.1, max: 3, drops: "bbz", say: ["クレインぐん", "とうちゃくボム!"] },
       { at: 53, to: 76, every: 2.2, max: 3, drops: "zbz" },
       { at: 131, to: 158, every: 1.9, max: 4, drops: "dbzb", say: ["ドクロボムたち", "ゆけー!!"] },
-      { at: 168, to: 203, every: 0.95, max: 6, drops: "zbzdb", say: ["ぜんいん", "とつげきボムー!!"] },
+      { at: 168, to: 203, every: 1.15, max: 5, drops: "zbzdb", say: ["ぜんいん", "とつげきボムー!!"] },
     ] };
   }
 
