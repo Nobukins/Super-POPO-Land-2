@@ -107,10 +107,10 @@
         if (lf.mode !== "bomb") continue;
         const under = play && Math.abs(px - lf.x - 32) < 80 && p.y > lf.y + 24;
         lf.cd = under ? lf.cd - dt : Math.max(lf.cd, 0.5);
-        if (lf.cd <= 0) { lf.cd = 1.7; lf.wow = 0.4; D.bombs.push({ x: lf.x + 27, y: lf.y + 42, w: 10, h: 10, vy: 20, t: 0 }); Snd.play("tane"); }
+        if (lf.cd <= 0) { lf.cd = 1.7; lf.wow = 0.4; D.bombs.push({ x: lf.x + (lf.dir > 0 ? 37 : 17), y: lf.y + 52, w: 10, h: 10, vy: 0, t: 0 }); Snd.play("tane"); }
       }
       for (const b of D.bombs) {
-        b.t += dt; b.vy = Math.min(190, b.vy + 260 * dt); b.y += b.vy * dt;
+        b.t += dt; b.vy = Math.min(190, b.vy + 190 * dt); b.y += b.vy * dt;
         if (b.y > H + 20) { b.dead = true; continue; }
         if (solid(b.x + 5, b.y + 10) || (play && fn.overlap(p, b))) { b.dead = true; boom(b.x + 5, b.y + 4, true); }
       }
@@ -141,25 +141,58 @@
       ell(g, 16, 13 + frame, 3, 6, O); ell(g, 16, 13 + frame, 2, 5, "#a8683a"); // みみ
       return (cache[k] = c);
     }
-    function blimpImg(dir, wow, frame) {
+    // ブリンプ: 湊の スケッチ (はなの まるい キャップ・2 本の おび・Krain の 文字・はね 2 まい・まどに かおの ある ゴンドラ) と、さいしょの ドット絵 (赤と クリーム色・黄色い デッキ・プロペラ・びっくり顔) の まんなか
+    const GLYPH = {
+      K: ["##..##", "##.##.", "####..", "###...", "####..", "##.##.", "##..##", "##..##"],
+      r: ["......", "......", "##.##", "#####", "###..", "##...", "##...", "##..."],
+      a: ["......", "......", ".####.", "....##", ".#####", "##..##", "##..##", ".#####"],
+      i: ["##", "##", "..", "##", "##", "##", "##", "##"],
+      n: ["......", "......", "#####.", "######", "##..##", "##..##", "##..##", "##..##"],
+    };
+    function krain(g, x, y) {
+      for (const pass of [0, 1]) { let cx = x; for (const ch of "Krain") { const G = GLYPH[ch]; G.forEach((r, j) => [...r].forEach((c, k) => { if (c === "#") { if (pass) R(g, cx + k, y + j, 1, 1, j < 4 ? "#fff6a0" : "#ffd23a"); else R(g, cx + k - 1, y + j - 1, 3, 3, O); } })); cx += Math.max(...G.map((r) => r.replace(/\.+$/, "").length)) + 1; } }
+    }
+    function blimpImg(dir, wow, frame) { // 左むきで かく (文字だけ うらがえさない)
       const k = "b" + dir + wow + frame;
       if (cache[k]) return cache[k];
-      const c = document.createElement("canvas"); c.width = 100; c.height = 52; const g = c.getContext("2d");
-      const flip = dir < 0; // しっぽは うしろ
-      g.save(); if (flip) { g.translate(100, 0); g.scale(-1, 1); }
-      for (const s of [-1, 1]) for (let q = 0; q < 12; q++) { R(g, 4 + q * 0.4, 19 + s * (4 + q), 15 - q * 0.6, 1, O); if (q < 11) R(g, 5 + q * 0.4, 19 + s * (4 + q), 13 - q * 0.6, 1, "#ffb03a"); }
-      R(g, 1, frame ? 10 : 15, 3, frame ? 18 : 8, "#d8dce8"); R(g, 3, 17, 5, 4, O); // プロペラ
+      const c = document.createElement("canvas"); c.width = 112; c.height = 62; const g = c.getContext("2d");
+      g.save(); if (dir > 0) { g.translate(112, 0); g.scale(-1, 1); }
+      const poly = (pts, col) => { // かくかくの ぬりつぶし
+        const ys = pts.map((q) => q[1]);
+        for (let y = Math.min(...ys); y <= Math.max(...ys); y++) { const xs = []; pts.forEach((q, i) => { const n = pts[(i + 1) % pts.length]; if ((q[1] <= y + 0.5) !== (n[1] <= y + 0.5)) xs.push(q[0] + (y + 0.5 - q[1]) * (n[0] - q[0]) / (n[1] - q[1])); }); xs.sort((m, n) => m - n); for (let i = 0; i + 1 < xs.length; i += 2) R(g, xs[i], y, Math.max(1, Math.round(xs[i + 1]) - Math.round(xs[i])), 1, col); }
+      };
+      // はね 2 まい と プロペラ
+      poly([[82, 14], [101, 3], [108, 6], [106, 21], [96, 24]], O); poly([[84, 15], [101, 5], [106, 7], [104, 20], [95, 22]], "#ffb03a");
+      poly([[78, 38], [96, 28], [105, 40], [101, 47], [86, 46]], O); poly([[80, 38], [96, 30], [103, 40], [100, 45], [87, 44]], "#ffb03a");
+      R(g, 98, 24, 8, 3, O); R(g, 106, frame ? 17 : 22, 3, frame ? 17 : 7, "#d8dce8");
+      // からだ
+      const cx = 51, cy = 24, rx = 48, ry = 21;
+      const half = (y, gx, gy) => { const q = 1 - ((y - cy) / (gy + 0.5)) ** 2; return q < 0 ? -1 : gx * Math.sqrt(q); };
+      for (let y = cy - ry; y <= cy + ry; y++) { const q = Math.round(half(y, rx, ry)); if (q >= 0) R(g, cx - q, y, q * 2 + 1, 1, O); }
+      for (let y = cy - ry + 1; y < cy + ry; y++) {
+        const q = Math.round(half(y, rx - 1, ry - 1)); if (q < 0) continue;
+        const d = (y - cy) / ry, bulge = Math.round((1 - d * d) * 5), sh = y > cy + 9, hi = y < cy - 13;
+        for (let x = cx - q; x <= cx + q; x++) {
+          const cap = x < 23 + Math.round((1 - ((y - cy + 5) / 20) ** 2) * 5), b1 = x - bulge >= 36 && x - bulge < 41, b2 = x - bulge >= 79 && x - bulge < 83;
+          const edge = !cap && x - 1 < 23 + Math.round((1 - ((y - cy + 5) / 20) ** 2) * 5);
+          R(g, x, y, 1, 1, edge ? "#a83040" : cap || b1 || b2 ? (sh ? "#e0c8a8" : "#fff0d8") : sh ? "#d84a58" : hi ? "#ff9a8a" : "#ff7a6a");
+        }
+      }
+      R(g, 13, 14, 5, 2, "#ffffff"); R(g, 11, 17, 2, 4, "#ffffff");
+      // デッキ (うしろは 台で ささえる。スケッチの 上の いた)
+      poly([[62, 4], [88, 4], [88, 12], [80, 10]], O); poly([[64, 5], [87, 5], [87, 10], [80, 9]], "#c8904a");
+      for (const x of [27, 34]) R(g, x, 4, 2, x < 30 ? 6 : 4, O);
+      R(g, 23, 1, 66, 4, O); R(g, 24, 2, 64, 2, "#ffe14a");
+      // ゴンドラ: まえは まどの かお、ドア、まど、ななめの うしろ
+      poly([[21, 43], [70, 43], [60, 60], [24, 60], [19, 56], [19, 48]], O); poly([[22, 43], [67, 43], [59, 59], [25, 59], [20, 55], [20, 48]], "#a8683a");
+      poly([[22, 55], [61, 55], [59, 59], [25, 59]], "#7a4424");
+      ell(g, 28, 48, 10, 7, O); ell(g, 28, 48, 9, 6, "#c8f4ff"); R(g, 21, 45, 2, 3, "#ffffff"); // かおの まど
+      if (wow) { for (const x of [21, 29]) { R(g, x, 43, 6, 8, O); R(g, x + 1, 44, 4, 6, "#ffffff"); R(g, x + 2, 46, 2, 2, O); } R(g, 26, 52, 4, 3, O); R(g, 27, 53, 2, 1, "#ff5a6a"); }
+      else { for (const x of [23, 31]) R(g, x, 44, 2, 7, O); R(g, 26, 52, 4, 1, O); R(g, 20, 51, 2, 1, "#ff9ab0"); R(g, 34, 51, 2, 1, "#ff9ab0"); }
+      R(g, 41, 45, 8, 14, O); R(g, 42, 46, 6, 12, "#ffb03a"); R(g, 43, 47, 4, 4, O); R(g, 44, 48, 2, 2, "#a8f0ff"); // ドア
+      R(g, 51, 45, 10, 8, O); R(g, 52, 46, 8, 6, "#a8f0ff"); R(g, 53, 47, 2, 2, "#ffffff"); // まど
       g.restore();
-      R(g, 36, 36, 28, 11, O); R(g, 37, 36, 26, 10, "#a8683a"); R(g, 37, 44, 26, 2, "#7a4424"); for (const x of [40, 48, 56]) R(g, x, 38, 5, 4, "#a8f0ff"); // ゴンドラ
-      ell(g, 50, 20, 44, 18, O); ell(g, 50, 20, 43, 17, "#ff7a6a");
-      g.save(); g.globalCompositeOperation = "source-atop";
-      g.beginPath(); g.rect(0, 28, 100, 10); g.clip(); ell(g, 50, 20, 43, 17, "#d84a58"); g.restore();
-      for (const x of [24, 76]) for (let y = -17; y <= 17; y++) { const q = 43 * Math.sqrt(1 - (y / 17.5) ** 2); if (Math.abs(x - 50) + 4 < q) R(g, x - 3 + Math.sign(x - 50) * (1 - (y / 17) ** 2) * 3, 20 + y, 7, 1, y > 7 ? "#e0c8a8" : "#fff0d8"); }
-      R(g, 34, 6, 20, 2, "#ffc0b0"); R(g, 18, 2, 64, 3, O); R(g, 19, 2, 62, 2, "#ffe14a"); // せなかの デッキ
-      const e = flip ? -5 : 5;
-      for (const x of [40, 55]) { R(g, x + e - 1, 10, 9, 14, O); R(g, x + e, 11, 7, 12, "#ffffff"); if (wow) R(g, x + e + 2, 15, 3, 4, O); else { R(g, x + e + (flip ? 1 : 3), 15, 3, 7, O); R(g, x + e, 11, 7, 3, "#d84a58"); } } // ねむそうな 目
-      if (wow) { ell(g, 52 + e, 28, 3, 3, O); ell(g, 52 + e, 28, 2, 2, "#a82a4a"); } else { R(g, 47 + e, 28, 9, 1, O); R(g, 46 + e, 27, 1, 1, O); R(g, 56 + e, 27, 1, 1, O); }
-      R(g, 34 + e, 24, 4, 3, "#ffb0a0"); R(g, 64 + e, 24, 4, 3, "#ffb0a0");
+      krain(g, dir > 0 ? 34 : 50, 18);
       return (cache[k] = c);
     }
     function mark(right, y) { // 「くるぞ!」の しるし
@@ -175,7 +208,7 @@
     }
     function draw() {
       const L = env.L, D = L.dog, cam = L.cam, f2 = Math.floor(env.game.frame / 5) % 2;
-      for (const lf of D.blimps) { const x = Math.round(lf.x - 18 - cam); if (x > -110 && x < W + 10) ctx.drawImage(blimpImg(lf.dir, lf.wow > 0 ? 1 : 0, f2), x, lf.y - 2); }
+      for (const lf of D.blimps) { const x = Math.round(lf.x - 24 - cam); if (x > -120 && x < W + 10) ctx.drawImage(blimpImg(lf.dir, lf.wow > 0 ? 1 : 0, f2), x, lf.y - 2); }
       for (const b of D.bombs) { const x = b.x - cam; ell(ctx, x + 5, b.y + 5, 6, 6, O); ell(ctx, x + 5, b.y + 5, 5, 5, "#4a4a62"); R(ctx, x + 2, b.y + 2, 2, 2, "#ffffff"); R(ctx, x + 4, b.y - 4, 2, 3, "#a8683a"); R(ctx, x + 4, b.y - 6, 3, 3, f2 ? "#ffe14a" : "#ff5a3a"); }
       for (const r of D.rockets) {
         if (r.warn > 0) { mark(true, r.y); continue; }
@@ -198,7 +231,7 @@
       const t = env.L.dog.t, base = W + 60 - (t * 22 + env.L.cam * 0.15) % (W + 160);
       for (const [dx, dy] of [[0, 0], [16, -8], [16, 8], [32, -16], [32, 16]]) { const x = base + dx, y = 58 + dy; R(ctx, x, y, 8, 2, "#5a3068"); R(ctx, x + 3, y - 2, 3, 6, "#5a3068"); R(ctx, x + 9, y, 10, 1, "rgba(255,240,220,0.5)"); }
     }
-    return { init, moveBlimp, update, draw, back };
+    return { blimpImg, init, moveBlimp, update, draw, back };
   }
   window.PopoDogfight = { create };
 })();
