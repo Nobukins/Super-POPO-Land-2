@@ -341,6 +341,15 @@
         "F2 . F3 F2 . F2 F3 . F2 . F3 F2 . F2 F3 . E2 . E3 E2 . E2 E3 . E2 . E3 . A2 . A2 .",
       drums: "k h h s h h k h k h h s h k s h",
     },
+    // 5-5 クレインぐんの 大ゆそうき: あやしい 行進きょく
+    yusou: {
+      bpm: 150,
+      lead: "C5 . . C5 D#5 - D5 C5 F#5 - - - F5 D#5 D5 . C5 . . C5 D#5 - G5 F#5 G#5 - - - G5 - . . " +
+        "G#5 . . G#5 G5 - F5 D#5 D5 - F5 - B4 - . . C5 . D#5 . F#5 . G5 . G#5 - G5 B4 C5 - . .",
+      bass: "C2 . C3 C2 . C2 C3 . F#2 . F#3 F#2 . F#2 G2 . C2 . C3 C2 . C2 C3 . G#2 . G#3 G#2 . G2 G3 . " +
+        "F2 . F3 F2 . F2 F3 . G2 . G3 G2 . G2 G3 . C2 . C3 . D#2 . D#3 . G#2 . G2 . C2 . C2 .",
+      drums: "k . k s k . s . k . k s k s s s",
+    },
     // 5-4 そらの だいくうせん: いさましい マーチ
     kusen: {
       bpm: 164,

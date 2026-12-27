@@ -16,7 +16,7 @@
       const D = lv.dog, L = env.L;
       if (!D) { L.dog = null; return; }
       L.dog = {
-        t: 0, zones: D.rockets.map((z) => ({ ...z, cd: 0.5, n: 0 })), rockets: [], shots: [], bombs: [], blasts: [],
+        t: 0, dusk: !!D.dusk, zones: D.rockets.map((z) => ({ ...z, cd: 0.5, n: 0 })), rockets: [], shots: [], bombs: [], blasts: [],
         planes: D.planes.map((q) => ({ ...q, state: "wait", t: 0, n: 0 })),
         blimps: D.blimps.map((q) => {
           const lf = { x: q.x * TILE, y: q.y * TILE, x0: q.x * TILE, y0: q.y * TILE, w: 64, h: 8, axis: "blimp", range: (q.range || 0) * TILE, speed: 1, t: 0, dx: 0, dy: 0, art: null, mode: q.mode, sink: 0, cd: 1.2, go: false, v: 0, dir: 1, wow: 0 };
@@ -225,13 +225,14 @@
     }
     // ゆうやけの 空と、とおくの へんたい
     function back() {
+      if (!env.L.dog.dusk) return;
       const g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, "rgba(70,40,130,0.62)"); g.addColorStop(0.55, "rgba(255,110,90,0.55)"); g.addColorStop(1, "rgba(255,200,90,0.55)");
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       const t = env.L.dog.t, base = W + 60 - (t * 22 + env.L.cam * 0.15) % (W + 160);
       for (const [dx, dy] of [[0, 0], [16, -8], [16, 8], [32, -16], [32, 16]]) { const x = base + dx, y = 58 + dy; R(ctx, x, y, 8, 2, "#5a3068"); R(ctx, x + 3, y - 2, 3, 6, "#5a3068"); R(ctx, x + 9, y, 10, 1, "rgba(255,240,220,0.5)"); }
     }
-    return { blimpImg, init, moveBlimp, update, draw, back };
+    return { krain, blimpImg, init, moveBlimp, update, draw, back };
   }
   window.PopoDogfight = { create };
 })();

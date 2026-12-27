@@ -466,10 +466,41 @@
     b.ground(207, 235);
     b.goal(221);
     b.dog = {
+      dusk: true,
       rockets: [{ x0: 14, x1: 36, every: 2.6, ys: [11, 8] }, { x0: 122, x1: 143, every: 2.8, ys: [10, 6] }, { x0: 163, x1: 188, every: 2.9, ys: [8, 8, 6] }],
       planes: [{ at: 44, y: 10, passes: 2 }, { at: 131, y: 7, passes: 1 }, { at: 161, y: 5, passes: 2 }],
       blimps: [{ x: 76, y: 10, mode: "ferry", range: 11 }, { x: 103, y: 5, mode: "bomb", range: 8 }, { x: 158, y: 10, mode: "ride", range: 44 }],
     };
+  }
+
+  // ------------------------------------------------------------ 5-5 クレインぐんの 大ゆそうき (湊の アイデア)
+  // くもりの あやしい空。輸送機から ボム・ゼロワン・ドクロボム、前から ロケットン (js/yusouki.js, js/dogfight.js)
+  function levelYusou(b) {
+    b.start = { x: 3, y: 10 };
+    b.ground(0, 44);
+    b.tip(8, 10, ["あやしい 雲だポ…", "大きな 音が するポ!"]);
+    b.row(20, 8, "?B?"); b.row(34, 8, "BPB"); b.coins(26, 7, 4);
+    // 2. ゼロワンの パラシュート
+    b.ground(48, 78); b.coins(45, 7, 3); b.checkpoint(50);
+    b.row(58, 8, "B?B"); b.coins(66, 7, 5);
+    // 3. 雲わたり: ロケットン だけ
+    b.ground(82, 98); b.coins(79, 7, 3); b.checkpoint(84);
+    b.row(89, 8, "?P?");
+    b.clouds(101, 10, 6); b.clouds(109, 9, 6); b.clouds(117, 10, 7); b.coins(111, 5, 3); b.coins(119, 7, 3);
+    // 4. ドクロボム とうじょう
+    b.ground(126, 160); b.checkpoint(128); b.row(138, 8, "BPB"); b.coins(146, 7, 6);
+    // 5. ぜんいん とつげき! スターで けちらせ
+    b.ground(164, 206); b.coins(161, 7, 3); b.checkpoint(166); b.row(171, 8, "?S?");
+    for (let k = 0; k < 5; k++) b.coins(178 + k * 5, 8, 3);
+    b.ground(210, 235); b.coins(207, 7, 3);
+    b.goal(222);
+    b.dog = { rockets: [{ x0: 90, x1: 114, every: 3.1, ys: [9, 6, 8] }, { x0: 142, x1: 154, every: 4, ys: [11] }, { x0: 180, x1: 198, every: 3.6, ys: [11, 8] }], planes: [], blimps: [] };
+    b.yusou = { waves: [
+      { at: 13, to: 42, every: 2.1, max: 3, drops: "bbz", say: ["クレインぐん", "とうちゃくボム!"] },
+      { at: 53, to: 76, every: 2.2, max: 3, drops: "zbz" },
+      { at: 131, to: 158, every: 1.9, max: 4, drops: "dbzb", say: ["ドクロボムたち", "ゆけー!!"] },
+      { at: 168, to: 203, every: 0.95, max: 6, drops: "zbzdb", say: ["ぜんいん", "とつげきボムー!!"] },
+    ] };
   }
 
   // ------------------------------------------------------------ 1-4 毒沼
@@ -1264,6 +1295,7 @@
     { name: "5-2", title: "KAZE NO MICHI", jp: "びゅーびゅー かぜの みち", theme: "sora", width: 214, time: 400, music: "kaze", world: 5, build: levelKaze },
     { name: "5-3", title: "UFO CLOUD FLIGHT", jp: "ポポUFO くもの たび", theme: "sora", width: 250, time: 400, music: "kumoufo", world: 5, build: levelKumoUfo },
     { name: "5-4", title: "SKY DOGFIGHT", jp: "そらの だいくうせん", theme: "sora", width: 236, time: 400, music: "kusen", world: 5, build: levelKusen },
+    { name: "5-5", title: "KRAIN AIR FORCE", jp: "クレインぐんの 大ゆそうき", theme: "sora", width: 236, time: 400, music: "yusou", world: 5, build: levelYusou },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1300,6 +1332,7 @@
       swim: !!def.swim,
       kabe: !!def.kabe,
       ride: b.ride || null,
+      yusou: b.yusou || null, // 5-5 の 大ゆそうき (js/yusouki.js)
       dog: b.dog || null, // 5-4 の 飛行機たち (js/dogfight.js)
       cave: b.cave || null,
       king: b.king || null,
