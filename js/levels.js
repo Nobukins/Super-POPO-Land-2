@@ -437,6 +437,41 @@
     b.ride = { ufo: { x: 25, y: 11 }, land: 219, lock: 187, storm: 66, foes, powers };
   }
 
+  // ------------------------------------------------------------ 5-4 そらの だいくうせん (湊の アイデア: ロケットン・ドッグファイター・ブリンプ)
+  // しくみは js/dogfight.js
+  function levelKusen(b) {
+    b.start = { x: 3, y: 10 };
+    // 1. ロケットン
+    b.ground(0, 30);
+    b.tip(8, 10, ["ロケットンが とんでくるポ!", "上から ふめるポ!"]);
+    b.row(16, 8, "?B?");
+    b.ground(34, 60); b.coins(31, 7, 3);
+    b.row(40, 8, "BPB"); b.coins(50, 6, 4);
+    // 2. ドッグファイター
+    b.tip(45, 10, ["ワン! と ないたら", "たまを うってくるポ!"]);
+    // 3. ブリンプに のって わたる
+    b.ground(64, 74); b.coins(61, 7, 3); b.checkpoint(66);
+    b.tip(70, 10, ["ブリンプの せなかには", "のれるポ! 下は あぶないポ!"]);
+    b.coins(81, 6, 5);
+    // 4. ばくだんを よけて はしる。雲から せなかに のると コイン
+    b.ground(92, 118);
+    b.row(97, 8, "?"); b.clouds(101, 9, 3); b.coins(107, 2, 6);
+    b.enemy("gumi", 116);
+    // 5. ぜんぶ いっしょ
+    b.ground(122, 130); b.checkpoint(123); b.coins(119, 7, 3); b.row(126, 8, "S");
+    b.clouds(133, 10, 5); b.clouds(140, 8, 5); b.coins(141, 6, 3);
+    // 6. ブリンプ とっきゅう: のると しゅっぱつ!
+    b.ground(148, 156); b.checkpoint(149); b.row(152, 8, "P");
+    for (let k = 0; k < 9; k++) b.coins(166 + k * 4, k % 3 === 1 ? 5 : 7, 2);
+    b.ground(207, 235);
+    b.goal(221);
+    b.dog = {
+      rockets: [{ x0: 14, x1: 36, every: 2.6, ys: [11, 8] }, { x0: 122, x1: 143, every: 2.8, ys: [10, 6] }, { x0: 163, x1: 188, every: 2.9, ys: [8, 8, 6] }],
+      planes: [{ at: 44, y: 10, passes: 2 }, { at: 131, y: 7, passes: 1 }, { at: 161, y: 5, passes: 2 }],
+      blimps: [{ x: 76, y: 10, mode: "ferry", range: 11 }, { x: 103, y: 5, mode: "bomb", range: 8 }, { x: 158, y: 10, mode: "ride", range: 44 }],
+    };
+  }
+
   // ------------------------------------------------------------ 1-4 毒沼
   function levelSwamp(b) {
     b.start = { x: 3, y: 10 };
@@ -1228,6 +1263,7 @@
     { name: "5-1", title: "CLOUD WALK II", jp: "くものうえ ふたたび", theme: "sora", width: 216, time: 400, music: "sora", world: 5, build: levelSora },
     { name: "5-2", title: "KAZE NO MICHI", jp: "びゅーびゅー かぜの みち", theme: "sora", width: 214, time: 400, music: "kaze", world: 5, build: levelKaze },
     { name: "5-3", title: "UFO CLOUD FLIGHT", jp: "ポポUFO くもの たび", theme: "sora", width: 250, time: 400, music: "kumoufo", world: 5, build: levelKumoUfo },
+    { name: "5-4", title: "SKY DOGFIGHT", jp: "そらの だいくうせん", theme: "sora", width: 236, time: 400, music: "kusen", world: 5, build: levelKusen },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1264,6 +1300,7 @@
       swim: !!def.swim,
       kabe: !!def.kabe,
       ride: b.ride || null,
+      dog: b.dog || null, // 5-4 の 飛行機たち (js/dogfight.js)
       cave: b.cave || null,
       king: b.king || null,
       dokuro: b.dokuro || null,

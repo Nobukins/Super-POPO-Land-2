@@ -155,6 +155,11 @@
     // ポポUFO の 星の弾: ピュッ (たくさん 出るので 小さく みじかく)
     shot() { tone("square", 1400, ac.currentTime, 0.04, 0.07, sfxGain, 2200); },
     // ポポUFO が うきあがる: ふわわーん
+    wan() { // ドッグファイターの なきごえ
+      const t = ac.currentTime;
+      tone("sawtooth", 420, t, 0.09, 0.2, sfxGain, 250);
+      tone("square", 520, t + 0.02, 0.12, 0.12, sfxGain, 220);
+    },
     ufo() {
       const t = ac.currentTime;
       tone("sine", 300, t, 0.5, 0.25, sfxGain, 900);
@@ -335,6 +340,15 @@
       bass: "A2 . A3 A2 . A2 A3 . A2 . A3 A2 . A2 A3 . G2 . G3 G2 . G2 G3 . E2 . E3 E2 . E2 E3 . " +
         "F2 . F3 F2 . F2 F3 . F2 . F3 F2 . F2 F3 . E2 . E3 E2 . E2 E3 . E2 . E3 . A2 . A2 .",
       drums: "k h h s h h k h k h h s h k s h",
+    },
+    // 5-4 そらの だいくうせん: いさましい マーチ
+    kusen: {
+      bpm: 164,
+      lead: "E5 - B4 E5 G5 - F#5 E5 B5 - - A5 G5 - F#5 - A5 - E5 A5 C6 - B5 A5 B5 - - - . . B4 D5 " +
+        "E5 - B4 E5 G5 - A5 B5 D6 - - C6 B5 - A5 - C6 - B5 A5 G5 - F#5 D#5 E5 - - - E5 . . .",
+      bass: "E2 E3 . E2 E2 E3 . E2 G2 G3 . G2 G2 G3 . G2 A2 A3 . A2 A2 A3 . A2 B2 B3 . B2 B2 B3 . B2 " +
+        "E2 E3 . E2 E2 E3 . E2 G2 G3 . G2 G2 G3 . G2 A2 A3 . A2 B2 B3 . B2 E2 E3 . E2 E2 E2 E2 .",
+      drums: "k h s s k h s h k h s s k k s s",
     },
     // 5-3 ポポUFO くもの たび: ぐんぐん とぶ シューティングの 曲
     kumoufo: {

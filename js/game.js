@@ -216,6 +216,9 @@
   // ---- 5-3 の かみなり雲と ゴロゴロ大王 (js/goro.js)
   const goro = window.PopoGoro.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { puff, addCoin, hurt, tileAt, isSolid: (t) => isSolid(t), overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), shake: (s) => { L.shake = s; } } });
+  // ---- 5-4 の ロケットン・ドッグファイター・ブリンプ (js/dogfight.js)
+  const dog = window.PopoDogfight.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { puff, addCoin, addScore, hurt, tileAt, overlapsSolid, stompBounce, isSolid: (t) => isSolid(t), overlap: (a, b) => overlap(a, b) } });
   const worldLocal = (w, index) => Levels.worldInfo(w).findIndex((s) => s.index === index); // ワールド 5〜8
   const w4Local = (index) => Levels.WORLD4.indexOf(index);
   function openSnow(at, revealTo, arrive) {
@@ -410,6 +413,7 @@
     // 4-3: マジロボが お日さまに まほうを かける (いちど 見たら、やりなおしでは もう おこっている)
     L.senya = lv.senya ? senya.init(lv, fromCheckpoint && game.checkpoint !== null ? game.checkpoint : 0) : null;
     L.winds = lv.winds || []; L.vanes = lv.vanes || []; // 風 (js/sora.js)
+    dog.init(lv); // 5-4 の 飛行機たち (js/dogfight.js)
     L.gira = lv.gira ? gira.init(lv) : null;
     L.sun = lv.sunMagic ? sunInit((fromCheckpoint && game.checkpoint !== null) || game.sunCut === index) : null;
     L.bake = null; L.lantern = null;
@@ -3384,6 +3388,7 @@
   function updateLifts(dt) {
     for (const lf of L.lifts) {
       lf.t += dt;
+      if (lf.axis === "blimp") { dog.moveBlimp(lf, dt); continue; }
       if (lf.axis === "carpet") { senya.moveCarpet(lf, dt); continue; }
       const period = (lf.range * 2) / lf.speed;
       const phase = (lf.t % period) / period;
@@ -3716,6 +3721,7 @@
           if (L.world >= 5) sora.update(dt);
           if (L.sun) updateSun(dt);
           if (L.ride) updateRide(dt);
+          if (L.dog) dog.update(dt);
           if (L.king) updateKing(dt);
           if (L.gira) gira.update(dt);
           if (L.dokuro) updateDokuro(dt);
@@ -4747,6 +4753,7 @@
       ctx.fillStyle = gr; ctx.fillRect(0, 0, W, 170);
     }
     if (L.ride) goro.back();
+    if (L.dog) dog.back();
     ctx.save();
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
     if (L.camY) ctx.translate(0, -Math.round(L.camY));
@@ -4763,6 +4770,7 @@
     drawBoss();
     if (L.sun) drawSun();
     if (L.ride) drawRide();
+    if (L.dog) dog.draw();
     if (L.king) drawKing();
     if (L.gira) gira.draw();
     if (L.dokuro) drawDokuro();
