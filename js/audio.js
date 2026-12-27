@@ -458,6 +458,24 @@
         "C3 . . C3 . . G2 . C3 . . C3 . . G2 . F2 . . F2 . . E2 . A2 . . E2 A2 . . .",
       drums: "k . . h s . . h k . k h s . h .",
     },
+    // 5-6 かみなりの お城: ゴロゴロ ひくい 音の あやしい 曲
+    raijo: {
+      bpm: 132,
+      lead: "D5 . . F5 . . A5 - G#5 - . F5 D5 . . . D5 . . F5 . . A#5 - A5 - . F5 E5 . . . " +
+        "G5 . . A#5 . . D6 - C#6 - . A#5 G5 . . . F5 . E5 . C#5 . E5 . D5 - - - . . . .",
+      bass: "D2 . D3 . D2 . D3 . D2 . D3 . G#2 . A2 . D2 . D3 . D2 . D3 . A#2 . A#3 . A2 . A3 . " +
+        "G2 . G3 . G2 . G3 . A#2 . A#3 . A#2 . A#3 . A2 . A3 . A2 . A3 . D2 . D3 . D2 . A2 .",
+      drums: "k . h . s . h k k . h . s . h h",
+    },
+    // メタルポポとの たたかい: ガシャンガシャン 機械の 曲
+    metal: {
+      bpm: 166,
+      lead: "D5 D5 . D5 F5 . D5 . G#5 - G5 . F5 . D5 . D5 D5 . D5 F5 . A5 . C6 - B5 . G#5 . F5 . " +
+        "A#5 . A5 . F5 . A5 . G#5 . F5 . D5 . F5 . E5 G5 A#5 C#6 E6 . C#6 . D6 - - . D5 . . .",
+      bass: "D2 D3 D2 D3 D2 D3 D2 D3 G#2 G#3 G2 G3 F2 F3 D2 D3 D2 D3 D2 D3 D2 D3 D2 D3 F2 F3 G2 G3 G#2 G#3 A2 A3 " +
+        "A#2 A#3 A#2 A#3 A#2 A#3 A#2 A#3 D2 D3 D2 D3 D2 D3 D2 D3 A2 A3 A2 A3 A2 A3 A2 A3 D2 D3 D2 D3 D2 . D2 .",
+      drums: "k h s h k k s s",
+    },
     // ギラミッドとの たたかい
     gira: {
       bpm: 158,

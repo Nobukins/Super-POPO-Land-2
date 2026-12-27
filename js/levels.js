@@ -504,6 +504,36 @@
     ] };
   }
 
+  // ------------------------------------------------------------ 5-6 かみなりの お城 (ボスは 湊の メタルポポ)
+  // 雲が ピカピカ → かみなりが ドーン! (js/metal.js の traps)。さいごは メタルポポと たいけつ
+  function levelRaijo(b) {
+    b.start = { x: 3, y: 10 };
+    b.fill(0, 0, 167, 1, T.GROUND);
+    b.ground(0, 30);
+    b.tip(7, 10, ["かみなりの お城だポ!", "雲が 光ったら とまるポ!"]);
+    b.row(12, 8, "?P?"); b.coins(18, 9, 4);
+    // きえる 雲を ぴょんぴょん
+    b.toke(32, 11); b.toke(37, 10); b.coins(32, 8, 3); b.coins(37, 7, 3);
+    b.ground(41, 66); b.checkpoint(43);
+    b.coins(49, 9, 9); b.enemy("pata", 60);
+    b.fill(63, 10, 64, 11, T.HARD);
+    // うごく ゆか
+    b.lift(68, 10, 4, "x", 2, 30); b.lift(75, 9, 4, "x", 2, 30); b.coins(73, 6, 3);
+    b.ground(83, 112); b.checkpoint(85);
+    b.row(88, 8, "B?B?"); b.enemy("kara", 97); b.coins(100, 9, 9); b.enemy("toge", 110);
+    b.toke(113, 11);
+    b.ground(116, 167); b.checkpoint(118);
+    b.tip(121, 10, ["ボスは からだが 金ぞく!", "ふんでも カキーン だポ!"]);
+    b.row(123, 8, "P");
+    b.fill(127, 2, 127, 8, T.HARD); b.fill(150, 2, 150, 11, T.HARD);
+    b.metal = { x0: 127, x1: 150, traps: [
+      { x: 18 }, { x: 27, off: 1.6 }, // 1 本ずつ
+      { x: 49 }, { x: 53, off: 0.8 }, { x: 57, off: 1.6 }, // じゅんばんに
+      { x: 93, off: 1.6 }, { x: 101 }, { x: 104, off: 0.4 }, { x: 107, off: 0.8 }, // なみの ように
+    ] };
+    b.goal(157);
+  }
+
   // ------------------------------------------------------------ 1-4 毒沼
   function levelSwamp(b) {
     b.start = { x: 3, y: 10 };
@@ -1297,6 +1327,7 @@
     { name: "5-3", title: "UFO CLOUD FLIGHT", jp: "ポポUFO くもの たび", theme: "sora", width: 250, time: 400, music: "kumoufo", world: 5, build: levelKumoUfo },
     { name: "5-4", title: "SKY DOGFIGHT", jp: "そらの だいくうせん", theme: "sora", width: 236, time: 400, music: "kusen", world: 5, build: levelKusen },
     { name: "5-5", title: "KRAIN AIR FORCE", jp: "クレインぐんの 大ゆそうき", theme: "sora", width: 236, time: 400, music: "yusou", world: 5, build: levelYusou },
+    { name: "5-6", title: "THUNDER CASTLE", jp: "かみなりの お城", theme: "raijo", width: 168, time: 400, music: "raijo", world: 5, build: levelRaijo },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1343,6 +1374,7 @@
       dark: !!def.dark,
       senya: b.senya || null,
       gira: b.gira || null,
+      metal: b.metal || null, // 5-6 の かみなりと メタルポポ (js/metal.js)
       winds: b.winds,
       vanes: b.vanes,
       sunMagic: !!def.sunMagic,

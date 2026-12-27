@@ -203,6 +203,11 @@
     ctx, W, H, A, Input, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { setTile, sparkle, puff, addCoin, addScore, hurt, overlapsSolid, overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a) },
   });
+  // ---- 5-6 の かみなりと ボス メタルポポ (js/metal.js)
+  const metal = window.PopoMetal.create({
+    ctx, W, H, A, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { setTile, sparkle, puff, addCoin, addScore, hurt, overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a) },
+  });
   // ギラミッドを たおした: まちに 水が もどる ムービー → さばくの マップ
   function startGiraEnd(k) {
     try { localStorage.setItem("popo2.w4clear", "1"); } catch (e) { /* storage unavailable */ }
@@ -427,6 +432,7 @@
     yusou.init(lv); // 5-5 の 大ゆそうき (js/yusouki.js)
     dog.init(lv); // 5-4 の 飛行機たち (js/dogfight.js)
     L.gira = lv.gira ? gira.init(lv) : null;
+    L.metal = lv.metal ? metal.init(lv) : null;
     L.sun = lv.sunMagic ? sunInit((fromCheckpoint && game.checkpoint !== null) || game.sunCut === index) : null;
     L.bake = null; L.lantern = null;
     if (index === OBAKE && (obakeCleared || bakeDone)) {
@@ -1415,6 +1421,11 @@
       ["ジャマスルモノハ", "コナゴナニシテクレルワ"],
     ] },
     goro: { name: "ゴロゴロ大王", col: "#6a4ac8", up: 58, pages: [["ゴロゴロゴロ〜! この 空は", "オレさまの ものだゴロ!"], ["クレインさまの じゃまを する", "ポポは ビリビリに してやるゴロ!!"]] },
+    metal: { name: "メタルポポ", col: "#5a6484", up: 74, pages: [
+      ["ガガガ… メタルポポ、キドウ。", "クレインサマノ テキ、ハッケン。"],
+      ["ポポ ヲ ロックオン!!", "ドリルデ コナゴナ ダ!"],
+    ] },
+    metalEnd: { name: "メタルポポ", col: "#5a6484", up: 66, pages: [["ビリ… ビリビリ… ジブンノ", "カミナリデ… デンチギレ…"]] },
     giraEnd: { name: "ギラミッド", col: "#a87810", up: 56, pages: [["グオオ… オナカガ…", "ミズガ アフレルウウ〜!!"]] },
   });
   function bossTalk(id, body, onEnd) { L.bossTalk = { ...BOSS_TALK[id], body, onEnd, i: 0, t: 0 }; }
@@ -3664,6 +3675,7 @@
       Snd.play("pause");
       if (game.paused) Snd.stopMusic();
       else if (L.gira && !["wait", "done", "defeat"].includes(L.gira.state)) Snd.playMusic("gira");
+      else if (L.metal && !["wait", "done", "defeat"].includes(L.metal.state)) Snd.playMusic("metal");
       else if (L.ride && L.ride.bossOn) Snd.playMusic("boss");
       else if ((L.boss && L.boss.state !== "dying") || (L.king && L.king.state !== "wait" && L.king.state !== "defeat")) Snd.playMusic("boss");
       else Snd.playMusic(player.star > 0 ? "star" : L.music);
@@ -3738,6 +3750,7 @@
           if (L.yusou) yusou.update(dt);
           if (L.king) updateKing(dt);
           if (L.gira) gira.update(dt);
+          if (L.metal) metal.update(dt);
           if (L.dokuro) updateDokuro(dt);
           if (L.jellies.length) updateJellies(dt);
           if (L.awas.length) updateAwas(dt);
@@ -4742,6 +4755,7 @@
     if (L.tide && !(L.secretZone && player.x > L.secretZone * TILE)) drawTideMeter();
     if (L.senya) senya.drawHud();
     if (L.gira) gira.drawHud();
+    if (L.metal) metal.drawHud();
     if (L.ride) goro.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
@@ -4773,6 +4787,7 @@
     if (L.ride) goro.back();
     if (L.dog) dog.back();
     if (L.yusou) yusou.back();
+    if (L.metal) metal.back();
     ctx.save();
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
     if (L.camY) ctx.translate(0, -Math.round(L.camY));
@@ -4793,6 +4808,7 @@
     if (L.yusou) yusou.draw();
     if (L.king) drawKing();
     if (L.gira) gira.draw();
+    if (L.metal) metal.draw();
     if (L.dokuro) drawDokuro();
     if (L.jellies.length) drawJellies();
     if (L.icicles.length) drawIcicles();

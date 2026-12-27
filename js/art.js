@@ -193,6 +193,16 @@
       pipe: "#4ab8f0", pipeDark: "#1a5a9a", pipeLight: "#c8f4ff",
       lift: "#5ac8c0", liftDark: "#1a6a6a",
     },
+    // かみなりの お城 (5-6): むらさきの 石と 金ぞく
+    raijo: {
+      bands: ["#16122e", "#1c1838", "#221e42", "#28244c", "#2e2a56"],
+      ground: "#5a5a88", groundDark: "#2e2c52", groundLight: "#8484b4",
+      top: "#a8a8d0", topDark: "#5a5a88", topLight: "#e0e0ff",
+      brick: "#6a5aa0", brickDark: "#2e2454", brickLight: "#a090d8",
+      hard: "#a0a8c0", hardDark: "#4a4e68", hardLight: "#e8ecfa",
+      pipe: "#ffc83a", pipeDark: "#9a6a10", pipeLight: "#fff0a0",
+      lift: "#ffe14a", liftDark: "#a87a10",
+    },
     // オバケやしき (3-3): むらさきの かべ紙、木の ゆかに 赤い じゅうたん
     obake: {
       bands: ["#120a22", "#170d2c", "#1c1034", "#21133c", "#261644"],
@@ -893,6 +903,26 @@
     });
   }
 
+  // かみなりの お城の かべ: 大きな まどの むこうに あらしの 空
+  function raijoLayer() {
+    return paint(384, 224, (g, p, r) => {
+      for (let y = 0; y < 14; y++) for (let x = -1; x < 12; x++) { const bx = x * 32 + (y % 2) * 16, by = y * 16; r(bx, by, 31, 15, hash(x + 9, y) % 4 ? "#2a2650" : "#312c5a"); r(bx, by, 31, 1, "#3a3568"); r(bx, by + 15, 32, 1, "#1a1636"); }
+      for (const x0 of [40, 168, 296]) { // まど
+        const w = 56;
+        const arch = (y) => (y < 28 ? Math.round(28 - Math.sqrt(784 - (28 - y) ** 2)) : 0);
+        for (let y = 0; y < 100; y++) r(x0 + arch(y) - 4, 55 + y, w - arch(y) * 2 + 8, 4, "#14102a");
+        for (let y = 0; y < 100; y++) { const q = arch(y); r(x0 + q, 58 + y, w - q * 2, 1, y < 34 ? "#4a4684" : y < 66 ? "#5c589c" : "#7470b0"); }
+        for (const [cx, cy, rr] of [[12, 34, 11], [28, 28, 14], [44, 36, 11], [20, 74, 9], [38, 78, 10]]) for (let d = -rr * 0.6; d <= rr * 0.6; d++) { const q = Math.round(rr * Math.sqrt(1 - (d / (rr * 0.65)) ** 2)); const a = Math.max(x0 + 1, x0 + cx - q), b = Math.min(x0 + w - 1, x0 + cx + q); r(a, 58 + cy + Math.round(d), b - a, 1, d > 2 ? "#343064" : "#3e3a74"); }
+        if (x0 !== 168) [[0, 0], [-3, 5], [-6, 10], [0, 12], [-3, 17], [-6, 22], [-9, 27]].forEach(([a, b]) => r(x0 + 34 + a, 100 + b, 4, 6, "#ffe88a"));
+        r(x0 + w / 2 - 2, 58, 4, 100, "#14102a"); r(x0, 106, w, 4, "#14102a"); r(x0 - 6, 156, w + 12, 7, "#14102a"); r(x0 - 5, 157, w + 10, 4, "#6a669c");
+      }
+      for (const x of [118, 246, 374]) for (const q of [x, x - 384]) { // 金ぞくの はしらと いなずま マーク
+        r(q - 12, 30, 24, 194, "#14102a"); r(q - 10, 30, 20, 194, "#4a4878"); r(q - 8, 30, 4, 194, "#6a68a0");
+        r(q - 14, 92, 28, 26, "#14102a"); r(q - 12, 94, 24, 22, "#5e5c90"); r(q, 96, 5, 7, "#ffd23a"); r(q - 5, 102, 11, 4, "#ffd23a"); r(q - 5, 106, 5, 7, "#ffd23a");
+      }
+    });
+  }
+
   // せんやの さばく: ほし、三日月、たまねぎ やねの まちの かげ (まどの あかり)
   function arabianSkyLayer() {
     return paint(512, 224, (g, p, r) => {
@@ -959,6 +989,8 @@
       layers.push({ c: pondLayer(), par: 0.3, y: 0 });
     } else if (themeName === "pyramid") {
       layers.push({ c: pyramidLayer(), par: 0.5, y: 0 });
+    } else if (themeName === "raijo") {
+      layers.push({ c: raijoLayer(), par: 0.4, y: 0 });
     } else if (themeName === "icecave") {
       layers.push({ c: iceCaveLayer(false), par: 0.2, y: 0 });
       layers.push({ c: iceCaveLayer(true), par: 0.45, y: 0 });

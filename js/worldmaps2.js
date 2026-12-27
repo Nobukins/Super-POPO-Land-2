@@ -371,6 +371,9 @@
       else if (world === 5 && i === 2) { const b = Math.sin(t * 2) * 2, q = Math.floor(t * 6); ell(ctx, x, y - 15 + b, 6, 5, O); ell(ctx, x, y - 15 + b, 5, 4, "#a8f0ff"); ell(ctx, x, y - 11 + b, 12, 4, O); ell(ctx, x, y - 11 + b, 11, 3, "#c8cce0"); for (let k = -1; k < 2; k++) R(ctx, x + k * 6 - 1, y - 11 + b, 3, 2, (q + k) % 3 ? "#ff69b4" : "#ffe14a"); }
       else if (world === 5 && i === 3) { const b = Math.sin(t * 3) * 2; R(ctx, x + 5, y - 22 + b, 5, 7, O); R(ctx, x + 6, y - 21 + b, 3, 6, "#ff5a4a"); ell(ctx, x, y - 13 + b, 11, 5, O); ell(ctx, x, y - 13 + b, 10, 4, "#8aa8d8"); ell(ctx, x - 7, y - 13 + b, 4, 4, O); ell(ctx, x - 7, y - 13 + b, 3, 3, "#f0c080"); R(ctx, x - 11, y - 13 + b, 2, 2, O); R(ctx, x - 8, y - 15 + b, 1, 3, O); R(ctx, x - 5, y - 16 + b, 2, 5, "#a8683a"); R(ctx, x, y - 11 + b, 7, 2, "#c8dcf8"); }
       else if (world === 5 && i === 4) { const b = Math.sin(t * 2) * 1.5, q = (t * 0.7) % 1; cloud(ctx, x - 2, y - 24, 7, "#6a6480"); R(ctx, x - 14, y - 25 + b, 5, 8, O); ell(ctx, x, y - 17 + b, 14, 5, O); ell(ctx, x, y - 17 + b, 13, 4, "#6a6488"); R(ctx, x + 5, y - 19 + b, 5, 2, "#ffe14a"); R(ctx, x - 10, y - 15 + b, 18, 1, "#c83a4a"); ell(ctx, x - 2, y - 11 + q * 9, 2, 2, O); }
+      else if (world === 5 && i === 5) { // 5-6: いりぐちの 前に メタルポポ
+        const im = window.PopoChars.img("metalpopo", 0, true); ctx.drawImage(im, x + 9, y - 19, 24, 24);
+      }
       A.drawText(ctx, world + "-" + (i + 1), x, y + 6, "#ffffff", { align: "center", outline: O });
     }
     function label(s, x, y, c, align = "left") {
