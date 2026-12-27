@@ -298,7 +298,7 @@
       R(x - 14, y - 34, 4, 2, L); R(x + 1, y - 33, 4, 2, L);
       R(x + 17, y - 26, 2, 8, O); // しっぽ
       // くび (前へ のびて、のどが かわいて あたまが さがる)
-      for (let k = 0; k < 12; k++) { const nx = x - 20 - k * 0.9, ny = y - 26 + k * 0.6 + (k > 6 ? (k - 6) * 0.8 : 0) + b * (k / 12); R(nx - 1, ny - 3, 6, 7, O); R(nx, ny - 2, 4, 5, C); }
+      for (const line of [true, false]) for (let k = 0; k < 12; k++) { const nx = x - 20 - k * 0.9, ny = y - 26 + k * 0.6 + (k > 6 ? (k - 6) * 0.8 : 0) + b * (k / 12); if (line) R(nx - 1, ny - 3, 6, 7, O); else R(nx, ny - 2, 4, 5, C); }
       const hx = x - 33, hy = y - 13 + b;
       ell(hx, hy, 8, 5, O); ell(hx, hy, 7, 4, C);
       ell(hx - 6, hy + 1, 3, 3, O); ell(hx - 6, hy + 1, 2, 2, L); // はな さき

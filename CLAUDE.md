@@ -57,6 +57,7 @@ docs/ideas.md       これから入れたいアイデア (II の試作から持�
 - 遊ぶ: `python3 -m http.server 8000` → `http://localhost:8000/`
 - 画面写真: Playwright (`require('playwright')`、インストール不要) でページを開き、キー入力を送って写真を撮り、自分の目で見る
 - ステージ全景: `node tools/export_stage_maps.js` → `assets/stage_maps/`
+- キャラ大ずかん: `node tools/make_character_sheet.js` → `assets/characters_all.png` (新キャラを 入れたら 作りなおす)
 - 1 ファイル版: `python3 tools/build_single.py` → `dist/super-popo-land-2.html`
 - コンソールのエラーが 0 であること
 
