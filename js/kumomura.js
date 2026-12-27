@@ -26,9 +26,9 @@
     { x: 672, range: 14, speed: 26, pal: { 0: "#fff07a", 2: "#d8a82a" }, name: "ほしあつめの 子ども", stars: true, talk: [] },
     { x: 1000, range: 0, kind: "moko", from: 3, name: "もこもこ大王",
       talk: ["もこ〜。まえは ゴロゴロ大王\nだった もこ。", "おこるのを やめたら、\nからだが 白く なったもこ。\nふわふわで きもちいいもこ〜。"] },
-    { x: 1082, range: 0, kind: "pata", name: "パタ",
-      talk: ["パタパタ〜♪\nこの村は かぜが\nきもちいいね！", "5-4では ロケットンや\nドッグファイターが とんでるよ。\n気をつけてね！"],
-      clear: ["パタパタ〜♪\nにじの すべりだいで\nジャングルに 行けるよ！"] },
+    { x: 1086, range: 0, kind: "pata", name: "パタの カップル", // むらさきの パタと、ピンクの パタ (メス)
+      talk: [{ n: "パタ (メス)", s: "パタパタ〜♪\nわたしたち、\nラブラブなの！" }, { n: "パタ", s: "て、てれるパタ…\nでも だいすきパタ！" }, { n: "パタ (メス)", s: "かみなりが やんだら、\nふたりで にじを\n見に いきたいな〜。" }],
+      clear: [{ n: "パタ (メス)", s: "見て、にじよ！\nとっても きれい〜！" }, { n: "パタ", s: "き、きみの ほうが\nきれいパタ…！" }, { n: "パタ (メス)", s: "きゃ〜っ！\nだいすき〜♪" }] },
     { x: 1150, range: 0, kind: "metal", from: 6, name: "メタルポポ",
       talk: ["ガガガ… デンチ ヲ\nカエテ モラッタ。", "イマハ 村ノ デンキ ヲ\nツクッテ イル。", "ポポ… アリガトウ。\nガガガ。"] },
     { x: 1212, range: 0, pal: { 0: "#d0d8e8", 2: "#8090b0" }, gear: "lincoln", name: "村の 長",
@@ -208,6 +208,11 @@
       });
     }
     function collar(x, y) { for (const [g, c] of [[1, O], [0, "#ffffff"]]) for (let k = 0; k < 5; k++) ell(x + 7 + k * 4.4, y + 21, 2 + g, 2 + g, c); }
+    let pataArt = null;
+    function heart(x, y, r) { // ハート
+      for (const [g, c] of [[1, O], [0, "#ff5a8a"]]) { ell(x - r, y - r * 0.4, r + g, r + g, c); ell(x + r, y - r * 0.4, r + g, r + g, c); for (let k = 0; k <= r * 2 + g; k++) { const w = r * 2 + g - k; R(x - w, y + k, w * 2 + 1, 1, c); } }
+      R(x - r - 1, y - r, 2, 1, "#ffffff");
+    }
     function drawNpc(n) {
       const sx = n.cx - st.cam;
       if (sx < -60 || sx > W + 60) return;
@@ -220,9 +225,20 @@
         R(x - 8, y - 26, 17, 7, O); R(x - 7, y - 22, 15, 3, "#ffd23a"); for (const dx of [-7, -1, 5]) R(x + dx, y - 25, 3, 4, "#ffd23a");
         return;
       }
+      if (n.kind === "pata") { // ふたりで ふわふわ。ときどき くっついて 大きな ハート
+        pataArt = pataArt || A.buildEnemies().pata;
+        const she = window.PopoChars.img("pata2", Math.floor(st.t * 6) % 2, true), he = pataArt[Math.floor(st.t * 8) % 2].l;
+        const q = st.t % 6, near = q > 3.6 && q < 5.2 ? Math.sin((q - 3.6) / 1.6 * Math.PI) : 0, b = Math.sin(st.t * 3) * 4;
+        const y = GROUND - 26 + b * (1 - near);
+        ctx.drawImage(she, Math.round(sx - 22 + near * 4 - she.width / 2), Math.round(y - she.height / 2));
+        ctx.drawImage(he, Math.round(sx + 19 - near * 5 - 16), Math.round(GROUND - 26 - b * (1 - near) - 16), 32, 32);
+        for (let k = 0; k < 3; k++) { const u = (st.t * 0.4 + k / 3) % 1; ctx.globalAlpha = 1 - u; heart(sx - 2 + Math.sin(u * 6 + k * 2) * 7, GROUND - 46 - u * 26, 2); ctx.globalAlpha = 1; }
+        if (near > 0.5) heart(sx - 2, GROUND - 52, 4);
+        return;
+      }
       if (n.kind) {
-        const im = window.PopoChars.img(n.kind === "pata" ? "pata2" : "metalpopo", Math.floor(st.t * 6) % 2, n.face < 0);
-        const y = n.kind === "pata" ? GROUND - im.height - 12 + Math.sin(st.t * 4) * 5 : GROUND - im.height + 3;
+        const im = window.PopoChars.img("metalpopo", Math.floor(st.t * 6) % 2, n.face < 0);
+        const y = GROUND - im.height + 3;
         if (n.kind === "metal") { // でんきの まち灯り に つながっている
           line(sx + 12, GROUND - 30, sx + 34, GROUND - 44, 1, O); ell(sx + 34, GROUND - 50, 14, 14, "rgba(255,240,140,0.3)"); R(sx + 33, GROUND - 44, 3, 48, O); ell(sx + 34, GROUND - 50, 6, 6, O); ell(sx + 34, GROUND - 50, 5, 5, Math.floor(st.t * 9) % 12 ? "#fff29a" : "#ffffff");
         }
@@ -244,13 +260,13 @@
       text(label, x, GROUND - 79, "#2a6ac8");
     }
     function bubble(t) {
-      const lines = t.lines[t.i].split("\n"); ctx.font = JP_FONT;
-      const w = Math.max(ctx.measureText(t.name).width, ...lines.map((l) => ctx.measureText(l).width)) + 16, h = lines.length * 15 + 22;
+      const cur = t.lines[t.i], who = cur.n || t.name, lines = (cur.s || cur).split("\n"); ctx.font = JP_FONT;
+      const w = Math.max(ctx.measureText(who).width, ...lines.map((l) => ctx.measureText(l).width)) + 16, h = lines.length * 15 + 22;
       const bx = Math.max(4, Math.min(W - w - 4, Math.round(t.x - st.cam - w / 2))), by = Math.max(22, GROUND - 34 - t.up - h - 14);
       R(bx - 1, by - 1, w + 2, h + 2, O); R(bx, by, w, h, "#ffffff");
       const tx = Math.max(bx + 6, Math.min(bx + w - 10, SX(t.x)));
       R(tx - 1, by + h, 8, 2, O); R(tx, by + h + 2, 5, 2, O); R(tx, by + h, 6, 1, "#ffffff"); R(tx + 1, by + h + 1, 4, 2, "#ffffff");
-      ctx.textBaseline = "top"; ctx.textAlign = "left"; ctx.fillStyle = "#c8407a"; ctx.fillText(t.name, bx + 8, by + 4);
+      ctx.textBaseline = "top"; ctx.textAlign = "left"; ctx.fillStyle = "#c8407a"; ctx.fillText(who, bx + 8, by + 4);
       ctx.fillStyle = O; lines.forEach((l, i) => ctx.fillText(l, bx + 8, by + 19 + i * 15));
       if (Math.floor(st.t * 3) % 2 === 0) { R(bx + w - 9, by + h - 6, 5, 2, "#c8407a"); R(bx + w - 8, by + h - 4, 3, 2, "#c8407a"); }
     }
