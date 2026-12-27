@@ -112,10 +112,25 @@
   try { w3Cleared = localStorage.getItem("popo2.w3clear") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ワールド 4 ポポさばく (js/beachmap.js の kind: "desert")
   const W4_JP = ["さらさら さばくの みち", "ながれる すなの たに", "おこった おひさま", "せんやの じゅうたん", "とうぞくの どうくつ", "ギラミッドの ピラミッド"];
+  // ---- ワールド 5〜8 の マップ (js/worldmaps2.js)。ステージは これから
+  const maps2 = {};
+  for (const w of [5, 6, 7, 8]) {
+    maps2[w] = window.PopoWorldMaps2.create({
+      world: w, ctx, W, H, A, Input, Snd, stages: Levels.worldInfo(w),
+      popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
+      crane: (t) => window.PopoChars && PopoChars.img("crane", Math.floor(t * 2) % 2),
+    });
+  }
+  function openWorld(w, at, arrive) {
+    game.mode = "world" + w;
+    game.modeTime = 0;
+    maps2[w].open(at, arrive);
+  }
   const desertMap = window.PopoBeachMap.create({
     kind: "desert", ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
     stages: Levels.world4Info.map((s, i) => ({ ...s, jp: W4_JP[i] || "" })),
+    nextOpen: () => { try { return localStorage.getItem("popo2.w4clear") === "1" || maps2[5].isOpen; } catch (e) { return false; } }, // 4-6 の あと、水ばしらで そらじまへ
     // ポポすなまち (4-1 から ↓)。4-1 を クリアすると 行ける
     town: { open: () => w41Cleared, title: "POPO SUNAMACHI", jp: "水が なくて こまる まち" },
     secret: { index: -7, name: "", title: "ARABIAN CASTLE", jp: "アラビアンな お城", hint: "↑: アラビアンな お城" },
@@ -3811,12 +3826,24 @@
       case "desert": {
         const pick = desertMap.update(dt, tap);
         if (pick === -2) openSnow(Levels.WORLD3.length - 1); // 道を もどって ゆきやまへ
+        else if (pick === -4) openWorld(5, -1, true); // 水ばしらに のって そらじまへ
         else if (pick === -6) openSunamachi(); // ポポすなまちへ
         else if (pick === -7) openShiro(); // アラビアンな お城へ
         else if (pick >= 0) {
           game.levelIndex = pick;
           game.checkpoint = null;
           if (movie.has(Levels.build(pick).name)) startMovie(); else startIntro();
+        }
+        break;
+      }
+      case "world5": case "world6": case "world7": case "world8": {
+        const w = Number(game.mode.slice(5)), pick = maps2[w].update(dt, tap);
+        if (pick === -2) { if (w === 5) openDesert(Levels.WORLD4.length - 1); else openWorld(w - 1, maps2[w - 1].LAST); } // まえの ワールドへ
+        else if (pick === -4) openWorld(w + 1, -1, true); // つぎの ワールドへ
+        else if (pick >= 0) {
+          game.levelIndex = pick;
+          game.checkpoint = null;
+          startIntro();
         }
         break;
       }
@@ -5720,6 +5747,7 @@
       case "beach": beachMap.draw(); return;
       case "snow": snowMap.draw(); return;
       case "desert": desertMap.draw(); return;
+      case "world5": case "world6": case "world7": case "world8": maps2[Number(game.mode.slice(5))].draw(); return;
       case "village": village.draw(); return;
       case "harbor": harbor.draw(); return;
       case "sekisho": sekisho.draw(); return;
@@ -5822,7 +5850,7 @@
   }
 
   // デバッグ・テスト用
-  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, sunamachi, openSunamachi, shiro, openShiro, senya, movie, beachMap, snowMap, desertMap, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
+  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, sunamachi, openSunamachi, shiro, openShiro, senya, movie, beachMap, snowMap, desertMap, maps2, openWorld, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
 
   requestAnimationFrame(frame);
 })();

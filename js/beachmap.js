@@ -52,8 +52,9 @@
     },
     desert: {
       world: 4, name: "ポポさばく", saveKey: "popo2.w4", openKey: "popo2.world4", music: "desertMap",
-      back: { title: "TO WORLD 3", jp: "みちで ゆきやまへ" }, nextJp: "", label: [14, 180],
-      DOCK: { x: 26, y: 150 }, NEXT: null, road: "left", // 左の はしから 道が 入ってくる (ゆきやまへ もどる 道)
+      back: { title: "TO WORLD 3", jp: "みちで ゆきやまへ" }, nextJp: "→: 水ばしらで そらへ", label: [14, 180],
+      DOCK: { x: 26, y: 150 }, NEXT: { x: 352, y: -20 }, nextRoad: true, nextWater: true, // 4-6 の あと、水ばしらに のって そらじまへ
+      road: "left", // 左の はしから 道が 入ってくる (ゆきやまへ もどる 道)
       NODES: [
         { x: 84, y: 156, bend: -12 }, { x: 140, y: 118, bend: 12 }, { x: 204, y: 150, bend: -14 },
         { x: 262, y: 112, bend: 10 }, { x: 316, y: 150, bend: -10 }, { x: 352, y: 104, bend: 0 },
@@ -994,7 +995,11 @@
       }
       // ゆきやまの 入り口の 道 (下へ ポポ諸島へ)
       if (K.road) drawPath(0, 1, false, roadPoint);
-      if (K.nextRoad && NEXT) drawPath(0, 1, !nextOpen(), nextPoint); // つぎの ワールドへの 道
+      if (K.nextWater && nextOpen()) { // ピラミッドの てっぺんから 空への 水ばしら
+        const x = NEXT.x, b = NODES[NODES.length - 1].y - 20;
+        ctx.fillStyle = "#1a5a9a"; ctx.fillRect(x - 6, 18, 13, b - 18); ctx.fillStyle = "#4ab8f0"; ctx.fillRect(x - 5, 18, 11, b - 18); ctx.fillStyle = "#c8f4ff"; ctx.fillRect(x - 3, 18, 3, b - 18);
+        for (let k = 0; k < 5; k++) { ctx.fillRect(x + 3, 18 + (400 - Math.floor(t * 50) % 80 + k * 16) % (b - 18), 1, 5); ctx.fillRect(x + Math.round(Math.sin(t * 7 + k * 2) * 9), b - 2 - k % 3 * 2, 2, 2); }
+      } else if (K.nextRoad && NEXT && !K.nextWater) drawPath(0, 1, !nextOpen(), nextPoint); // つぎの ワールドへの 道
       if (TOWN) drawPath(0, 1, !townOpen(), townPoint); // まちへの 道
       // ひみつの 道
       if (SEC && (secretOpen || st.sreveal)) {
@@ -1059,7 +1064,7 @@
           frame = "jump";
           py -= Math.sin(Math.min(1, st.enterT / 0.5) * Math.PI) * 14;
         }
-        if (st.sail && K.nextRoad) { const q = nextPoint(Math.min(1, st.sail.t / 1.4)); px = q.x; py = q.y; frame = "walk_right" + (Math.floor(t * 8) % 2 ? 1 : 2); }
+        if (st.sail && K.nextRoad) { const q = nextPoint(Math.min(1, st.sail.t / 1.4)); px = q.x; py = q.y; frame = K.nextWater ? "jump" : "walk_right" + (Math.floor(t * 8) % 2 ? 1 : 2); }
         else if (st.sail) { const k = Math.min(1, st.sail.t / 0.5); px += (NEXT.x - 8 - px) * k; py += (NEXT.y - 4 - py) * k; }
         const hop = st.walk || st.north || st.boat || st.sail || st.enterT >= 0 ? 0 : Math.abs(Math.sin(t * 3)) * 2;
         ctx.drawImage(A.popoFrame(frame, "normal", null), Math.round(px - 16), Math.round(py - 30 - hop), 32, 32);

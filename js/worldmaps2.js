@@ -1,0 +1,417 @@
+// ワールド 5〜8 の マップ
+//   5 ポポそらじま (空に うかぶ 島) / 6 ポポジャングル / 7 ポポかざん / 8 クレインの メカこうじょう
+// 4-6 を クリアすると、ピラミッドの 水ばしらに のって そらじまへ 行ける。
+// まだ ステージの ない 点は「?」の かんばん。ステージが できるまでは、じゆうに あるいて つぎの ワールドまで 行ける。
+// ステージを 作ったら、クリアするまで その 先へは 行けなくなる (popo2.w5done などに クリアした 数を おぼえる)
+// 使い方 (game.js から): const m = PopoWorldMaps2.create({ world: 5, ctx, W, H, A, Input, Snd, stages })
+//   m.open(at, arrive) / m.update(dt, tap) → ステージの index、まえの ワールドなら -2、つぎの ワールドなら -4、ほかは -1 / m.draw() / m.clear(k)
+(() => {
+  "use strict";
+  const FONT = '12px "DotGothic16", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Meiryo", "IPAGothic", sans-serif';
+  const O = "#1a1030";
+  const HOLD = "まだ ひみつの ステージ";
+
+  // IN: 入ってくる 道の はし、DOCK: 入り口、NODES: [x, y, 道の まがり]、OUT: 出ていく 道の はし
+  const WORLDS = {
+    5: { name: "ポポそらじま", title: "SKY ISLANDS", music: "skyMap", back: "水ばしらで さばくへ", next: "→: にじで ジャングルへ", label: [282, 184], IN: [30, 226], DOCK: [30, 176], OUT: [400, 150],
+      NODES: [[78, 144, -10], [128, 98, 12], [178, 150, -10], [232, 104, 14], [288, 146, -8], [338, 88, -14]] },
+    6: { name: "ポポジャングル", title: "JUNGLE", music: "jungleMap", back: "にじで そらじまへ", next: "→: けむりの 山へ", label: [284, 186], IN: [-16, 44], DOCK: [26, 88], OUT: [402, 128],
+      NODES: [[70, 118, 10], [108, 170, -8], [184, 146, 12], [234, 178, -8], [280, 134, -8], [338, 112, 6]] },
+    7: { name: "ポポかざん", title: "VOLCANO", music: "volcanoMap", back: "みちで ジャングルへ", next: "→: てつの はしで こうじょうへ", label: [10, 186], IN: [-16, 128], DOCK: [24, 128], OUT: [402, 104],
+      NODES: [[70, 146, 8], [118, 178, -6], [168, 146, 8], [220, 178, -8], [276, 152, -14], [306, 106, -6]] },
+    8: { name: "クレインの メカこうじょう", title: "CRANE FACTORY", music: "factoryMap", back: "てつの はしで かざんへ", next: "", label: [10, 186], IN: [-16, 150], DOCK: [22, 150], OUT: null,
+      NODES: [[68, 172, -6], [112, 130, 8], [164, 172, -8], [212, 130, 8], [262, 172, -6], [318, 140, 0]] },
+  };
+
+  function hash(a, b) {
+    let h = (a * 374761393 + b * 668265263) | 0;
+    h = (h ^ (h >>> 13)) * 1274126177;
+    return ((h ^ (h >>> 16)) >>> 0) % 1000 / 1000;
+  }
+  const mix = (a, b, k) => {
+    const p = (h, i) => parseInt(h.slice(i, i + 2), 16), q = (i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * k).toString(16).padStart(2, "0");
+    return "#" + q(1) + q(3) + q(5);
+  };
+  const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  function ell(g, x, y, rx, ry, c) { // カクカクの まる (ドット絵)
+    g.fillStyle = c;
+    for (let dy = -Math.floor(ry); dy <= ry; dy++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy / (ry + 0.5)) ** 2))); g.fillRect(Math.round(x) - w, Math.round(y) + dy, w * 2 + 1, 1); }
+  }
+  function bands(g, y0, y1, a, b, W, step = 6) { for (let y = y0; y < y1; y += step) R(g, 0, y, W, step, mix(a, b, (y - y0) / (y1 - y0))); }
+  function line(g, x0, y0, x1, y1, w, c) { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0))); for (let i = 0; i <= n; i++) R(g, x0 + (x1 - x0) * i / n - w / 2, y0 + (y1 - y0) * i / n - w / 2, w, w, c); }
+
+  function create(env) {
+    const { world, ctx, W, H, A, Input, Snd } = env;
+    const stages = env.stages || [];
+    const K = WORLDS[world], N = K.NODES, LAST = N.length - 1;
+    const load = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } };
+    let done = Number(load("popo2.w" + world + "done")) || 0;
+    let isOpen = load("popo2.world" + world) === "1";
+    const st = { at: -1, t: 0, walk: null, go: null, enterT: -1, msg: 0 };
+    let ground = null, props = null;
+
+    const passed = (i) => i < 0 || i >= stages.length || i < done; // ここの 先へ 行けるか
+    const reach = (i) => { for (let k = 0; k < i; k++) if (!passed(k)) return false; return true; };
+    const pos = (i) => (i < 0 ? K.DOCK : N[i]);
+    function curve(a, b, bend, u) {
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 + bend, v = 1 - u;
+      return [v * v * a[0] + 2 * v * u * mx + u * u * b[0], v * v * a[1] + 2 * v * u * my + u * u * b[1]];
+    }
+    // seg: -2 = 入ってくる 道、-1 = 入り口 → 1、LAST = つぎの ワールドへ
+    const segs = [];
+    for (let s = -2; s <= LAST; s++) if (s < LAST || K.OUT) segs.push(s);
+    function point(s, u) {
+      if (s === -2) return curve(K.IN, K.DOCK, world === 6 ? -14 : 0, u);
+      if (s === LAST) return curve(N[LAST], K.OUT, world === 5 ? -46 : 0, u);
+      return curve(pos(s), N[s + 1], s < 0 ? 6 : N[s][2], u);
+    }
+    const route = []; // 道の 点 (木や 岩を 道に おかない ため)
+    for (const s of segs) for (let u = 0; u <= 1; u += 0.05) route.push(point(s, u));
+    const far = (x, y, d) => route.every((p) => Math.hypot(p[0] - x, (p[1] - y) * 1.3) > d);
+
+    function open(at, arrive) {
+      Object.assign(st, { at: at === undefined ? -1 : Math.min(at, LAST), t: 0, walk: null, enterT: -1, msg: 0, go: arrive ? { seg: -2, dir: 1, t: 0 } : null });
+      if (!reach(st.at)) st.at = Math.min(done, LAST);
+      if (!isOpen) { isOpen = true; store("popo2.world" + world, "1"); }
+      Snd.playMusic(K.music);
+    }
+    function clear(k) { if (k + 1 > done) { done = k + 1; store("popo2.w" + world + "done", String(done)); } }
+
+    function update(dt, tap) {
+      st.t += dt;
+      if (st.msg > 0) st.msg -= dt;
+      if (st.go) {
+        st.go.t += dt / 1.4;
+        if (st.go.t < 1.12) return -1;
+        const g = st.go;
+        if (g.seg === -2 && g.dir > 0) { st.go = null; return -1; }
+        return g.seg === -2 ? -2 : -4;
+      }
+      if (st.enterT >= 0) { st.enterT += dt; return st.enterT > 0.7 ? stages[st.at].index : -1; }
+      if (st.walk) {
+        st.walk.t += dt / 0.55;
+        if (st.walk.t >= 1) { st.at = st.walk.to; st.walk = null; Snd.play("select"); }
+        return -1;
+      }
+      const A1 = st.t > 0.3 && (Input.pressed("jump") || Input.pressed("start") || tap);
+      if (Input.pressed("right") || Input.pressed("up")) {
+        if (!passed(st.at)) Snd.play("bump");
+        else if (st.at < LAST) st.walk = { from: st.at, to: st.at + 1, t: 0 };
+        else if (K.OUT) { st.go = { seg: LAST, dir: 1, t: 0 }; Snd.play(world === 5 ? "ufo" : "select"); }
+      } else if (Input.pressed("left") || Input.pressed("down") || (A1 && st.at < 0)) {
+        if (st.at >= 0) st.walk = { from: st.at, to: st.at - 1, t: 0 };
+        else { st.go = { seg: -2, dir: -1, t: 0 }; Snd.play(world === 5 ? "splash" : "select"); }
+      } else if (A1) {
+        if (st.at < stages.length) { st.enterT = 0; Snd.stopMusic(); Snd.play("appear"); } else { st.msg = 1.8; Snd.play("bump"); }
+      }
+      return -1;
+    }
+
+    // ================================================================ ワールド 5 そらじま
+    const ISLES = [...N.map((n, i) => [n[0], n[1] + 2, i === 5 ? 34 : 27, i === 5 ? 34 : 26]), [66, 62, 15, 16], [196, 58, 12, 13], [384, 184, 24, 22], [236, 186, 13, 12]];
+    function isle(g, x, y, rx, h) {
+      for (let d = h; d >= 0; d--) { // 下の 岩 (とがっていく)
+        const w = Math.round(rx * Math.pow(1 - d / (h + 1), 0.7) * (0.94 + hash(d, x) * 0.08));
+        R(g, x - w - 1, y + d, w * 2 + 3, 2, O);
+      }
+      for (let d = 0; d < h; d++) {
+        const w = Math.round(rx * Math.pow(1 - d / (h + 1), 0.7) * (0.94 + hash(d, x) * 0.08));
+        R(g, x - w, y + d, w * 2 + 1, 1, "#a8744a"); R(g, x - w, y + d, Math.max(1, Math.round(w * 0.5)), 1, "#c8966a"); R(g, x + Math.round(w * 0.35), y + d, Math.max(1, w - Math.round(w * 0.35)), 1, "#7a4e38");
+        if (d % 7 === 5) R(g, x - w * 0.6, y + d, Math.max(2, Math.round(w * 0.9)), 1, "#8a5c3e");
+      }
+      const ry = Math.round(rx * 0.33);
+      ell(g, x, y + 2, rx + 2, ry + 2, O); ell(g, x, y + 2, rx + 1, ry + 1, "#2e8a4a");
+      for (let k = -rx; k < rx; k += 3) { const yy = y + 2 + ry * Math.sqrt(Math.max(0, 1 - (k / rx) ** 2)); R(g, x + k, yy, 2, 2 + Math.floor(hash(k, y) * 4), "#2e8a4a"); }
+      ell(g, x, y, rx, ry, "#5ac85a"); ell(g, x - 1, y - 1, rx - 4, ry - 2, "#7ae06a");
+      for (let k = 0; k < rx / 2; k++) { const a = hash(k, x) * 6.3, q = Math.sqrt(hash(x, k)); const fx = x + Math.cos(a) * q * (rx - 5), fy = y + Math.sin(a) * q * (ry - 2); R(g, fx, fy, 2, 1, k % 4 ? "#48b04e" : ["#ffffff", "#ffb0d8", "#ffe06a"][k % 3]); }
+    }
+    function cloud(g, x, y, s, c1 = "#ffffff", c2 = "#cfe4fa") {
+      for (const [dx, dy, r] of [[-1.5, 0, 0.9], [-0.5, -0.5, 1.2], [0.6, -0.35, 1.1], [1.5, 0.05, 0.8]]) ell(g, x + dx * s, y + dy * s + 2, r * s, r * s * 0.75, c2);
+      for (const [dx, dy, r] of [[-1.5, 0, 0.9], [-0.5, -0.5, 1.2], [0.6, -0.35, 1.1], [1.5, 0.05, 0.8]]) ell(g, x + dx * s, y + dy * s, r * s, r * s * 0.7, c1);
+    }
+    function groundSky(g) {
+      bands(g, 0, H, "#3a8ae8", "#c8f0ff", W, 7);
+      ["#ff8a9a", "#ffc08a", "#fff0a0", "#a0e8b0", "#9ac8ff", "#c8b0f8"].forEach((c, k) => { g.globalAlpha = 0.45; for (let a = 0; a <= 1; a += 0.0015) R(g, 170 + Math.cos(Math.PI * (1 + a)) * (176 - k * 4), 214 + Math.sin(Math.PI * (1 + a)) * (168 - k * 4), 3, 4, c); });
+      g.globalAlpha = 1;
+      for (let i = 0; i < 9; i++) cloud(g, hash(i, 3) * W, 180 + hash(i, 4) * 26, 12 + hash(i, 5) * 9, "#eef8ff", "#c0dcf4"); // 下の 雲の 海
+      for (let i = 0; i < 12; i++) cloud(g, i * 34 + 4, 204 + (i % 3) * 3, 15, "#ffffff", "#d4e8fa");
+      for (const s of ISLES) isle(g, ...s);
+    }
+    function backSky(t) {
+      for (let i = 0; i < 6; i++) { ctx.globalAlpha = 0.75; cloud(ctx, (hash(i, 8) * 480 + t * (3 + i)) % 480 - 48, 34 + i * 25, 6 + (i % 3) * 2); ctx.globalAlpha = 1; }
+      // のってきた 水ばしら
+      R(ctx, 21, 184, 19, 40, "#1a5a9a"); R(ctx, 22, 184, 17, 40, "#4ab8f0"); R(ctx, 26, 184, 4, 40, "#c8f4ff"); for (let k = 0; k < 3; k++) R(ctx, 33, 222 - (t * 60 + k * 14) % 38, 2, 6, "#c8f4ff");
+      cloud(ctx, 30, 182 + Math.sin(t * 2), 10);
+      // 島から おちる たき
+      for (const [x, y, h] of [[196, 154, 44], [250, 108, 60]]) { R(ctx, x, y, 7, h, "#8ad8ff"); for (let k = 0; k < 4; k++) R(ctx, x + 1 + k % 3 * 2, y + (t * 50 + k * h / 4) % h, 1, 7, "#ffffff"); for (let k = 0; k < 4; k++) { ctx.globalAlpha = 0.6; ell(ctx, x + 3 + Math.sin(t * 3 + k * 2) * 6, y + h + k, 4, 2, "#ffffff"); ctx.globalAlpha = 1; } }
+    }
+    function tree(g, x, y, c = "#3aa84a", l = "#7ad86a") { R(g, x - 2, y - 7, 4, 8, O); R(g, x - 1, y - 7, 2, 7, "#8a5428"); ell(g, x, y - 12, 8, 7, O); ell(g, x, y - 12, 7, 6, c); ell(g, x - 2, y - 14, 3, 2, l); }
+    function thunderCastle(x, y, t) { // さいごの 島: かみなり雲の お城
+      const fl = Math.floor(t * 5) % 11 === 0;
+      const box = (dx, w, h) => { R(ctx, x + dx - 1, y - h - 1, w + 2, h + 1, O); R(ctx, x + dx, y - h, w, h, fl ? "#e8e0ff" : "#8a8ad0"); R(ctx, x + dx + w - 3, y - h, 3, h, "#6262a8"); for (let k = 0; k < w; k += 5) { R(ctx, x + dx + k - 1, y - h - 4, 4, 4, O); R(ctx, x + dx + k, y - h - 3, 2, 3, "#8a8ad0"); } };
+      box(-16, 8, 18); box(9, 8, 18); box(-8, 17, 26); R(ctx, x - 3, y - 9, 7, 9, O); R(ctx, x - 5, y - 20, 3, 4, "#ffe14a"); R(ctx, x + 3, y - 20, 3, 4, "#ffe14a");
+      cloud(ctx, x + Math.sin(t) * 2, y - 36, 9, "#6a6a98", "#45456e"); cloud(ctx, x - 12, y - 30, 5, "#7a7aa8", "#50507a");
+      if (Math.floor(t * 4) % 7 < 2) for (const dx of [-14, 13]) { R(ctx, x + dx + 2, y - 29, 3, 5, "#ffe14a"); R(ctx, x + dx - 1, y - 25, 5, 2, "#ffe14a"); R(ctx, x + dx - 1, y - 23, 2, 5, "#ffe14a"); }
+    }
+    function propsSky() {
+      const list = [];
+      for (const [x, y] of [[58, 141], [96, 142], [110, 95], [160, 146], [214, 101], [306, 143], [72, 60], [380, 180]]) list.push({ y, f: () => tree(ctx, x, y) });
+      list.push({ y: 104, f: (t) => { // ふうしゃ
+        const x = 247, y = 102; for (let k = 0; k < 14; k++) { const w = 3 + k * 0.25; R(ctx, x - w - 1, y - 14 + k, w * 2 + 2, 1, O); R(ctx, x - w, y - 14 + k, w * 2, 1, k > 9 ? "#d86a5a" : "#fff4e0"); }
+        for (let k = 0; k < 4; k++) { const a = t * 1.6 + k * Math.PI / 2; line(ctx, x, y - 13, x + Math.cos(a) * 11, y - 13 + Math.sin(a) * 11, 3, O); line(ctx, x, y - 13, x + Math.cos(a) * 10, y - 13 + Math.sin(a) * 10, 1, "#ffffff"); } } });
+      list.push({ y: 145, f: () => { R(ctx, 263, 133, 16, 12, O); R(ctx, 264, 134, 14, 11, "#fff0d8"); for (let k = 0; k < 7; k++) R(ctx, 270 - k * 1.4, 126 + k, 3 + Math.round(k * 2.8), 1, "#ff8ab8"); R(ctx, 269, 138, 4, 7, "#8a5428"); } });
+      list.push({ y: 87, f: (t) => thunderCastle(358, 86, t) });
+      return list;
+    }
+    function frontSky(t) {
+      { // ききゅうの ポポ
+        const x = 150 + Math.sin(t * 0.3) * 14, y = 44 + Math.sin(t * 0.9) * 3; line(ctx, x - 5, y + 8, x - 4, y + 16, 1, O); line(ctx, x + 5, y + 8, x + 4, y + 16, 1, O);
+        ell(ctx, x, y, 12, 12, O); ell(ctx, x, y, 11, 11, "#ff69b4"); ell(ctx, x, y, 6, 11, "#fff0c8"); ell(ctx, x, y, 2, 11, "#ff69b4"); ctx.drawImage(A.popoFrame("idle", "sky1", (env.popoPals || [])[0] || null), Math.round(x - 6), Math.round(y + 8), 12, 12); R(ctx, x - 6, y + 16, 12, 6, O); R(ctx, x - 5, y + 17, 10, 4, "#c88a4a");
+      }
+      { // UFO
+        const x = (t * 22) % 520 - 60, y = 126 + Math.sin(t * 2) * 5; ell(ctx, x, y - 4, 6, 5, O); ell(ctx, x, y - 4, 5, 4, "#a8f0ff"); ell(ctx, x, y, 12, 3, O); ell(ctx, x, y - 1, 11, 2, "#c8c8e0"); for (let k = -1; k < 2; k++) R(ctx, x + k * 6 - 1, y, 2, 1, Math.floor(t * 6 + k) % 3 ? "#ffd23a" : "#ff5a6a");
+      }
+      for (let k = 0; k < 4; k++) { const x = (t * 14 + k * 11) % 440 - 30, y = 78 + (k % 2) * 6 + k * 2, f = Math.floor(t * 6 + k) % 2; R(ctx, x, y, 2, 2, "#ffffff"); R(ctx, x - 3, y - (f ? 2 : -1), 3, 1, "#ffffff"); R(ctx, x + 2, y - (f ? 2 : -1), 3, 1, "#ffffff"); }
+    }
+
+    // ================================================================ ワールド 6 ジャングル
+    const river = (y) => 146 + Math.sin(y / 24) * 12;
+    const inRiver = (x, y, m = 0) => y > 66 && Math.abs(x - river(y)) < 9 + (y - 66) * 0.05 + m;
+    function groundJungle(g) {
+      bands(g, 0, 60, "#4ab8d8", "#d8f4d0", W, 5);
+      for (const [h0, amp, c, k] of [[44, 10, "#8ac8a8", 41], [54, 8, "#4a9a78", 27]]) for (let x = 0; x < W; x++) { const y = h0 - amp * Math.abs(Math.sin(x / k + h0)) - hash(x >> 2, h0) * 3; R(g, x, y, 1, 90 - y, c); }
+      for (let i = 0; i < 90; i++) { const x = hash(i, 1) * W, y = 62 + hash(i, 2) * 8; ell(g, x, y, 9, 6, i % 2 ? "#23683c" : "#2e7c46"); ell(g, x - 2, y - 3, 4, 2, "#48a058"); }
+      R(g, 0, 70, W, H - 70, "#5aa844");
+      for (let i = 0; i < 700; i++) { const x = hash(i, 11) * W, y = 72 + hash(i, 12) * (H - 72); R(g, x, y, 2, 1, i % 3 ? "#4a963a" : "#86cc58"); }
+      // がけと 川
+      for (let x = 112; x < 176; x++) { const y = 46 + Math.abs(x - 144) * 0.35 + hash(x >> 1, 3) * 4; R(g, x, y, 1, 80 - y, x % 7 < 2 ? "#6a5a48" : "#8a7860"); R(g, x, y, 1, 4, "#4ab04a"); }
+      for (let y = 66; y < H; y++) { const x = Math.round(river(y)), w = Math.round(9 + (y - 66) * 0.05); R(g, x - w - 3, y, w * 2 + 7, 1, "#c8a868"); R(g, x - w - 1, y, w * 2 + 3, 1, "#2a78a8"); R(g, x - w, y, w * 2 + 1, 1, "#3aa8c8"); }
+    }
+    function backJungle(t) {
+      const fx = Math.round(river(66));
+      R(ctx, fx - 9, 48, 19, 24, "#2a88b8"); R(ctx, fx - 8, 48, 17, 24, "#7ad8f0"); for (let k = 0; k < 7; k++) R(ctx, fx - 7 + k * 2.3, 48 + (t * 40 + k * 9) % 20, 1, 5, "#ffffff");
+      for (let k = 0; k < 6; k++) ell(ctx, fx - 9 + k * 4, 72 + Math.sin(t * 5 + k) * 1.5, 3, 2, "#ffffff");
+      for (let k = 0; k < 12; k++) { const y = 80 + (t * 16 + k * 11) % 126; R(ctx, river(y) - 6 + (k * 5) % 12, y, 4, 1, "#a8ecf4"); }
+      const cy = 192 + Math.sin(t) * 2, cx = river(192); R(ctx, cx - 6, cy, 13, 3, O); R(ctx, cx - 5, cy, 11, 2, "#3a9a4a"); for (const d of [-3, 2]) { R(ctx, cx + d, cy - 3, 3, 3, O); R(ctx, cx + d, cy - 2, 2, 2, "#fff6a0"); } // ワニ?
+    }
+    function jTree(g, x, y, s, k) { // こんもりした 木
+      const c = ["#1e6a38", "#2a7a3e", "#34883e"][k % 3], l = ["#3a9a4a", "#4aac50", "#62bc50"][k % 3];
+      R(g, x - 2, y - 8 * s, 4, 8 * s + 1, O); R(g, x - 1, y - 8 * s, 2, 8 * s, "#7a5030");
+      for (const [dx, dy, r] of [[-6, -9, 6], [6, -9, 6], [0, -14, 8]]) ell(g, x + dx * s, y + dy * s, (r + 1) * s, (r - 0.5) * s, "#123a28");
+      for (const [dx, dy, r] of [[-6, -9, 6], [6, -9, 6], [0, -14, 8]]) { ell(g, x + dx * s, y + dy * s, r * s, (r - 1.5) * s, c); ell(g, x + (dx - 2) * s, y + (dy - 2) * s, r * 0.45 * s, r * 0.3 * s, l); }
+    }
+    function jPalm(g, x, y) { for (let k = 0; k < 18; k++) { R(g, x + Math.sin(k / 9) * 3 - 1, y - k, 4, 1, O); R(g, x + Math.sin(k / 9) * 3, y - k, 2, 1, k % 4 ? "#a87848" : "#7a5030"); } for (const [a, s] of [[-1, 1], [-0.4, 1], [0.4, 1], [1, 1], [-1.5, 0.8], [1.5, 0.8]]) for (let k = 0; k < 12; k++) R(g, x + 3 + Math.sin(a) * k * s, y - 18 - Math.cos(a) * k * 0.6 + k * k * 0.07, 3, 2, k % 3 ? "#3aa84a" : "#86dc5a"); }
+    function temple(x, y, t) { // いせき
+      for (let k = 0; k < 4; k++) { const w = 26 - k * 5, yy = y - 8 - k * 7; R(ctx, x - w - 1, yy - 1, w * 2 + 2, 9, O); R(ctx, x - w, yy, w * 2, 7, "#a8a888"); R(ctx, x - w, yy, w * 2, 2, "#ccccaa"); R(ctx, x + w - 6, yy + 2, 6, 5, "#80806a"); for (let q = -w + 4; q < w - 3; q += 8) R(ctx, x + q, yy + 3, 1, 4, "#80806a"); R(ctx, x - w + k * 3, yy, 7, 2, "#5aa84a"); }
+      R(ctx, x - 5, y - 28, 11, 28, "#d8d4b0"); for (let k = 0; k < 9; k++) R(ctx, x - 5, y - 26 + k * 3, 11, 1, "#8a8a70"); R(ctx, x - 6, y - 40, 13, 11, O); R(ctx, x - 5, y - 39, 11, 9, "#c0bc98"); R(ctx, x - 3, y - 36, 7, 7, O);
+      const on = Math.sin(t * 2) > -0.3; R(ctx, x - 2, y - 34, 2, 2, on ? "#ff5a3a" : "#5a1a1a"); R(ctx, x + 1, y - 34, 2, 2, on ? "#ff5a3a" : "#5a1a1a");
+    }
+    function bigFlower(x, y, t) { // でっかい 花 (パックン しない、ねむっている)
+      const b = Math.sin(t * 1.5); R(ctx, x - 1, y - 14, 3, 14, "#2a7a3e"); ell(ctx, x - 6, y - 4, 5, 2, "#3a9a4a"); ell(ctx, x + 7, y - 3, 5, 2, "#3a9a4a");
+      for (let k = 0; k < 6; k++) { const a = k * 1.047 + b * 0.08; ell(ctx, x + Math.cos(a) * 9, y - 18 + Math.sin(a) * 6, 6, 4, O); } for (let k = 0; k < 6; k++) { const a = k * 1.047 + b * 0.08; ell(ctx, x + Math.cos(a) * 9, y - 18 + Math.sin(a) * 6, 5, 3, k % 2 ? "#e83a5a" : "#ff6a7a"); R(ctx, x + Math.cos(a) * 10, y - 18 + Math.sin(a) * 6, 2, 1, "#ffe0e0"); }
+      ell(ctx, x, y - 18, 7, 5, O); ell(ctx, x, y - 18, 6, 4, "#ffd23a"); R(ctx, x - 4, y - 19, 3, 1, O); R(ctx, x + 2, y - 19, 3, 1, O); ell(ctx, x, y - 16, 1.5 + b * 0.5, 1, O);
+      const q = (t * 0.5) % 1; ctx.globalAlpha = 1 - q; A.drawText(ctx, "Z", x + 10 + q * 5, y - 30 - q * 8, "#ffffff"); ctx.globalAlpha = 1;
+    }
+    function propsJungle() {
+      const list = [];
+      const taken = [[366, 108, 32], [208, 116, 20], [66, 192, 27], [30, 96, 0]];
+      for (let i = 0; i < 1400 && list.length < 92; i++) {
+        const x = Math.round(hash(i, 21) * (W + 20) - 10), y = Math.round(84 + hash(i, 22) * 130);
+        if (!far(x, y - 4, 17) || inRiver(x, y, 9) || taken.some((q) => Math.hypot(q[0] - x, q[1] - y) < q[2] + 4) || list.some((q) => Math.hypot(q.x - x, (q.y - y) * 1.6) < 13)) continue;
+        if (route.some((p) => Math.abs(p[0] - x) < 15 && y > p[1] && y - p[1] < 26)) continue; // 道の 手まえに 木を おくと かくれてしまう
+        if (x > 270 && y > 178 && y < 206) continue;
+        list.push({ x, y, f: i % 6 === 0 ? () => jPalm(ctx, x, y) : () => jTree(ctx, x, y, 0.85 + hash(i, 23) * 0.35, i) });
+      }
+      list.push({ x: 0, y: 108, f: (t) => temple(364, 108, t) }, { x: 0, y: 122, f: (t) => bigFlower(208, 120, t) });
+      list.push({ x: 0, y: 190, f: (t) => { // テントの ポポ
+        R(ctx, 50, 189, 22, 1, O); for (let k = 0; k < 13; k++) { R(ctx, 61 - k * 0.85 - 1, 176 + k, k * 1.7 + 3, 1, O); R(ctx, 61 - k * 0.85, 176 + k, k * 1.7 + 1, 1, k % 4 < 2 ? "#ff9a4a" : "#fff0d0"); } R(ctx, 58, 182, 6, 7, O);
+        ctx.drawImage(A.popoFrame(Math.floor(t * 2) % 2 ? "idle" : "jump", "jg1", (env.popoPals || [])[1] || null), 72, 174, 16, 16); } });
+      return list;
+    }
+    function frontJungle(t) {
+      for (let k = 0; k < 9; k++) { const x = 8 + k * 46, len = 14 + hash(k, 5) * 26, sw = Math.sin(t * 1.1 + k) * 2; for (let y = 0; y < len; y++) R(ctx, x + sw * y / len, 18 + y, 2, 1, y % 5 ? "#2a7a3e" : "#5ab84a"); ell(ctx, x + sw, 18 + len, 3, 2, "#4aac50"); } // ツル
+      for (let k = 0; k < 5; k++) { const a = t * (0.4 + k * 0.07) + k * 2, x = 60 + k * 66 + Math.sin(a) * 24, y = 110 + (k * 29) % 70 + Math.cos(a * 1.7) * 12, f = Math.floor(t * 8 + k) % 2, c = ["#ffb0e8", "#8ad8ff", "#ffe06a"][k % 3]; R(ctx, x - (f ? 4 : 2), y - 2, f ? 4 : 2, 4, c); R(ctx, x + 1, y - 2, f ? 4 : 2, 4, c); R(ctx, x, y - 2, 1, 4, O); } // ちょうちょ
+      { const x = 420 - (t * 26) % 480, y = 40 + Math.sin(t * 2) * 5, f = Math.floor(t * 6) % 2; ell(ctx, x, y, 6, 3, O); ell(ctx, x, y, 5, 2, "#e83a4a"); R(ctx, x - 8, y - 2, 4, 3, "#ffd23a"); R(ctx, x - 1, y - (f ? 6 : 0), 4, f ? 5 : 5, "#3a7ae0"); R(ctx, x + 5, y, 6, 2, "#3aa84a"); } // 鳥
+    }
+
+    // ================================================================ ワールド 7 かざん
+    const VX = 332, VTOP = 54, vHalf = (y) => 17 + Math.pow(Math.max(0, y - VTOP) / 84, 1.35) * 82; // 火山の かたち
+    const LAVA = [[338, 190, 24, 5], [250, 200, 20, 4], [198, 121, 27, 8]];
+    const lavaY = (x) => 162 + Math.sin(x / 26) * 5; // ようがんの 川 (たての 帯)
+    const inLava = (x, y, m = 0) => LAVA.some(([a, b, c, d]) => ((x - a) / (c + m)) ** 2 + ((y - b) / (d + m)) ** 2 < 1) || Math.abs(x - (196 + Math.sin(y / 17) * 9)) < 7 + m && y > 122;
+    function groundVolcano(g) {
+      bands(g, 0, 100, "#2a0e1e", "#d8582a", W, 5);
+      for (let i = 0; i < 9; i++) cloud(g, hash(i, 31) * W, 30 + hash(i, 32) * 26, 11 + hash(i, 33) * 8, "#4a2030", "#381624");
+      for (let x = 0; x < W; x++) { const y = 82 - 13 * Math.abs(Math.sin(x / 33)) - hash(x >> 1, 4) * 4; R(g, x, y, 1, 40, "#5a2430"); }
+      R(g, 0, 98, W, H - 98, "#54404a");
+      for (let x = 0; x < W; x++) R(g, x, 96 - hash(x >> 2, 6) * 4, 1, 6, "#54404a");
+      for (let y = VTOP; y < 142; y++) { // 火山
+        const w = Math.round(vHalf(y) + hash(y, 7) * 3), k = (y - VTOP) / 88;
+        R(g, VX - w - 1, y, w * 2 + 2, 1, y < 104 ? O : "#3a2630"); R(g, VX - w, y, w * 2, 1, mix("#5c3a40", "#54404a", k)); R(g, VX - w, y, Math.round(w * 0.55), 1, mix("#7c5250", "#5e4850", k)); R(g, VX + Math.round(w * 0.4), y, Math.round(w * 0.6), 1, mix("#42262e", "#4a3640", k));
+      }
+      for (let i = 0; i < 800; i++) { const x = hash(i, 41) * W, y = 100 + hash(i, 42) * (H - 100); if (Math.abs(x - VX) < vHalf(y) && y < 142) continue; R(g, x, y, 2 + i % 2, 1, i % 3 ? "#44323c" : "#705862"); }
+      for (let i = 0; i < 16; i++) { let x = hash(i, 43) * W, y = 104 + hash(i, 44) * 96; if (!far(x, y, 14)) continue; for (let k = 0; k < 12; k++) { R(g, x, y, 2, 1, k % 4 === 1 ? "#ff8a3a" : "#a83a2a"); x += 2; y += Math.round(hash(i, k) * 2 - 1); } } // 赤い ひび
+      for (const [m, c] of [[4, "#2a1a22"], [2, "#8a2a1a"]]) for (let y = 110; y < H; y++) for (let x = 0; x < W; x++) if (inLava(x, y, m)) R(g, x, y, 1, 1, c);
+      for (let y = 110; y < H; y++) for (let x = 0; x < W; x++) if (inLava(x, y)) R(g, x, y, 1, 1, "#ff6a1a");
+      // おんせん
+      ell(g, 88, 112, 23, 9, "#8a7a80"); ell(g, 88, 112, 20, 7, "#b8a8a8"); ell(g, 88, 113, 17, 5, "#7ad8e0"); ell(g, 86, 112, 10, 2, "#b8f4f0");
+    }
+    function backVolcano(t) {
+      const gl = 0.5 + Math.sin(t * 3) * 0.15; ctx.globalAlpha = gl * 0.4; ell(ctx, VX, VTOP - 2, 34, 18, "#ff8a3a"); ctx.globalAlpha = 1;
+      for (let k = 0; k < 7; k++) { const q = (t * 0.16 + k / 7) % 1; ctx.globalAlpha = 0.65 * (1 - q); ell(ctx, VX + Math.sin(k * 3 + t * 0.5) * 6 + q * 26, VTOP - 4 - q * 40, 7 + q * 12, 5 + q * 8, k % 2 ? "#5a4048" : "#7a5a60"); ctx.globalAlpha = 1; }
+      ell(ctx, VX, VTOP, 18, 4, O); ell(ctx, VX, VTOP, 16, 3, "#ff6a1a"); ell(ctx, VX, VTOP, 10, 2, "#ffe06a");
+      for (const [off, len] of [[-5, 34], [7, 76], [1, 20]]) for (let k = 0; k < len; k++) { const x = VX + off * (1 + k / 26) + Math.sin(k / 6 + off) * 2, hot = (k - Math.floor(t * 14)) % 9; R(ctx, x - 3, VTOP + k, 6, 1, "#b83a1a"); R(ctx, x - 2, VTOP + k, 4, 1, hot > -3 && hot < 1 ? "#ffd84a" : "#ff7a2a"); }
+      for (let k = 0; k < 9; k++) { const q = (t * 0.45 + k / 9) % 1, d = hash(k, 9) * 2 - 1; const x = VX + d * q * 66, y = VTOP - Math.sin(q * 2.6) * (22 + hash(k, 8) * 14) + q * q * 26; R(ctx, x - 2, y - 2, 4, 4, O); R(ctx, x - 1, y - 1, 3, 3, k % 2 ? "#ffb03a" : "#ff5a2a"); } // ふん石
+      LAVA.forEach(([x, y, rx], i) => { for (let k = 0; k < 3; k++) { const q = (t * 0.7 + k / 3 + i * 0.2) % 1; ell(ctx, x - rx * 0.6 + k * rx * 0.6, y, 1 + q * 2, 1 + q, q > 0.85 ? "#fff0a0" : "#ffb03a"); } });
+      for (let k = 0; k < 8; k++) { const y = 124 + (t * 9 + k * 11) % 82; R(ctx, 193 + Math.sin(y / 17) * 9 + (k * 3) % 7, y, 4, 1, "#ffd84a"); }
+    }
+    function spire(g, x, y, h) { for (let k = 0; k < h; k++) { const w = 1 + (k / h) * h * 0.36; R(g, x - w - 1, y - h + k, w * 2 + 2, 1, O); R(g, x - w, y - h + k, w * 2, 1, "#4a343e"); R(g, x - w, y - h + k, w * 0.8 + 1, 1, "#7a6068"); } }
+    function deadTree(x, y) { for (const [c, w] of [[O, 4], ["#6a4a48", 2]]) { line(ctx, x, y, x + 1, y - 15, w, c); line(ctx, x, y - 8, x - 7, y - 15, w - 1, c); line(ctx, x + 1, y - 11, x + 7, y - 18, w - 1, c); } }
+    function propsVolcano() {
+      const list = [];
+      for (let i = 0; i < 500 && list.length < 26; i++) {
+        const x = Math.round(hash(i, 51) * W), y = Math.round(112 + hash(i, 52) * 94);
+        if (!far(x, y - 5, 20) || inLava(x, y, 9) || Math.hypot(x - 88, y - 112) < 40 || (Math.abs(x - VX) < vHalf(y) + 6 && y < 142) || list.some((q) => Math.hypot(q.x - x, q.y - y) < 20) || (x < 100 && y > 176)) continue;
+        if (route.some((p) => Math.abs(p[0] - x) < 20 && y > p[1] && y - p[1] < 36)) continue;
+        list.push({ x, y, f: i % 5 === 0 ? () => deadTree(x, y) : () => spire(ctx, x, y, 10 + Math.floor(hash(i, 53) * 12)) });
+      }
+      list.push({ x: 88, y: 116, f: (t) => { // おんせんの ポポ
+        (env.popoPals || [null, null]).forEach((pal, i) => { const x = 74 + i * 14, y = 100 + Math.round(Math.sin(t * 2 + i * 2)); ctx.drawImage(A.popoFrame("idle", "onsen" + i, pal), 0, 0, 32, 20, x, y, 16, 10); R(ctx, x + 4, y - 1, 8, 2, "#ffffff"); });
+        for (let k = 0; k < 4; k++) { const q = (t * 0.4 + k / 4) % 1; ctx.globalAlpha = 0.5 * (1 - q); ell(ctx, 74 + k * 9 + Math.sin(t * 2 + k) * 2, 104 - q * 18, 3, 3, "#ffffff"); ctx.globalAlpha = 1; } } });
+      return list;
+    }
+    function frontVolcano(t) { for (let k = 0; k < 46; k++) { const y = 18 + (hash(k, 62) * 190 + (k % 3 ? t * 9 : -t * 16) + 4000) % 188, x = (hash(k, 61) * W + Math.sin(t + k) * 7 + t * 5) % W; R(ctx, x, y, 1 + k % 2, 1, k % 3 ? "#a89098" : Math.floor(t * 5 + k) % 2 ? "#ffd06a" : "#ff7a3a"); } } // はいと 火のこ
+
+    // ================================================================ ワールド 8 こうじょう
+    const GEARS = [[42, 122, 15, 1, "#8a8aa8"], [66, 110, 10, -1.5, "#c8964a"], [136, 98, 12, 1.2, "#8a8aa8"], [236, 98, 14, -1, "#c8964a"], [258, 110, 9, 1.55, "#8a8aa8"]];
+    const VATS = [[114, 184], [212, 186]];
+    function groundFactory(g) {
+      bands(g, 0, 96, "#120a26", "#5a2a5e", W, 5);
+      for (let i = 0; i < 40; i++) R(g, hash(i, 71) * W, 20 + hash(i, 72) * 40, 1, 1, "#9a8ac8");
+      for (let k = 0; k < 15; k++) { const x = k * 27 - 6, h = 14 + hash(k, 73) * 26; R(g, x, 90 - h, 24, h + 8, "#2a1a3e"); for (let q = 0; q < 4; q++) if (hash(k, q) > 0.45) R(g, x + 4 + (q % 2) * 10, 96 - h + (q >> 1) * 9, 4, 3, "#e8a03a"); }
+      R(g, 0, 88, W, H - 88, "#4a4a62");
+      for (let y = 88; y < H; y += 16) for (let x = (y / 16 | 0) % 2 * 16 - 16; x < W; x += 32) { const c = hash(x + 50, y) > 0.7 ? "#52526c" : "#484860"; R(g, x, y, 31, 15, c); R(g, x, y, 31, 1, "#66667e"); R(g, x, y + 15, 32, 1, "#32324a"); R(g, x + 31, y, 1, 16, "#32324a"); for (const [a, b] of [[2, 3], [27, 3], [2, 11], [27, 11]]) R(g, x + a, y + b, 1, 1, "#8a8aa0"); }
+      R(g, 0, 86, W, 5, O); for (let x = -6; x < W; x += 12) for (let k = 0; k < 3; k++) R(g, x + k, 87 + k, 6, 1, "#ffc82a"); // きけんの しま
+      // パイプ
+      for (const [y, c, l] of [[196, "#a84a4a", "#d87a6a"]]) { R(g, 118, y - 1, 266, 8, O); R(g, 118, y, 266, 6, c); R(g, 118, y + 1, 266, 1, l); for (let x = 130; x < W; x += 44) { R(g, x, y - 2, 5, 10, O); R(g, x + 1, y - 1, 3, 8, l); } }
+    }
+    function gear(x, y, r, a, c) {
+      for (const [q, col] of [[1, O], [0, c]]) { for (let k = 0; k < 8; k++) { const b = a + k * Math.PI / 4; ell(ctx, x + Math.cos(b) * r * 0.92, y + Math.sin(b) * r * 0.92, r * 0.2 + q, r * 0.2 + q, col); } ell(ctx, x, y, r * 0.8 + q, r * 0.8 + q, col); }
+      ell(ctx, x - 1, y - 1, r * 0.55, r * 0.55, mix(c, "#ffffff", 0.3)); ell(ctx, x, y, r * 0.48, r * 0.48, mix(c, "#1a1030", 0.25)); ell(ctx, x, y, r * 0.2, r * 0.2, O);
+    }
+    function backFactory(t) {
+      for (const [k, x] of [[0, 90], [1, 210]]) { const a = -Math.PI / 2 + Math.sin(t * 0.6 + k * 2) * 0.6; ctx.globalAlpha = 0.16; ctx.fillStyle = "#fff6c0"; ctx.beginPath(); ctx.moveTo(x, 84); ctx.lineTo(x + Math.cos(a - 0.12) * 110, 84 + Math.sin(a - 0.12) * 110); ctx.lineTo(x + Math.cos(a + 0.12) * 110, 84 + Math.sin(a + 0.12) * 110); ctx.fill(); ctx.globalAlpha = 1; R(ctx, x - 3, 80, 7, 6, O); R(ctx, x - 2, 81, 5, 3, "#ffe08a"); } // サーチライト
+      for (const [x, h] of [[24, 46], [168, 40], [190, 52]]) { // えんとつ
+        for (let k = 0; k < 5; k++) { const q = (t * 0.22 + k / 5 + x) % 1; ctx.globalAlpha = 0.6 * (1 - q); ell(ctx, x + q * 24, 84 - h - q * 28, 5 + q * 8, 4 + q * 6, k % 2 ? "#8a7a9a" : "#6a5a80"); ctx.globalAlpha = 1; }
+        R(ctx, x - 7, 87 - h, 14, h, O); R(ctx, x - 6, 88 - h, 12, h - 2, "#6a5a7a"); R(ctx, x - 6, 88 - h, 4, h - 2, "#8a7a98"); R(ctx, x - 6, 92 - h, 12, 4, "#e83a4a"); R(ctx, x - 6, 100 - h, 12, 4, "#f0e8e8"); R(ctx, x - 6, 108 - h, 12, 4, "#e83a4a");
+      }
+      for (const [x, y, r, s, c] of GEARS) gear(x, y, r, t * s * 0.8 + (r === 10 ? 0.3 : 0), c);
+    }
+    function craneCastle(x, y, t) { // クレインの しろ: モニターに クレイン、上に クレーン
+      const box = (dx, w, h, c, d) => { R(ctx, x + dx - 1, y - h - 1, w + 2, h + 2, O); R(ctx, x + dx, y - h, w, h, c); R(ctx, x + dx, y - h, 3, h, mix(c, "#ffffff", 0.25)); R(ctx, x + dx + w - 5, y - h, 5, h, d); };
+      box(-34, 14, 46, "#5a5a80", "#40405e"); box(20, 14, 46, "#5a5a80", "#40405e"); box(-22, 44, 62, "#70709a", "#50507a");
+      for (const dx of [-27, 27]) { ell(ctx, x + dx, y - 47, 8, 6, O); ell(ctx, x + dx, y - 47, 7, 5, "#e83a4a"); R(ctx, x + dx - 3, y - 34, 6, 5, O); R(ctx, x + dx - 2, y - 33, 4, 3, Math.floor(t * 2 + dx) % 3 ? "#ffc82a" : "#7a5a2a"); }
+      R(ctx, x - 17, y - 57, 34, 31, O); R(ctx, x - 15, y - 55, 30, 27, "#3a1a4a"); // モニター
+      const im = env.crane && env.crane(t); if (im) { ctx.save(); ctx.beginPath(); ctx.rect(x - 15, y - 55, 30, 27); ctx.clip(); const s = 1.1; ctx.drawImage(im, Math.round(x + 7 - im.width * s * 0.74), Math.round(y - 41 - im.height * s * 0.42 + Math.sin(t * 2)), Math.round(im.width * s), Math.round(im.height * s)); ctx.restore(); }
+      ctx.globalAlpha = 0.2; for (let k = 0; k < 9; k++) R(ctx, x - 15, y - 55 + (k * 3 + Math.floor(t * 10)) % 27, 30, 1, "#a8f0ff"); ctx.globalAlpha = 1;
+      R(ctx, x - 8, y - 18, 16, 18, O); for (let k = 0; k < 5; k++) R(ctx, x - 7, y - 16 + k * 3, 14, 2, k % 2 ? "#ffc82a" : "#3a3a4c");
+      // クレーン
+      line(ctx, x + 14, y - 62, x + 14, y - 74, 4, O); line(ctx, x + 14, y - 62, x + 14, y - 74, 2, "#ffc82a"); line(ctx, x + 24, y - 74, x - 58, y - 74, 4, O); line(ctx, x + 24, y - 74, x - 58, y - 74, 2, "#ffc82a");
+      const hx = x - 52 + Math.sin(t * 0.7) * 5; line(ctx, hx, y - 72, hx, y - 58, 1, "#c8c8d8"); ell(ctx, hx, y - 54, 5, 5, O); ell(ctx, hx, y - 54, 4, 4, "#50506a"); R(ctx, hx - 2, y - 57, 2, 2, "#b8b8d0");
+    }
+    function propsFactory() {
+      const list = [];
+      for (const [x, y] of VATS) list.push({ y, f: (t) => { // ブクブクの タンク
+        R(ctx, x - 13, y - 14, 27, 15, O); R(ctx, x - 12, y - 13, 25, 13, "#7a7a98"); R(ctx, x - 12, y - 13, 5, 13, "#a0a0bc"); ell(ctx, x, y - 14, 13, 4, O); ell(ctx, x, y - 14, 11, 3, "#6ae84a"); for (let k = 0; k < 3; k++) { const q = (t * 0.8 + k / 3) % 1; ell(ctx, x - 6 + k * 6, y - 14 - q * 5, 2 - q, 2 - q, "#c8ff9a"); } } });
+      const crate = (x, y) => { R(ctx, x - 7, y - 13, 14, 14, O); R(ctx, x - 6, y - 12, 12, 12, "#c88a4a"); line(ctx, x - 5, y - 11, x + 5, y - 1, 2, "#8a5428"); R(ctx, x - 6, y - 12, 12, 2, "#e8b070"); };
+      for (const [x, y] of [[20, 184], [34, 188], [366, 170], [352, 176], [366, 184], [286, 118], [96, 104]]) list.push({ y, f: () => crate(x, y) });
+      list.push({ y: 122, f: (t) => { // プレスき
+        const x = 164, y = 122, q = (t * 0.6) % 1, d = q < 0.12 ? q / 0.12 : Math.max(0, 1 - (q - 0.12) / 0.6); R(ctx, x - 14, y - 32, 4, 32, O); R(ctx, x + 10, y - 32, 4, 32, O); R(ctx, x - 15, y - 34, 30, 7, O); R(ctx, x - 14, y - 33, 28, 5, "#ffc82a"); R(ctx, x - 2, y - 27, 4, 6 + d * 8, "#c8c8d8"); R(ctx, x - 9, y - 21 + d * 10, 18, 7, O); R(ctx, x - 8, y - 20 + d * 10, 16, 5, "#e83a4a"); R(ctx, x - 15, y - 4, 30, 5, O); R(ctx, x - 14, y - 3, 28, 3, "#8a8aa8"); } });
+      list.push({ y: 136, f: (t) => craneCastle(346, 134, t) });
+      return list;
+    }
+    function frontFactory(t) { for (let k = 0; k < 3; k++) { const q = (t * 0.9 + k * 0.37) % 1; if (q < 0.3) for (let j = 0; j < 5; j++) R(ctx, [54, 148, 247][k] + (hash(k, j) - 0.5) * 60 * q, 116 - hash(j, k) * 40 * q + q * q * 120, 2, 2, j % 2 ? "#ffe14a" : "#ffffff"); } }
+
+    const PAINT = { 5: [groundSky, backSky, propsSky, frontSky], 6: [groundJungle, backJungle, propsJungle, frontJungle], 7: [groundVolcano, backVolcano, propsVolcano, frontVolcano], 8: [groundFactory, backFactory, propsFactory, frontFactory] }[world];
+
+    // ---------------------------------------------------------------- 道と 点
+    const onIsle = (x, y) => ISLES.some(([a, b, rx]) => ((x - a) / rx) ** 2 + ((y - b) / (rx * 0.36)) ** 2 < 1);
+    function drawRoad(s, t) {
+      const lock = s >= 0 && !passed(s), pts = [];
+      let len = 0, p0 = point(s, 0);
+      for (let u = 0; u <= 1.0001; u += 0.01) { const p = point(s, u); len += Math.hypot(p[0] - p0[0], p[1] - p0[1]); p0 = p; pts.push([p[0], p[1], len]); }
+      const every = (d, off, f) => { let nx = off; for (const p of pts) while (p[2] >= nx) { f(p, nx); nx += d; } };
+      if (world === 5) {
+        if (s === -2) return; // 水ばしら
+        if (s === LAST) { ["#ff6a7a", "#ffb05a", "#fff07a", "#7ae08a", "#6ab8ff", "#b08af0"].forEach((c, k) => { for (const p of pts) R(ctx, p[0], p[1] - 5 + k * 2, 3, 2, c); }); return; } // にじの すべりだい
+        every(9, 4, (p, n) => { if (onIsle(p[0], p[1])) { R(ctx, p[0] - 2, p[1] - 1, 5, 3, "#a87848"); R(ctx, p[0] - 1, p[1] - 1, 3, 2, lock ? "#c8b8a0" : "#fff0c8"); } else { const y = p[1] + Math.sin(t * 2 + n) * 1.2; ell(ctx, p[0], y + 1, 5, 2, "#a8c8ec"); ell(ctx, p[0], y, 5, 2, lock ? "#dce4f0" : "#ffffff"); } });
+      } else if (world === 6) {
+        if (s === -2) { ["#ff6a7a", "#ffb05a", "#fff07a", "#7ae08a", "#6ab8ff", "#b08af0"].forEach((c, k) => { for (const p of pts) R(ctx, p[0], p[1] - 5 + k * 2, 3, 2, c); }); return; }
+        for (const p of pts) ell(ctx, p[0], p[1], 5, 3, "#8a6a3a"); for (const p of pts) ell(ctx, p[0], p[1], 4, 2, lock ? "#b09a70" : "#d8b878");
+        every(4, 0, (p) => { if (inRiver(p[0], p[1], 5)) { R(ctx, p[0] - 1, p[1] - 6, 4, 12, "#4a2a18"); R(ctx, p[0] - 1, p[1] - 5, 3, 10, "#c88a4a"); } }); // つりばし
+        const br = pts.filter((p) => inRiver(p[0], p[1], 6)); for (const p of br) { R(ctx, p[0], p[1] - 9, 1, 1, "#e8d0a0"); R(ctx, p[0], p[1] + 5, 1, 1, "#e8d0a0"); }
+      } else if (world === 7) {
+        const iron = s === LAST;
+        for (const p of pts) ell(ctx, p[0], p[1], 5, 3, "#2a1a22"); for (const p of pts) ell(ctx, p[0], p[1], 4, 2, iron ? "#7a7a90" : lock ? "#6a5a62" : "#a08890");
+        every(iron ? 5 : 8, 2, (p) => { if (iron) R(ctx, p[0], p[1] - 3, 1, 6, "#3a3a50"); else if (inLava(p[0], p[1], 5)) { ell(ctx, p[0], p[1], 5, 4, O); ell(ctx, p[0], p[1] - 1, 4, 3, "#b8a8ac"); } else R(ctx, p[0] - 1, p[1] - 1, 3, 1, "#e0ccc8"); });
+      } else {
+        for (const p of pts) R(ctx, p[0] - 1, p[1] - 6, 3, 12, O); for (const p of pts) { R(ctx, p[0] - 1, p[1] - 5, 3, 2, "#8a8aa8"); R(ctx, p[0] - 1, p[1] + 3, 3, 2, "#6a6a88"); R(ctx, p[0] - 1, p[1] - 3, 3, 6, "#2e2e42"); }
+        every(9, lock ? 4 : (t * 12) % 9, (p) => { for (let k = -2; k <= 2; k++) R(ctx, p[0] - Math.abs(k), p[1] + k, 2, 1, lock ? "#5a5a70" : "#ffc82a"); }); // ベルトコンベア
+      }
+    }
+    function drawNode(i, t) {
+      const [x, y] = N[i], real = i < stages.length, open2 = reach(i);
+      ell(ctx, x, y + 1, 9, 4, O); ell(ctx, x, y, 8, 3, open2 ? (real ? "#ff69b4" : "#ffb03a") : "#a89a8a"); R(ctx, x - 4, y - 2, 5, 1, "#ffffff");
+      if (!real) { const s = Math.round(Math.sin(t * 2 + i)); R(ctx, x - 1, y - 12, 3, 12, O); R(ctx, x, y - 12, 1, 11, "#a86a38"); R(ctx, x - 7, y - 22 + s, 15, 12, O); R(ctx, x - 6, y - 21 + s, 13, 10, "#e8c890"); R(ctx, x - 6, y - 21 + s, 13, 2, "#fff0c8"); A.drawText(ctx, "?", x - 2, y - 20 + s, "#8a3a1a"); }
+      A.drawText(ctx, world + "-" + (i + 1), x, y + 6, "#ffffff", { align: "center", outline: O });
+    }
+    function label(s, x, y, c, align = "left") {
+      ctx.font = FONT; ctx.textBaseline = "top"; ctx.textAlign = align; ctx.fillStyle = O;
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) ctx.fillText(s, x + dx, y + dy);
+      ctx.fillStyle = c; ctx.fillText(s, x, y); ctx.textAlign = "left";
+    }
+
+    function draw() {
+      const t = st.t + 20;
+      if (!ground) { ground = document.createElement("canvas"); ground.width = W; ground.height = H; PAINT[0](ground.getContext("2d")); props = PAINT[2](); }
+      ctx.drawImage(ground, 0, 0);
+      PAINT[1](t);
+      for (const s of segs) drawRoad(s, t);
+      if (world !== 5) { ell(ctx, K.DOCK[0], K.DOCK[1] + 1, 7, 3, O); ell(ctx, K.DOCK[0], K.DOCK[1], 6, 2, "#ffffff"); }
+      const all = [...props, ...N.map((n, i) => ({ y: n[1], f: () => drawNode(i, t) }))];
+      all.sort((a, b) => a.y - b.y).forEach((p) => p.f(t));
+      // ポポ
+      let [px, py] = pos(st.at), frame = "idle", hop = Math.abs(Math.sin(t * 3)) * 2;
+      const step = Math.floor(t * 8) % 2 ? 1 : 2;
+      if (st.go) {
+        const u = Math.min(1, st.go.t); [px, py] = point(st.go.seg, st.go.dir > 0 ? u : 1 - u); hop = 0;
+        frame = world === 5 || (world === 6 && st.go.seg === -2) ? "jump" : "walk_" + (st.go.dir > 0 ? "right" : "left") + step;
+      } else if (st.walk) {
+        const f = st.walk.to > st.walk.from; [px, py] = point(Math.min(st.walk.from, st.walk.to), f ? st.walk.t : 1 - st.walk.t); hop = 0;
+        const a = pos(st.walk.from)[0], b = pos(st.walk.to)[0]; frame = "walk_" + (b >= a ? "right" : "left") + step;
+      } else if (st.enterT >= 0) { frame = "jump"; hop = Math.sin(Math.min(1, st.enterT / 0.5) * Math.PI) * 14; }
+      ctx.drawImage(A.popoFrame(frame, "normal", null), Math.round(px - 16), Math.round(py - 30 - hop), 32, 32);
+      PAINT[3](t);
+      if (st.msg > 0) { // まだ ない ステージ
+        const s = "ここは まだ ひみつ だポ！"; ctx.font = FONT; const w = Math.ceil(ctx.measureText(s).width) + 14, x = Math.max(4, Math.min(W - w - 4, Math.round(px - w / 2))), y = Math.max(22, Math.round(py - 54));
+        R(ctx, x - 1, y - 1, w + 2, 20, O); R(ctx, x, y, w, 18, "#ffffff"); R(ctx, px - 2, y + 18, 5, 2, "#ffffff"); R(ctx, px - 1, y + 20, 3, 2, "#ffffff"); ctx.fillStyle = O; ctx.textBaseline = "top"; ctx.fillText(s, x + 7, y + 3);
+      }
+      // 上と 下の 看板
+      const cur = st.walk ? st.walk.to : st.at, still = !st.walk && !st.go && st.enterT < 0;
+      label(K.name, K.label[0], K.label[1], "#ffffff");
+      R(ctx, 0, 0, W, 18, "rgba(26,16,48,0.85)"); A.drawText(ctx, "WORLD " + world, 8, 5, "#ffd23a", { outline: A.OUTLINE });
+      ctx.font = FONT; ctx.textBaseline = "top"; ctx.fillStyle = "#ffffff"; ctx.fillText(K.name, 70, 3);
+      R(ctx, 0, H - 20, W, 20, "rgba(26,16,48,0.85)");
+      const s = cur < 0 ? null : stages[cur];
+      A.drawText(ctx, cur < 0 ? "TO WORLD " + (world - 1) : world + "-" + (cur + 1) + " " + (s ? s.title : "???"), 8, H - 14, "#ffffff", { outline: A.OUTLINE });
+      ctx.font = FONT; ctx.textBaseline = "top"; ctx.fillStyle = "#ffd0e8"; ctx.fillText(cur < 0 ? K.back : s ? s.jp : HOLD, 150, H - 17);
+      if (still && K.OUT && cur === LAST && passed(LAST)) label(K.next, W - 6, H - 52, "#ffe08a", "right");
+      if (still && Math.floor(t * 2) % 2 === 0 && (cur < 0 || s)) A.drawText(ctx, cur < 0 ? "A: GO" : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
+      const white = st.enterT >= 0 ? st.enterT / 0.7 : st.go && !(st.go.seg === -2 && st.go.dir > 0) ? (st.go.t - 0.6) / 0.5 : st.go ? 1 - st.go.t * 3 : 0;
+      if (white > 0) R(ctx, 0, 0, W, H, `rgba(255,255,255,${Math.min(1, white)})`);
+    }
+    return { open, update, draw, clear, LAST, get isOpen() { return isOpen; } };
+  }
+  window.PopoWorldMaps2 = { create };
+})();

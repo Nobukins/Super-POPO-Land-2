@@ -1137,6 +1137,7 @@
     info: DEFS.filter((d) => !d.secret && !d.world).map((d) => ({ name: d.name, title: d.title })),
     world2Info: WORLD2.map((i) => ({ index: i, name: DEFS[i].name, title: DEFS[i].title })),
     world3Info: WORLD3.map((i) => ({ index: i, name: DEFS[i].name, title: DEFS[i].title })),
+    worldInfo: (w) => DEFS.map((d, i) => ({ index: i, name: d.name, title: d.title, jp: d.jp || "", world: d.world })).filter((d) => d.world === w),
     world4Info: WORLD4.map((i) => ({ index: i, name: DEFS[i].name, title: DEFS[i].title })),
     secretInfo: { name: DEFS[SECRET_POND].name, title: DEFS[SECRET_POND].title },
   };
