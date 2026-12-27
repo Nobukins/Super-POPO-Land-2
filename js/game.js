@@ -106,6 +106,7 @@
     kind: "snow", ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
     stages: Levels.world3Info.map((s, i) => ({ ...s, jp: W3_JP[i] || "" })),
+    town: { open: () => w3Cleared || snowMap.unlocked >= 1, title: "POPO YUKIMURA", jp: "オーロラの 雪の 村", hint: "↓: ポポゆきむら" }, // ポポゆきむら (3-1 から ↓)
     nextOpen: () => w3Cleared || desertMap.isOpen, // 3-6 で アイスキングを たおすと、さばくへの 道が ひらく
   });
   let w3Cleared = false;
@@ -132,13 +133,20 @@
     stages: Levels.world4Info.map((s, i) => ({ ...s, jp: W4_JP[i] || "" })),
     nextOpen: () => { try { return localStorage.getItem("popo2.w4clear") === "1" || maps2[5].isOpen; } catch (e) { return false; } }, // 4-6 の あと、水ばしらで そらじまへ
     // ポポすなまち (4-1 から ↓)。4-1 を クリアすると 行ける
-    town: { open: () => w41Cleared, title: "POPO SUNAMACHI", jp: "水が なくて こまる まち" },
+    town: { open: () => w41Cleared, title: "POPO SUNAMACHI", jp: "水が なくて こまる まち", hint: "↓: ポポすなまち" },
     secret: { index: -7, name: "", title: "ARABIAN CASTLE", jp: "アラビアンな お城", hint: "↑: アラビアンな お城" },
   });
   let w41Cleared = false, townVisited = false;
   try { w41Cleared = localStorage.getItem("popo2.w41") === "1"; townVisited = localStorage.getItem("popo2.w4town") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ポポすなまち (js/sunamachi.js)
   const sunamachi = window.PopoSunamachi.create({ ctx, W, H, A, Input, Snd });
+  // ---- ポポゆきむら (js/yukimura.js)
+  const yukimura = window.PopoYukimura.create({ ctx, W, H, A, Input, Snd });
+  function openYukimura() {
+    game.mode = "yuki";
+    game.modeTime = 0;
+    yukimura.open();
+  }
   function openSunamachi() {
     game.mode = "suna";
     game.modeTime = 0;
@@ -3857,6 +3865,7 @@
         const pick = snowMap.update(dt, tap);
         if (pick === -2) openBeach(beachMap.GATE); // 道を もどって せきしょへ
         else if (pick === -4) openDesert(-1, undefined, true); // 道を とおって さばくへ
+        else if (pick === -6) openYukimura(); // ポポゆきむらへ
         else if (pick >= 0) {
           game.bakeCarry = false;
           game.levelIndex = pick;
@@ -3889,6 +3898,9 @@
         }
         break;
       }
+      case "yuki":
+        if (yukimura.update(dt, tap)) openSnow(snowMap.TOWN);
+        break;
       case "suna":
         if (sunamachi.update(dt, tap)) {
           // まちを 出ると 4-2 への 道が ひらく
@@ -5800,6 +5812,7 @@
       case "village": village.draw(); return;
       case "harbor": harbor.draw(); return;
       case "sekisho": sekisho.draw(); return;
+      case "yuki": yukimura.draw(); return;
       case "suna": sunamachi.draw(); return;
       case "shiro": shiro.draw(); return;
     }
@@ -5899,7 +5912,7 @@
   }
 
   // デバッグ・テスト用
-  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, sunamachi, openSunamachi, shiro, openShiro, senya, movie, beachMap, snowMap, desertMap, maps2, openWorld, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
+  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, sunamachi, openSunamachi, yukimura, openYukimura, shiro, openShiro, senya, movie, beachMap, snowMap, desertMap, maps2, openWorld, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
 
   requestAnimationFrame(frame);
 })();

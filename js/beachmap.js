@@ -36,7 +36,8 @@
     },
     snow: {
       world: 3, name: "ポポゆきやま", saveKey: "popo2.w3", openKey: "popo2.world3", music: "snowMap",
-      back: { title: "TO WORLD 2", jp: "みちで ポポ諸島へ" }, nextJp: "→: さばくへ", label: [150, 186],
+      back: { title: "TO WORLD 2", jp: "みちで ポポ諸島へ" }, nextJp: "→: さばくへ", label: [192, 187],
+      TOWN: { x: 148, y: 176, from: 0, bend: -4 }, // ポポゆきむら (3-1 から ↓)
       DOCK: { x: 40, y: 172 }, NEXT: { x: 400, y: 176 }, nextRoad: true, road: true, // 3-6 の 先の 道は 右へ つづいて さばくへ // ふなつきばの かわりに 道 (下へ つづいて ポポ諸島の せきしょへ)
       NODES: [
         { x: 100, y: 156, bend: -12 }, { x: 150, y: 116, bend: 14 }, { x: 218, y: 150, bend: -16 },
@@ -891,6 +892,16 @@
     // ポポすなまち: つちの いえと まるい ドーム。いまは 水が なくて しょんぼり
     function drawTownNode(t) {
       const n = TOWN, O = "#3a2410", x = n.x, y = n.y;
+      if (kind === "snow") { // ポポゆきむら: まるたの いえと かまくら
+        kamakura(x + 15, y);
+        const q = (t * 0.4) % 1; ctx.globalAlpha = 0.7 * (1 - q); ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(x + 1 + Math.sin(q * 6) * 2), Math.round(y - 24 - q * 12), 3, 3); ctx.globalAlpha = 1;
+        ctx.fillStyle = "#1a1030"; ctx.fillRect(x + 1, y - 23, 4, 9); ctx.fillRect(x - 13, y - 12, 20, 13);
+        ctx.fillStyle = "#a8703e"; ctx.fillRect(x - 12, y - 11, 18, 11); ctx.fillStyle = "#7a4a28"; ctx.fillRect(x - 12, y - 8, 18, 1); ctx.fillRect(x - 12, y - 4, 18, 1);
+        for (let k = 0; k < 8; k++) { ctx.fillStyle = "#1a1030"; ctx.fillRect(x - 17 + k * 1.5, y - 11 - k, 28 - k * 3, 1); ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 16 + k * 1.5, y - 11 - k, 26 - k * 3, 1); }
+        ctx.fillStyle = "#1a1030"; ctx.fillRect(x - 9, y - 7, 5, 7); ctx.fillStyle = "#ffd878"; ctx.fillRect(x - 1, y - 8, 4, 4);
+        if (townOpen()) A.drawText(ctx, "MURA", x, y + 5, "#ffffff", { align: "center", outline: "#1a1030" });
+        return;
+      }
       const box = (bx, by, w, h) => { ctx.fillStyle = O; ctx.fillRect(bx - 1, by - 1, w + 2, h + 1); ctx.fillStyle = "#ecc690"; ctx.fillRect(bx, by, w, h); ctx.fillStyle = "#d0a468"; ctx.fillRect(bx + w - 3, by, 3, h); };
       box(x - 18, y - 12, 14, 12); box(x + 4, y - 10, 13, 10); box(x - 6, y - 18, 14, 18);
       ctx.fillStyle = O; ctx.beginPath(); ctx.ellipse(x + 1, y - 18, 6, 6, 0, Math.PI, 0); ctx.fill();
@@ -968,7 +979,7 @@
         skater(316, 197, pals[1], "sskate1", t, 2.5);
         kamakura(66, 160);
         kamakura(246, 166);
-        snowman(178, 168, t);
+        snowman(182, 172, t);
         snowman(366, 124, t + 1);
       }
       // 道
@@ -1101,7 +1112,7 @@
       if (idle && GATE && st.at === GATE.from && gateOpen()) hints.push("↑: せきしょ");
       if (idle && SEC && secretOpen && st.at === SEC.from) hints.push(env.secret.hint || "→: ひみつの うみ");
       if (idle && st.at === GI && gateBeaten()) hints.push("↑: ゆきやま  A: なかへ");
-      if (idle && TOWN && townOpen() && st.at === TOWN.from) hints.push("↓: ポポすなまち");
+      if (idle && TOWN && townOpen() && st.at === TOWN.from) hints.push(env.town.hint);
       hints.forEach((h, i) => {
         const hy = H - 36 - (hints.length - 1 - i) * 15;
         ctx.textAlign = "right";

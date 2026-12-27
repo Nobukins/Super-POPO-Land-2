@@ -404,6 +404,15 @@
         "A2 A2 . A2 A3 . A2 . A#2 A#2 . A#2 A#3 . A2 . B2 B2 . B2 B3 . B2 . E2 E2 . E2 E3 . . .",
       drums: "k h s h k h s s k h s h k s s h",
     },
+    // ポポゆきむら: だんろの そばで ほっと する、きらきらの 曲
+    yukimura: {
+      bpm: 100,
+      lead: "G5 . E5 . C5 . E5 . G5 - A5 . G5 - . . F5 . D5 . B4 . D5 . F5 - G5 . E5 - - . " +
+        "A5 . F5 . C5 . F5 . A5 - C6 . G5 - . . F5 . E5 . D5 . G5 . C5 - - . C6 . . .",
+      bass: "C3 . G3 . E3 . G3 . C3 . G3 . E3 . G3 . G2 . D3 . B2 . D3 . G2 . D3 . C3 . G3 . " +
+        "F2 . C3 . A2 . C3 . F2 . C3 . E3 . G3 . D3 . A2 . G2 . D3 . C3 . G2 . C3 . . .",
+      drums: "k . h . s . h . k . h h s . h .",
+    },
     // ポポすなまち: 水が なくて しょんぼり。でも どこか あたたかい まちの 曲
     sunamachi: {
       bpm: 84,
