@@ -22,6 +22,8 @@
       deco,
       winds: [],
       vanes: [],
+      vines: [],
+      faces: [],
       start: { x: 3, y: 10 },
       set(x, y, t) {
         if (x >= 0 && x < width && y >= 0 && y < ROWS) tiles[y * width + x] = t;
@@ -61,6 +63,8 @@
       fuwa(x, y, w = 3) { b.lift(x, y, w, "fuwa", 0, 1); }, // はずむ 雲 (js/sora.js)
       toke(x, y, w = 3) { b.lift(x, y, w, "toke", 0, 1); }, // のると きえる 雲
       wind(x0, y0, x1, y1, dir) { b.winds.push({ x0: x0 * 16, y0: y0 * 16, x1: (x1 + 1) * 16, y1: (y1 + 1) * 16, dir }); }, // 風 (js/sora.js)
+      vine(x, len = 6.5, still = false) { b.vines.push({ x, len, still }); }, // ツタ (js/jungle.js)
+      leaf(x, y, w = 3) { b.lift(x, y, w, "leaf", 0, 1); }, // 川の 大きな はっぱ
       vane(x, y = 12) { b.vanes.push({ x: x * 16 + 8, y: y * 16 }); }, // かざぐるま
       checkpoint(x, y = 10) { deco.push({ kind: "checkpoint", x, y }); },
       sign(x, y, dir) { deco.push({ kind: "sign", x, y, dir }); },
@@ -1253,6 +1257,55 @@
 
   // ------------------------------------------------------------ 2-? ひみつの うみの そこ (2-2 の ドカンから)
   // 水の中なので A で 何回でも およげる。コインが いっぱいの ごほうびステージ
+  function levelTsuta(b) {
+    b.start = { x: 3, y: 10 };
+    b.ground(0, 16);
+    b.tip(8, 10, ["ツタに とびつくと ゆれるポ!", "A で ビューンと とぶポ!"]);
+    b.coins(11, 9, 3);
+    // れんしゅう: おちても だいじょうぶな くぼみ
+    b.ground(17, 27, 13);
+    b.vine(21, 6.5); b.coins(24, 5, 3); b.coins(25, 4, 1);
+    b.ground(28, 40);
+    b.row(31, 8, "?P?");
+    b.enemy("gumi", 34); b.enemy("gumi", 38);
+    // 1 つめの 川
+    b.lava(41, 49); b.vine(43, 7.3); b.coins(48, 5, 1); b.coins(49, 4, 2); b.coins(51, 5, 1);
+    // ジェットカラ: ふむと カラが とんで、グミも レンガも どかーん!
+    b.ground(50, 82);
+    b.tip(57, 10, ["ジェットカラが くるポ!", "ふむと カラが とんでくポ!"]);
+    b.enemy("jetkara", 67);
+    b.enemy("gumi", 71); b.enemy("gumi", 73); b.enemy("gumi", 75);
+    b.fill(78, 9, 79, 11, T.BRICK); b.coins(77, 7, 4);
+    // ツタから ツタへ
+    b.lava(83, 98); b.vine(85, 7.3); b.vine(91.8, 7.2); b.coins(90, 5, 1); b.coins(91, 4, 1); b.coins(97, 5, 1); b.coins(98, 4, 2);
+    b.ground(99, 114);
+    b.checkpoint(108);
+    b.coins(109, 9, 3);
+    // 川の はっぱ (のると しずむ)
+    b.lava(115, 134);
+    for (const [x, y] of [[116, 10], [121, 9], [126, 8], [131, 9]]) { b.leaf(x, y); b.coins(x + 1, y - 3, 1); }
+    b.enemy("pata", 131, 2);
+    // いせき: ツタを ↑ で のぼる
+    b.ground(135, 142);
+    b.tip(137, 10, ["キイロの 花の ツタは", "↑ で のぼれるポ!"]);
+    b.vine(141, 8.7, true); b.coins(141, 5, 1); b.coins(141, 7, 1);
+    b.fill(143, 6, 160, 13, T.HARD); b.faces.push({ x: 145, y: 7 }, { x: 154, y: 7 }); // 石の かお
+    b.row(148, 2, "?S?");
+    b.enemy("jetkara", 156, 5);
+    b.fill(161, 9, 163, 13, T.HARD);
+    b.ground(164, 170);
+    b.checkpoint(166);
+    // 3 れんぞく ターザン!
+    b.lava(171, 193); b.vine(173, 7.3); b.vine(179.8, 7.2); b.vine(186.6, 7.2);
+    for (const x of [177, 184, 192]) { b.coins(x, 5, 1); b.coins(x + 1, 4, 1); b.coins(x + 2, 5, 1); }
+    // さいごの ツタで はたの てっぺんへ!
+    b.ground(194, 229);
+    b.coins(200, 9, 3);
+    b.enemy("jetkara", 208);
+    b.vine(214, 6.5); b.coins(217, 4, 2);
+    b.goal(221);
+  }
+
   function levelReef(b) {
     b.map([
       "..............................................................................................................",
@@ -1328,6 +1381,7 @@
     { name: "5-4", title: "SKY DOGFIGHT", jp: "そらの だいくうせん", theme: "sora", width: 236, time: 400, music: "kusen", world: 5, build: levelKusen },
     { name: "5-5", title: "KRAIN AIR FORCE", jp: "クレインぐんの 大ゆそうき", theme: "sora", width: 236, time: 400, music: "yusou", world: 5, build: levelYusou },
     { name: "5-6", title: "THUNDER CASTLE", jp: "かみなりの お城", theme: "raijo", width: 168, time: 400, music: "raijo", world: 5, build: levelRaijo },
+    { name: "6-1", title: "TSUTA JUNGLE", jp: "ツタで ビューン!", theme: "jungle", width: 230, time: 400, music: "jungle", world: 6, build: levelTsuta },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1377,6 +1431,8 @@
       metal: b.metal || null, // 5-6 の かみなりと メタルポポ (js/metal.js)
       winds: b.winds,
       vanes: b.vanes,
+      vines: b.vines,
+      faces: b.faces,
       sunMagic: !!def.sunMagic,
       blizzard: !!def.blizzard,
       gate: b.gate || null,

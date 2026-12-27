@@ -102,6 +102,17 @@
       pipe: "#5ac8f0", pipeDark: "#1a6a9a", pipeLight: "#c0f0ff",
       lift: "#ffe06a", liftDark: "#c88a20",
     },
+    // ポポジャングル (6-1〜): ふかい みどりの 森。あなは 川
+    jungle: {
+      bands: ["#8adcc0", "#a0e4c0", "#b8ecc4", "#ccf2cc", "#dcf6d4"],
+      ground: "#a06a3e", groundDark: "#643c26", groundLight: "#cc9658",
+      top: "#4ec04a", topDark: "#1e6e36", topLight: "#a8ee72",
+      brick: "#d08a4e", brickDark: "#6a3a1e", brickLight: "#f4bc80",
+      hard: "#a4a88c", hardDark: "#5a604c", hardLight: "#d4d8b4",
+      pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
+      lift: "#c88a4a", liftDark: "#6a3f1f",
+      liquid: { base: "#1a80a0", spot: "#3aa8c8", fill: "#2a98b8", crest: "#e0fff8" },
+    },
     castle: {
       bands: ["#100408", "#1a060c", "#240a10", "#2e0e14", "#3a1218"],
       ground: "#7a7a8a", groundDark: "#3e3e4a", groundLight: "#a8a8b8",
@@ -677,6 +688,32 @@
       }
     });
   }
+  // ジャングル: 0 = とおい 森と いせき、1 = まん中の 木、2 = 手前の 大きな みき と シダ
+  function jungleLayer(k) {
+    return paint(512, 224, (g, p, r) => {
+      const blob = (x, y, rx, ry, c) => { for (let d = -Math.floor(ry); d <= ry; d++) { const q = Math.round(rx * Math.sqrt(Math.max(0, 1 - (d / (ry + 0.5)) ** 2))); for (const o of [-512, 0, 512]) r(Math.round(x) - q + o, Math.round(y) + d, q * 2 + 1, 1, c); } };
+      if (k === 0) {
+        for (let i = 0; i < 18; i++) blob(i * 29, 118 + (i * 31) % 20, 24, 17, "#94d4a8");
+        r(0, 126, 512, 98, "#94d4a8");
+        for (let q = 0; q < 6; q++) { r(300 - 44 + q * 7, 126 - q * 11, 88 - q * 14, 12, "#a8c8a4"); r(300 - 44 + q * 7, 126 - q * 11, 88 - q * 14, 2, "#c4dcb4"); } // いせき
+        r(293, 58, 14, 13, "#a8c8a4"); r(297, 62, 6, 9, "#7cb498");
+        r(110, 84, 16, 80, "#d4f8f4"); for (let y = 86; y < 160; y += 7) r(112 + (y * 5) % 11, y, 1, 5, "#ffffff"); // たき
+        for (let i = 0; i < 18; i++) blob(i * 29 + 12, 152 + (i * 17) % 14, 25, 15, "#80c89a");
+        r(0, 158, 512, 66, "#80c89a");
+      } else if (k === 1) {
+        for (const [x, w] of [[50, 9], [160, 12], [262, 8], [350, 11], [450, 10]]) { r(x, 20, w, 204, "#5a9a78"); r(x, 20, 2, 204, "#74b08a"); for (const [dx, dy, a] of [[-16, 26, 28], [18, 22, 30], [2, 12, 32]]) blob(x + dx, dy, a, 13, "#4e9e70"); blob(x - 8, 14, 20, 6, "#6ab884"); }
+        for (let i = 0; i < 22; i++) blob(i * 24, 186 + (i * 19) % 13, 20, 14, "#56a676");
+        r(0, 192, 512, 32, "#56a676");
+      } else {
+        for (const [x, w] of [[96, 22], [318, 26]]) {
+          for (let y = 0; y < 224; y++) { const e = y > 170 ? Math.round((y - 170) ** 2 / 110) : 0; r(x - e, y, w + e * 2, 1, "#3a6e54"); r(x - e, y, 4, 1, "#508a66"); if (y % 13 < 2) r(x + 7 + y % 5, y, 6, 1, "#2c5a46"); }
+          for (const [dx, dy, a] of [[-26, 14, 36], [30, 10, 38], [4, 4, 44]]) blob(x + w / 2 + dx, dy, a, 13, "#2f7a4e");
+          for (const dx of [-34, 40]) for (let y = 16; y < 60 + dx % 7 * 4; y++) r(Math.round(x + dx + Math.sin(y / 9) * 2), y, 2, 1, y % 8 < 2 ? "#5cae62" : "#2f7a4e");
+        }
+        for (let i = 0; i < 16; i++) { const x = i * 32 + (i * 13) % 9; for (let a = -3; a <= 3; a++) for (let q = 0; q < 24; q++) { const xx = (x + a * q * 0.34 + 512) % 512, y = 218 - q * (1.15 - Math.abs(a) * 0.17) + q * q * Math.abs(a) * 0.011; r(Math.round(xx), Math.round(y), 2, 2, a % 2 ? "#357f50" : "#43945a"); } } // シダ
+      }
+    });
+  }
   function islandsLayer() {
     return paint(512, 120, (g, p, r) => {
       const isl = [[60, 70, 40], [230, 50, 28], [380, 80, 50]];
@@ -969,6 +1006,10 @@
       layers.push({ c: soraIslesLayer(), par: 0.12, y: 20 });
       layers.push({ c: cloudsLayer("#ffffff", "#dcecff", 6, 5, 100), par: 0.22, y: 20 });
       layers.push({ c: cloudsLayer("#ffffff", "#c8e2fc", 13, 9, 74), par: 0.4, y: 156 });
+    } else if (themeName === "jungle") {
+      layers.push({ c: jungleLayer(0), par: 0.08, y: 0 });
+      layers.push({ c: jungleLayer(1), par: 0.2, y: 0 });
+      layers.push({ c: jungleLayer(2), par: 0.36, y: 0 });
     } else if (themeName === "castle") {
       layers.push({ c: castleLayer(), par: 0.4, y: 0 });
       layers.push({ c: lavaFallLayer(), par: 0.25, y: 0 });

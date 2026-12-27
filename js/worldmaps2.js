@@ -397,6 +397,11 @@
       else if (world === 5 && i === 5) { // 5-6: いりぐちの 前に メタルポポ
         const im = window.PopoChars.img("metalpopo", 0, true); ctx.drawImage(im, x + 9, y - 19, 24, 24);
       }
+      else if (world === 6 && i === 0) { // 6-1: ツタに ぶらさがる ポポ
+        const a = Math.sin(t * 2.2) * 0.6, ex = x + Math.sin(a) * 24, ey = y - 34 + Math.cos(a) * 24;
+        R(ctx, x - 10, y - 37, 21, 4, O); R(ctx, x - 9, y - 36, 19, 2, "#a87040"); ell(ctx, x - 7, y - 37, 6, 3, "#2e8a42"); ell(ctx, x + 7, y - 37, 6, 3, "#3a9a4a"); line(ctx, x, y - 34, ex, ey, 3, O); line(ctx, x, y - 34, ex, ey, 1, "#6ad860");
+        ctx.drawImage(A.popoFrame("jump", "normal", null, Math.cos(t * 2.2) < 0), Math.round(ex - 8), Math.round(ey - 5), 16, 16);
+      }
       A.drawText(ctx, world + "-" + (i + 1), x, y + 6, "#ffffff", { align: "center", outline: O });
     }
     function label(s, x, y, c, align = "left") {

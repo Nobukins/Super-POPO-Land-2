@@ -234,6 +234,9 @@
   }
   // ---- そらじまの 雲 (js/sora.js)
   const sora = window.PopoSora.create({ ctx, W, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; }, fn: { puff, overlapsSolid } });
+  // ---- ジャングルの ツタ・はっぱ・ジェットカラ (js/jungle.js)
+  const jungle = window.PopoJungle.create({ ctx, W, H, A, Input, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { puff, debris, tileAt, setTile, overlapsSolid, collectCoins, isSolid: (t) => isSolid(t), frame: () => game.frame } });
   // ---- 5-3 の かみなり雲と ゴロゴロ大王 (js/goro.js)
   const goro = window.PopoGoro.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { puff, addCoin, hurt, tileAt, isSolid: (t) => isSolid(t), overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), shake: (s) => { L.shake = s; } } });
@@ -402,7 +405,7 @@
         L.lifts.push({
           x: e.x * TILE, y: e.y * TILE, w, h: 8, axis: e.axis,
           x0: e.x * TILE, y0: e.y * TILE, range: e.range * TILE, speed: e.speed,
-          t: 0, dx: 0, dy: 0, art: e.axis === "carpet" || e.axis === "fuwa" || e.axis === "toke" ? null : e.axis === "tide" ? tilesets[lv.theme].raft(w) : tilesets[lv.theme].lift(w),
+          t: 0, dx: 0, dy: 0, art: e.axis === "carpet" || e.axis === "leaf" || e.axis === "fuwa" || e.axis === "toke" ? null : e.axis === "tide" ? tilesets[lv.theme].raft(w) : tilesets[lv.theme].lift(w),
         });
       }
     }
@@ -437,6 +440,7 @@
     // 4-3: マジロボが お日さまに まほうを かける (いちど 見たら、やりなおしでは もう おこっている)
     L.senya = lv.senya ? senya.init(lv, fromCheckpoint && game.checkpoint !== null ? game.checkpoint : 0) : null;
     L.winds = lv.winds || []; L.vanes = lv.vanes || []; // 風 (js/sora.js)
+    jungle.init(lv); // ツタ (js/jungle.js)
     yusou.init(lv); // 5-5 の 大ゆそうき (js/yusouki.js)
     dog.init(lv); // 5-4 の 飛行機たち (js/dogfight.js)
     L.gira = lv.gira ? gira.init(lv) : null;
@@ -480,6 +484,8 @@
     if (type === "giramid") { e.w = 30; e.h = 26; e.x = x - 8; e.y = bottom - e.h; e.vx = 0; e.state = "hide"; e.rise = 0; }
     // 湊の ヨツカラ: 4 本足で てくてく はやく 歩く カラの なかま。ふむと こうらに なって けれる
     if (type === "yotsukara") { e.type = "kara"; e.four = true; e.w = 18; e.h = 15; e.y = bottom - 15; e.x = x - 1; e.vx = -40; }
+    // 湊の ジェットカラ (js/jungle.js)
+    if (type === "jetkara") { e.w = 30; e.h = 24; e.x = x - 7; e.y = bottom - e.h; e.x0 = e.x; e.dir = -1; e.vx = -1; }
     if (type === "chochin") { e.w = 14; e.h = 18; e.y = bottom - e.h; e.vx = 0; e.wait = Math.random() * 0.6; }
     if (type === "karakasa") { e.w = 14; e.h = 22; e.y = bottom - e.h; e.vx = 0; e.wait = Math.random() * 0.8; }
     L.enemies.push(e);
@@ -2507,6 +2513,7 @@
   function updatePlayer(dt) {
     const p = player;
     if (L.ride && L.ride.on) { updateRidePlayer(dt); return; }
+    if (L.vines.length && jungle.hang(dt)) return; // ツタに つかまっている
     const left = Input.held("left");
     const right = Input.held("right");
     const down = Input.held("down");
@@ -2699,7 +2706,7 @@
 
     // トゲ・溶岩
     if (touchesTile(p, T.LAVA, 6)) {
-      if (L.theme === "beach") { // 海に おちた: ざぶーん
+      if (L.theme === "beach" || L.theme === "jungle") { // 海や 川に おちた: ざぶーん
         Snd.play("splash");
         for (let i = 0; i < 10; i++) L.particles.push({ x: p.x + p.w / 2, y: 12 * TILE, vx: (Math.random() - 0.5) * 120, vy: -120 - Math.random() * 140, g: 500, life: 0.7, t: 0, color: i % 2 ? "#ffffff" : "#8ad8ff", size: 2 });
         die(true);
@@ -2948,6 +2955,8 @@
         e.x += e.vx * dt;
         e.y = e.baseY + Math.sin(e.t * 3) * 22;
         if (e.x < L.cam - 64) e.alive = false;
+      } else if (e.type === "jetkara" || e.type === "jetshell") {
+        jungle.moveFoe(e, dt);
       } else if (e.type === "hovertoge") {
         // その場で ゆっくり 上下に ういて、すこし 左右に いったり きたり
         e.x += e.vx * dt;
@@ -3072,6 +3081,8 @@
         } else if (e.type === "karakasa" || e.type === "yurei") {
           killEnemy(e, 1, true);
           puff(e.x + 7, e.y + 6, 6, "#e8e0ff");
+        } else if (e.type === "jetkara") {
+          jungle.stomped(e);
         } else if (e.type === "karatree") {
           karatreeStomped(e);
         } else if (e.type === "gumicat") {
@@ -3752,6 +3763,7 @@
           updateBoss(dt);
           if (L.senya) senya.update(dt);
           if (L.world >= 5) sora.update(dt);
+          if (L.world === 6) jungle.update(dt);
           if (L.sun) updateSun(dt);
           if (L.ride) updateRide(dt);
           if (L.dog) dog.update(dt);
@@ -4676,6 +4688,7 @@
         else ctx.drawImage(im, x, y);
         continue;
       }
+      if (e.type === "jetkara" || e.type === "jetshell") { jungle.drawFoe(e, cam); continue; }
       if (e.type === "karatree" || e.type === "gumicat" || e.type === "hovertoge" || e.type === "saboru" || e.type === "giramid") { drawBigFoe(e, cam); continue; }
       if (e.type === "yurei" || e.type === "chochin" || e.type === "karakasa") { drawObake(e, cam); continue; }
       const x = Math.round(e.x - 1 - cam);
@@ -4810,6 +4823,7 @@
     drawNises();
     drawSwitches();
     drawLifts();
+    if (L.world === 6) jungle.drawBack();
     if (L.senya) senya.drawBack();
     drawItems();
     drawEnemies();
@@ -4829,6 +4843,7 @@
     for (const a of L.awas) if (!a.ride) drawAwa(a);
     if (L.bake) drawBake();
     drawPlayer();
+    if (L.world === 6) jungle.drawFront();
     if (L.senya) senya.drawFront();
     if (L.bossTalk) drawBossTalk();
     { // お話ちゅうは ふきだし、となりに いると「A」、ほかは「…」

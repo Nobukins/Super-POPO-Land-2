@@ -377,6 +377,15 @@
         "A2 . E3 . C3 . E3 . E2 . B2 . G2 . B2 . F2 . C3 . G2 . D3 . C3 . G2 . C3 . . .",
       drums: "k . h . . . h . s . h . . . h h",
     },
+    // 6-1 ツタで ビューン!: たいこが ドコドコ、ターザンみたいに はずむ 曲
+    jungle: {
+      bpm: 156,
+      lead: "A4 . C5 D5 . E5 . . G5 . E5 D5 . C5 D5 . E5 . A5 . . G5 E5 . D5 . E5 G5 - - . . " +
+        "F5 . F5 A5 . C6 . A5 G5 . E5 . C5 D5 E5 . D5 . F5 . . E5 D5 C5 B4 . D5 . A4 - - .",
+      bass: "A2 . A2 . E3 . A2 . A2 . A2 . E3 . G2 . A2 . A2 . E3 . A2 . G2 . G2 . D3 . G2 . " +
+        "F2 . F2 . C3 . F2 . C3 . C3 . G3 . C3 . D3 . D3 . A3 . D3 . E3 . E3 . A2 . A2 .",
+      drums: "k h k s k k s h",
+    },
     // ポポジャングルの マップ: ポコポコ たいこの たんけんの 曲
     jungleMap: {
       bpm: 124,

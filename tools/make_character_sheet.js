@@ -96,6 +96,9 @@ const ROOT = path.join(__dirname, "..");
     D("ドッグファイター", im(E.dogfight("planeImg")(0, -1))); D("ブリンプ", im(E.dogfight("blimpImg")(-1, false, 0)));
     C("ゼロワン", "zeroone"); C("ドクロボム", "dokurobom"); D("クレインぐんの\n大ゆそうき", im(E.yusouki("planeImg")()));
 
+    S("ワールド6 ポポジャングル", "#6ad870");
+    C("ジェットカラ", "jetkara");
+
     // ---------------------------------------------------------------- ボス
     S("ポポランドIIの ボス", "#ff5a5a");
     { const k = A.gumiKingFrames(); D("グミキング", () => { ctx.drawImage(k[0].walk1.l, 160, 90, 64, 64); }); }
@@ -106,7 +109,7 @@ const ROOT = path.join(__dirname, "..");
     lev("5-6"); D("メタルポポ", () => { Object.assign(G.level.metal, { state: "rest", x: 160, y: 120, t: 0, face: 1 }); G.level.metal.d.traps = []; E.metal("draw")(); });
     C("クレイン", "crane");
     S("これから ゲームに 出てくる キャラ", "#ffd23a");
-    C("トゲキング", "togeking"); C("キングメテオ2", "meteo2"); C("DJ", "dj"); C("ゼロツー", "zerotwo"); C("ジェットカラ", "jetkara"); C("タンカー", "tanker");
+    C("トゲキング", "togeking"); C("キングメテオ2", "meteo2"); C("DJ", "dj"); C("ゼロツー", "zerotwo"); C("タンカー", "tanker");
 
     // ---------------------------------------------------------------- 村の みんな
     const still = (n) => ({ ...n, cx: 190, range: 0, face: -1, lying: false });
