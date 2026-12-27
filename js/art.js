@@ -173,6 +173,16 @@
       pipe: "#5ac8c0", pipeDark: "#1a6a6a", pipeLight: "#b0f0e8",
       lift: "#d8f4ff", liftDark: "#5a8ac0",
     },
+    // ピラミッドの 中 (4-6): 金いろの 石の かべ
+    pyramid: {
+      bands: ["#3a2418", "#46301e", "#523a24", "#5e442a", "#6a4e30"],
+      ground: "#c89a50", groundDark: "#8a6028", groundLight: "#ecc880",
+      top: "#f0d088", topDark: "#b08038", topLight: "#fff0c0",
+      brick: "#b87a40", brickDark: "#6a3c18", brickLight: "#e8b070",
+      hard: "#d8b060", hardDark: "#8a6428", hardLight: "#fae8a8",
+      pipe: "#4ab8f0", pipeDark: "#1a5a9a", pipeLight: "#c8f4ff",
+      lift: "#5ac8c0", liftDark: "#1a6a6a",
+    },
     // オバケやしき (3-3): むらさきの かべ紙、木の ゆかに 赤い じゅうたん
     obake: {
       bands: ["#120a22", "#170d2c", "#1c1034", "#21133c", "#261644"],
@@ -829,6 +839,30 @@
     });
   }
 
+  // ピラミッドの かべ: 石の だんと、ポポたちの かべ絵
+  function pyramidLayer() {
+    return paint(384, 224, (g, p, r) => {
+      for (let y = 0; y < 14; y++) for (let x = -1; x < 12; x++) {
+        const bx = x * 32 + (y % 2) * 16, by = y * 16, c = hash(x + 40, y) % 5;
+        r(bx, by, 31, 15, c ? "#5a4028" : "#644a2e"); r(bx, by, 31, 1, "#6e5434"); r(bx, by + 15, 32, 1, "#3e2a18"); r(bx + 31, by, 1, 16, "#3e2a18");
+      }
+      for (const x of [24, 216]) { // はしら
+        r(x, 60, 22, 164, "#2e1e12"); r(x + 2, 60, 18, 164, "#7a5c36"); r(x + 4, 60, 4, 164, "#94744a");
+        for (let y = 76; y < 220; y += 28) { r(x, y, 22, 7, "#2e1e12"); r(x + 1, y + 1, 20, 5, (y / 28 | 0) % 2 ? "#3a8a8a" : "#a84a3a"); }
+      }
+      const C = "#a8844a", glyph = (x, y, k) => {
+        if (k === 0) { r(x + 2, y, 1, 4, C); r(x + 9, y, 1, 4, C); r(x + 1, y + 4, 10, 8, C); r(x + 4, y + 6, 4, 3, "#4a3420"); for (let q = 0; q < 4; q++) r(x + 1 + q * 3, y + 12, 1, 3, C); } // ポポ
+        else if (k === 1) for (let q = 0; q < 8; q++) r(x + 6 - q, y + 3 + q, q * 2 + 1, 1, C); // ピラミッド
+        else if (k === 2) for (let q = 0; q < 3; q++) for (let w = 0; w < 13; w++) r(x + w, y + 4 + q * 4 + (w % 4 < 2 ? 0 : 1), 1, 1, "#5a9ab8"); // 水
+        else { r(x + 4, y + 4, 5, 5, C); r(x + 6, y, 1, 3, C); r(x + 6, y + 10, 1, 3, C); r(x, y + 6, 3, 1, C); r(x + 10, y + 6, 3, 1, C); } // お日さま
+      };
+      for (const x0 of [66, 258]) {
+        r(x0 - 4, 72, 124, 48, "#3e2a18"); r(x0 - 2, 74, 120, 44, "#4a3420");
+        for (let k = 0; k < 12; k++) glyph(x0 + 4 + (k % 6) * 19, 78 + (k / 6 | 0) * 20, hash(k, x0) % 4);
+      }
+    });
+  }
+
   // せんやの さばく: ほし、三日月、たまねぎ やねの まちの かげ (まどの あかり)
   function arabianSkyLayer() {
     return paint(512, 224, (g, p, r) => {
@@ -888,6 +922,8 @@
       layers.push({ c: cloudsLayer("#ffe0e8", "#ffb0c0", 4, 11, 60), par: 0.12, y: 6 });
     } else if (themeName === "pond") {
       layers.push({ c: pondLayer(), par: 0.3, y: 0 });
+    } else if (themeName === "pyramid") {
+      layers.push({ c: pyramidLayer(), par: 0.5, y: 0 });
     } else if (themeName === "icecave") {
       layers.push({ c: iceCaveLayer(false), par: 0.2, y: 0 });
       layers.push({ c: iceCaveLayer(true), par: 0.45, y: 0 });

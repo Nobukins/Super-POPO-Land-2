@@ -111,7 +111,7 @@
   let w3Cleared = false;
   try { w3Cleared = localStorage.getItem("popo2.w3clear") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ワールド 4 ポポさばく (js/beachmap.js の kind: "desert")
-  const W4_JP = ["さらさら さばくの みち", "ながれる すなの たに", "おこった おひさま", "せんやの じゅうたん", "とうぞくの どうくつ"];
+  const W4_JP = ["さらさら さばくの みち", "ながれる すなの たに", "おこった おひさま", "せんやの じゅうたん", "とうぞくの どうくつ", "ギラミッドの ピラミッド"];
   const desertMap = window.PopoBeachMap.create({
     kind: "desert", ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
@@ -153,6 +153,7 @@
   const movie = window.PopoMovie.create({
     ctx, W, H, A, Input, Snd,
     fn: {
+      town: (cam, t) => sunamachi.scene(cam, t),
       drawMajirobo: (...a) => drawMajirobo(...a), sayBubble: (...a) => drawSayBubble(...a),
       drawSun: (o) => { const keep = L.sun; L.sun = { fire: [], wiz: null, say: null, flash: 0, heat: 0, ...o }; drawSun(); L.sun = keep; },
       background: (theme, scroll) => {
@@ -169,9 +170,24 @@
   function startMovie() {
     game.sunCut = null; // ムービーの つづきで、マジロボが サンに まほうを かける
     loadLevel(game.levelIndex, false);
+    game.movieNext = null;
     game.mode = "movie";
     game.modeTime = 0;
     movie.play(L.name);
+  }
+  // ---- 4-6 の ボス ギラミッド (js/gira.js)
+  const gira = window.PopoGira.create({
+    ctx, W, H, A, Input, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { setTile, sparkle, puff, addCoin, addScore, hurt, overlapsSolid, overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a) },
+  });
+  // ギラミッドを たおした: まちに 水が もどる ムービー → さばくの マップ
+  function startGiraEnd(k) {
+    try { localStorage.setItem("popo2.w4clear", "1"); } catch (e) { /* storage unavailable */ }
+    ["desertsun"].forEach(tilesetFor);
+    game.mode = "movie";
+    game.modeTime = 0;
+    game.movieNext = () => openDesert(k);
+    movie.play("giraEnd");
   }
   // ---- アラビアンな お城 (js/shiro.js)。4-4 の ひみつの はたで 道が ひらく
   const shiro = window.PopoShiro.create({ ctx, W, H, A, Input, Snd, senya: () => senya, gift: () => { game.lives += 3; saveHi(); } });
@@ -372,6 +388,7 @@
     L.wind = lv.blizzard ? { phase: "calm", t: 3.5, dir: -1, k: 0 } : null;
     // 4-3: マジロボが お日さまに まほうを かける (いちど 見たら、やりなおしでは もう おこっている)
     L.senya = lv.senya ? senya.init(lv, fromCheckpoint && game.checkpoint !== null ? game.checkpoint : 0) : null;
+    L.gira = lv.gira ? gira.init(lv) : null;
     L.sun = lv.sunMagic ? sunInit((fromCheckpoint && game.checkpoint !== null) || game.sunCut === index) : null;
     L.bake = null; L.lantern = null;
     if (index === OBAKE && (obakeCleared || bakeDone)) {
@@ -1354,6 +1371,13 @@
       ["その からだ、カチコチに", "こおらせて やるコオ〜!!"],
     ] },
   };
+  Object.assign(BOSS_TALK, {
+    gira: { name: "ギラミッド", col: "#a87810", up: 62, pages: [
+      ["クレインサマノメイレイデ、", "コノサバクノミズヲスベテスイトル。"],
+      ["ジャマスルモノハ", "コナゴナニシテクレルワ"],
+    ] },
+    giraEnd: { name: "ギラミッド", col: "#a87810", up: 56, pages: [["グオオ… オナカガ…", "ミズガ アフレルウウ〜!!"]] },
+  });
   function bossTalk(id, body, onEnd) { L.bossTalk = { ...BOSS_TALK[id], body, onEnd, i: 0, t: 0 }; }
   function updateBossTalk(dt, tap) {
     const B = L.bossTalk, held = Input.held, pressed = Input.pressed;
@@ -3534,6 +3558,7 @@
           clearedW4(k);
           // 4-2 への 道は、まちに 行って 出てきた ときに ひらく
           if (k === 0 && !townVisited) openDesert(k);
+          else if (L.gira) startGiraEnd(k);
           else openDesert(k, k + 1);
         } else if (L.secret) {
           // ひみつの池から もどる: 池の そばの 1-3 に
@@ -3578,6 +3603,7 @@
       game.paused = !game.paused;
       Snd.play("pause");
       if (game.paused) Snd.stopMusic();
+      else if (L.gira && !["wait", "done", "defeat"].includes(L.gira.state)) Snd.playMusic("gira");
       else if ((L.boss && L.boss.state !== "dying") || (L.king && L.king.state !== "wait" && L.king.state !== "defeat")) Snd.playMusic("boss");
       else Snd.playMusic(player.star > 0 ? "star" : L.music);
     }
@@ -3596,7 +3622,7 @@
         updatePrologue(dt, tap);
         break;
       case "movie":
-        if (movie.update(dt, tap)) startIntro();
+        if (movie.update(dt, tap)) { const f = game.movieNext; game.movieNext = null; if (f) f(); else startIntro(); }
         break;
       case "intro":
         if (game.modeTime > 2.2 || (game.modeTime > 0.5 && Input.pressed("start"))) {
@@ -3647,6 +3673,7 @@
           if (L.sun) updateSun(dt);
           if (L.ride) updateRide(dt);
           if (L.king) updateKing(dt);
+          if (L.gira) gira.update(dt);
           if (L.dokuro) updateDokuro(dt);
           if (L.jellies.length) updateJellies(dt);
           if (L.awas.length) updateAwas(dt);
@@ -4632,6 +4659,7 @@
     const sh = { shadow: A.OUTLINE };
     if (L.tide && !(L.secretZone && player.x > L.secretZone * TILE)) drawTideMeter();
     if (L.senya) senya.drawHud();
+    if (L.gira) gira.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
     // コイン
@@ -4662,6 +4690,7 @@
     ctx.save();
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
     if (L.camY) ctx.translate(0, -Math.round(L.camY));
+    if (L.gira) gira.drawBack();
     drawDeco();
     drawTiles();
     for (const w of L.warps) if (w.side) drawSidePipe(w);
@@ -4675,6 +4704,7 @@
     if (L.sun) drawSun();
     if (L.ride) drawRide();
     if (L.king) drawKing();
+    if (L.gira) gira.draw();
     if (L.dokuro) drawDokuro();
     if (L.jellies.length) drawJellies();
     if (L.icicles.length) drawIcicles();

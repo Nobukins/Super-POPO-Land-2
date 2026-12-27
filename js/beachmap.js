@@ -954,7 +954,13 @@
         sandCastle(56, 170);
         ctx.drawImage(A.popoFrame(Math.floor(t * 2) % 2 ? "idle" : "jump", "bcastle", pals[1] || null), 64, 152, 16, 16);
       } else if (kind === "desert") {
-        // オアシスは かれている (ポポすなまちで 話を きこう)
+        // オアシスは かれている (ポポすなまちで 話を きこう)。ギラミッドを たおすと 水が もどる
+        let wet = false; try { wet = localStorage.getItem("popo2.w4clear") === "1"; } catch (e) { /* storage unavailable */ }
+        if (wet) for (const [x, y, rx, ry] of K.OASIS) {
+          ctx.fillStyle = "#5ab84a"; ctx.beginPath(); ctx.ellipse(x, y, rx + 4, ry + 3, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#3a98e0"; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#8ad8ff"; ctx.fillRect(Math.round(x - 14 + Math.sin(t * 2) * 3), y - 3, 10, 1); ctx.fillRect(Math.round(x + 4 - Math.sin(t * 2) * 3), y + 2, 12, 1);
+        }
       } else {
         // ポポたち: こおった 池で スケート、かまくら、雪だるま
         skater(316, 199, pals[0], "sskate0", t, 0);

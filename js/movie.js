@@ -25,13 +25,28 @@
         { dur: 1.8, away: true },
       ] },
     ],
+    // 4-6 の あと: ピラミッドから 水が ふき出して、すなまちに 水が もどる
+    giraEnd: [
+      { scene: "gush", music: "beachMap", beats: [
+        { dur: 1.4 },
+        { dur: 2.6, gush: true },
+        { dur: 3, say: ["sun", "サン", "やったな ポポ!", "水が もどったぜ〜!!"] },
+      ] },
+      { scene: "town", beats: [
+        { dur: 1.2, cam: 230 },
+        { dur: 3.2, cam: 230, say: ["kid", "まちの 子ども", "水だ〜!! 水が", "もどってきたポ〜!!"] },
+        { dur: 3.4, cam: 400, say: ["ohana", "オハナーちゃん", "お水、おいしい!", "ポポちゃん、ありがとう!"] },
+        { dur: 3.6, cam: 570, say: ["chief", "まちの 長", "ポポよ、おぬしは", "この まちの えいゆうじゃ!"] },
+        { dur: 2.4, cam: 570, end: true },
+      ] },
+    ],
   };
-  const COL = { sun: "#e8501a", popo: "#d8408a", crane: "#a87810", wiz: "#8a3ad8" };
+  const COL = { kid: "#4a9a3a", ohana: "#d0a000", chief: "#7a4ac8",  sun: "#e8501a", popo: "#d8408a", crane: "#a87810", wiz: "#8a3ad8" };
 
   function create(env) {
     const { ctx, W, H, A, Input, Snd, fn } = env;
     const O = A.OUTLINE;
-    let scenes = null, si = 0, bi = 0, bt = 0, st = 0, t = 0, end = -1;
+    let scenes = null, si = 0, bi = 0, bt = 0, st = 0, t = 0, end = -1, cam = 0;
     const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
     const beat = () => scenes[si].beats[bi];
     const music = () => { const m = scenes[si].music; if (m) { Snd.stopMusic(); Snd.playMusic(m); } };
@@ -48,6 +63,7 @@
         si++; bi = 0; st = 0; music();
       }
       if (beat().fly || beat().away) Snd.play("ufo");
+      if (beat().gush) { Snd.play("explode"); Snd.play("splash"); }
     }
     function update(dt, tap) {
       t += dt;
@@ -120,6 +136,35 @@
         fn.drawMajirobo(Math.round(wx), Math.round(wy), false, talking("wiz"));
         if (a > 0) R(0, 0, W, H, `rgba(60,10,70,${Math.min(0.5, a * 0.3)})`);
         return { wiz: [wx, 50, false] };
+      },
+      // 4. ピラミッドの てっぺんから 水が ドバーッ!
+      gush() {
+        fn.background("desertsun", 0);
+        const open = bi > 0, k = open ? Math.min(1, (st - 1.4) / 0.6) : 0;
+        fn.drawSun({ sx: 60, y: 58, state: "healed", t });
+        const px = 220 + (open ? 0 : Math.round(Math.sin(t * 50) * Math.min(2, st * 1.6)));
+        if (open) { // 水ばしらと しずく
+          R(px - 9, 72 - 60 * k, 18, 20 + 60 * k, "#1a5a9a"); R(px - 8, 72 - 60 * k, 16, 20 + 60 * k, "#4ab8f0"); R(px - 4, 72 - 60 * k, 4, 20 + 60 * k, "#c8f4ff");
+          for (let i = 0; i < 70; i++) { const q = (t * 0.7 + i * 0.137) % 1, d = ((i * 37) % 100) / 50 - 1; if (st - 1.4 > q * 1.4) R(px + d * q * 150, 14 - Math.sin(q * 3.1) * 8 + q * q * 165, 2 + i % 2, 3, i % 3 ? "#5ac8ff" : "#d8f8ff"); }
+          const f = st - 1.4; // ギラミッドは おそらの かなたへ
+          if (f < 1.3) { const im = window.PopoChars.img("giramid", 0), z = 1 - f / 1.5; ctx.save(); ctx.translate(px + f * 110, 60 - f * 50); ctx.rotate(f * 12); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, -21 * z, -18 * z, 42 * z, 36 * z); ctx.restore(); }
+          else if (f < 1.9) { const x = px + 143, y = 22; R(x - 6, y, 13, 1, "#ffffff"); R(x, y - 6, 1, 13, "#ffffff"); R(x - 2, y - 2, 5, 5, "#fff6a0"); }
+        }
+        for (let y = 0; y < 100; y++) { const w = Math.round(y * 1.1); R(px - w - 1, 78 + y, w * 2 + 2, 1, O); R(px - w, 78 + y, w, 1, y % 10 === 9 ? "#c0904a" : "#e8c078"); R(px, 78 + y, w, 1, y % 10 === 9 ? "#8a6430" : "#b08a48"); }
+        R(px - 9, 158, 18, 20, O); R(px - 7, 160, 14, 18, "#2a1a10");
+        fn.ground("desertsun", 176, 0);
+        const hop = open ? Math.abs(Math.sin(t * 6)) * 14 : 0;
+        popo(hop > 3 ? "jump" : "idle", 84, 144 - hop);
+        return { sun: [60, 116, true] };
+      },
+      // 5. すなまちに 水が もどった!
+      town() {
+        const c = beat().cam; cam += (c - cam) * 0.07; if (st < 0.05) cam = c;
+        fn.town(cam, t);
+        const x = [300, 540, 760][c === 230 ? 0 : c === 400 ? 1 : 2] - cam;
+        popo(Math.floor(t * 3) % 2 ? "jump" : "idle", x + 28, 152 - Math.abs(Math.sin(t * 5)) * 9);
+        if (beat().end) { ctx.textAlign = "center"; A.drawText(ctx, "WORLD 4 CLEAR!", W / 2, 60, "#ffe14a", { align: "center", outline: O, scale: 2 }); ctx.textAlign = "left"; }
+        return { kid: [300 - cam, 104, false], ohana: [560 - cam, 92, false], chief: [760 - cam, 104, false] };
       },
     };
 

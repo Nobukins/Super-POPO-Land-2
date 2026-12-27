@@ -811,6 +811,37 @@
     };
   }
 
+  // ------------------------------------------------------------ 4-6 ギラミッドの ピラミッド (ワールド 4 の さいご)
+  // 水の パイプを たどって おくへ。さいごの へやで ギラミッド (js/gira.js) と たたかう
+  function levelPyramid(b) {
+    b.start = { x: 3, y: 10 };
+    b.fill(0, 0, 167, 1, T.GROUND);
+    b.ground(0, 33);
+    b.tip(7, 10, ["ピラミッドの 中だポ!", "水の パイプを たどるポ!"]);
+    b.row(12, 8, "?P?");
+    b.enemy("yotsukara", 21); b.enemy("giramid", 27);
+    // ながれる 砂と 石の 足ば
+    b.fill(34, 12, 47, 13, T.QSAND); b.fill(38, 11, 39, 13, T.HARD); b.fill(43, 10, 44, 13, T.HARD);
+    b.coins(38, 8, 2); b.coins(43, 7, 2);
+    b.ground(48, 66);
+    b.fill(53, 10, 54, 11, T.HARD); b.fill(55, 8, 57, 11, T.HARD); b.coins(55, 6, 3);
+    b.enemy("kara", 63);
+    // うごく ゆか
+    b.lift(68, 10, 4, "x", 2, 30); b.lift(75, 9, 4, "x", 2, 30); b.coins(73, 6, 3);
+    b.ground(83, 106);
+    b.checkpoint(85);
+    b.row(87, 8, "B?B?"); b.enemy("saboru", 95);
+    b.coins(98, 9, 3); b.enemy("giramid", 102);
+    b.fill(107, 12, 112, 13, T.QSAND);
+    b.ground(113, 167);
+    b.tip(119, 10, ["この さきに ギラミッドが!", "とがった 頭は ふめないポ!"]);
+    b.checkpoint(116); b.row(122, 8, "P");
+    // ボスの へや (24 マス = がめん 1 まい)
+    b.fill(127, 2, 127, 8, T.HARD); b.fill(150, 2, 150, 11, T.HARD);
+    b.gira = { x0: 127, x1: 150 };
+    b.goal(157);
+  }
+
   // ------------------------------------------------------------ 3-2 カラツリーの もり (ワールド 3 ポポゆきやま)
   // 雪の グミ・カラ・トゲ・パタ に、湊の カラツリー (ふむと かざりが コインに なって ふつうの カラに) と
   // グミウィール キャタピラー (ポポを 見つけると ブルルンと ためて ダッシュ。ふむと グミが とびだす)
@@ -1044,6 +1075,7 @@
     { name: "4-3", title: "OKOTTA OHISAMA", theme: "desertsun", width: 210, time: 300, music: "desert", world: 4, sunMagic: true, build: levelSun },
     { name: "4-4", title: "SENYA NO JUUTAN", theme: "arabian", width: 298, time: 500, music: "senya", world: 4, build: levelSenya },
     { name: "4-5", title: "TOUZOKU NO DOUKUTSU", theme: "arabian", width: 250, time: 500, music: "touzoku", world: 4, build: levelTouzoku },
+    { name: "4-6", title: "GIRAMID NO PYRAMID", theme: "pyramid", width: 168, time: 400, music: "pyramid", world: 4, build: levelPyramid },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1087,6 +1119,7 @@
       forest: !!def.forest,
       dark: !!def.dark,
       senya: b.senya || null,
+      gira: b.gira || null,
       sunMagic: !!def.sunMagic,
       blizzard: !!def.blizzard,
       gate: b.gate || null,

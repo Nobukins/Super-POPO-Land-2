@@ -354,6 +354,24 @@
         "D3 . . . A2 . . . E3 . . . B2 . . . F2 . . . C3 . . . E2 . B2 . E2 . G#2 .",
       drums: "k . h . . . h . s . h . . h h .",
     },
+    // 4-6 ピラミッドの 中: おもい あしどりと なぞの ふえ
+    pyramid: {
+      bpm: 108,
+      lead: "E5 - - F5 E5 . D#5 . C5 - B4 . C5 - - . A4 . C5 . E5 - D#5 . E5 - - - . . . . " +
+        "G5 - - A5 G5 . F5 . E5 - D#5 . E5 - - . C5 . B4 . A4 . G#4 . A4 - - - . . . .",
+      bass: "A2 . . A2 . . E2 . A2 . . A2 . . E2 . F2 . . F2 . . C3 . E2 . . E2 . . B2 . " +
+        "C3 . . C3 . . G2 . C3 . . C3 . . G2 . F2 . . F2 . . E2 . A2 . . E2 A2 . . .",
+      drums: "k . . h s . . h k . k h s . h .",
+    },
+    // ギラミッドとの たたかい
+    gira: {
+      bpm: 158,
+      lead: "A4 . A4 A#4 C#5 . A4 . D5 C#5 A#4 . A4 . . . A4 . A4 A#4 C#5 . E5 . F5 E5 C#5 . D5 . . . " +
+        "F5 . E5 . D5 C#5 D5 . E5 . C#5 . A4 . . . A#4 . C#5 . E5 . G5 . F5 E5 D5 C#5 A4 - - .",
+      bass: "A2 A2 A3 A2 A2 A2 A3 A2 A#2 A#2 A#3 A#2 A2 A2 A3 A2 A2 A2 A3 A2 A2 A2 A3 A2 D3 D3 D4 D3 D3 D3 D4 D3 " +
+        "D3 D3 D4 D3 D3 D3 D4 D3 A2 A2 A3 A2 A2 A2 A3 A2 G2 G2 G3 G2 E2 E2 E3 E2 A#2 A#2 A#3 A#2 A2 A2 A3 A2",
+      drums: "k h s h k k s h",
+    },
     // アラビアンな お城: キラキラした ひろまの 曲
     shiro: {
       bpm: 100,

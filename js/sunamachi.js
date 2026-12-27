@@ -45,6 +45,23 @@
     { kind: "fountain", x: 486, lines: ["まちの まんなかの ふんすい だポ。", "ひびわれて カラカラ…\nまえは きれいな 水が\nふきでて いたんだって。"] },
   ];
 
+  // ギラミッドを たおして 水が もどった あとの お話 (popo2.w4clear)
+  const WET = {
+    "もんばんの ポポ": ["ようこそ ポポすなまちへ！\n水の まち だポ！", "ポポの おかげで\nみんな げんき いっぱいポ！"],
+    "まちの 子ども": ["わーい！ 水だ 水だ〜！", "ポポ、いっしょに\nみずあそび しよ〜！"],
+    "水やさんの ポポ": ["いらっしゃい！\nつめたい 水だポ〜！", "きょうは とくべつ、\nポポは タダ だポ！"],
+    "オハナーちゃん": [{ n: "オハナーちゃん", s: "ポポちゃん、ありがとう！\nお水、とっても おいしいわ！" }, { n: "カビーン", s: "オハナーちゃんが わらってるカビ〜！\nポポは ぼくらの ヒーローカビ！" }],
+    "ラクダ": ["ブフゥ〜〜♪", "（おなか いっぱい 水を のんで\nごきげん みたいだポ！）"],
+    "まちの 長": ["おお、えいゆう ポポよ！", "ギラミッドを たおして\n水を とりもどして くれたのじゃな！", "しかし クレインめ…\nつぎは なにを たくらんで おるのか…"],
+    "たびびとの ポポ": ["ぷは〜っ！ いきかえったポ！", "ポポは いのちの おんじんだポ！\nつぎの たびも がんばるポ！"],
+  };
+  const WET_ITEM = {
+    well: ["いど だポ。のぞいて みると…", "水が いっぱい！\nキラキラ してるポ〜！"],
+    jars: ["水がめ だポ。", "どれも なみなみ\n水が はいってるポ！"],
+    fountain: ["ふんすい だポ！", "ザバーッ！\nつめたくて きもちいいポ〜！"],
+  };
+  const wet = () => { try { return localStorage.getItem("popo2.w4clear") === "1"; } catch (e) { return false; } };
+
   function hash(a, b) {
     let h = (a * 374761393 + b * 668265263) | 0;
     h = (h ^ (h >>> 13)) * 1274126177;
@@ -79,18 +96,18 @@
     function startTalk(target) {
       if (target.kind === "item") {
         const it = target.ref;
-        Snd.play(it.sfx || "select");
-        st.talk = { who: null, name: "ポポ", lines: it.lines, i: 0, x: it.x };
+        Snd.play((!wet() && it.sfx) || "select");
+        st.talk = { who: null, name: "ポポ", lines: wet() ? WET_ITEM[it.kind] : it.lines, i: 0, x: it.x };
         return;
       }
       const who = target.ref;
-      let lines = who.talk;
+      let lines = wet() ? WET[who.name] || who.talk : who.talk;
       if (who.kind === "ohana" && mizu() === "1") { // お城で もらった まほうの 水を あげる
         setMizu("2");
         st.joy = 2.5;
         Snd.play("powerup");
         lines = [{ n: "ポポ", s: "オハナーちゃん、\n「まほうの 水」だポ！" }, { n: "オハナーちゃん", s: "ごく ごく…\nわあ、げんきが でてきた！" }, { n: "オハナーちゃん", s: "ポポちゃん、だいすき！\nありがとう！" }, { n: "カビーン", s: "オハナーちゃんが さいたカビ〜！\nポポ、ありがとうカビ！！" }];
-      } else if (who.kind === "ohana" && mizu() === "2") lines = [{ n: "オハナーちゃん", s: "ポポちゃん、こんにちは！\nわたし、とっても げんきよ！" }, { n: "カビーン", s: "つぎは まちの みんなに\n水を とりもどすカビ！" }];
+      } else if (who.kind === "ohana" && mizu() === "2" && !wet()) lines = [{ n: "オハナーちゃん", s: "ポポちゃん、こんにちは！\nわたし、とっても げんきよ！" }, { n: "カビーン", s: "つぎは まちの みんなに\n水を とりもどすカビ！" }];
       Snd.play("select");
       st.talk = { who, name: who.name, lines, i: 0, x: target.x, high: who.kind === "camel" || who.kind === "ohana" };
       who.face = p.x < target.x ? -1 : 1;
@@ -153,7 +170,7 @@
 
     // あつい 空、ぎらぎらの お日さま、とおくの ピラミッド (てっぺんで あやしい 目が ひかる)
     function drawSky() {
-      const bands = ["#e8a04a", "#f0b45a", "#f6c870", "#f8d88a", "#fae4a4"];
+      const bands = wet() ? ["#5ab0f0", "#78c0f0", "#98d0f0", "#bce0ec", "#f0e8c8"] : ["#e8a04a", "#f0b45a", "#f6c870", "#f8d88a", "#fae4a4"];
       const bh = Math.ceil(130 / bands.length);
       bands.forEach((c, i) => R(0, i * bh, W, bh, c));
       const sx = 300 - st.cam * 0.05;
@@ -177,7 +194,10 @@
         R(px - w, 72 + y, w, 1, y % 6 === 5 ? "#c89a58" : "#d8ac68");
         R(px, 72 + y, w + 1, 1, y % 6 === 5 ? "#9a7238" : "#ae8448");
       }
-      if (Math.floor(st.t * 0.8) % 3 === 0) { R(px - 2, 84, 5, 2, "#ffffff"); R(px, 84, 1, 2, "#3aa85a"); } // ギラリ
+      if (wet()) { // ピラミッドの 水ばしらと にじ
+        for (let k = 0; k < 5; k++) { ctx.strokeStyle = ["#ff8a8a", "#ffc86a", "#fff08a", "#8ae0a0", "#8ab8ff"][k]; ctx.globalAlpha = 0.5; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px - 60, 122, 74 - k * 3, Math.PI, 0); ctx.stroke(); ctx.globalAlpha = 1; }
+        R(px - 1, 58, 3, 16, "#8ad8ff"); for (let k = 0; k < 8; k++) { const q = (st.t * 0.8 + k / 8) % 1; R(px + (k % 2 ? 1 : -1) * q * 14, 57 + q * q * 26, 1, 2, "#c8f4ff"); }
+      } else if (Math.floor(st.t * 0.8) % 3 === 0) { R(px - 2, 84, 5, 2, "#ffffff"); R(px, 84, 1, 2, "#3aa85a"); } // ギラリ
       // まちの うしろの 砂の かべ
       R(0, 124, W, GROUND - 124, "#e8c088");
       for (let i = Math.floor(st.cam / 24); i < Math.floor(st.cam / 24) + W / 24 + 2; i++) {
@@ -210,11 +230,12 @@
       if (!seen(cx)) return;
       const x = SX(cx);
       for (let k = 0; k < 40; k++) R(x + Math.sin(k * 0.08) * 3, GROUND - k, 4, 1, k % 4 === 0 ? "#6a4a28" : "#8a6a3a");
+      const green = wet();
       const tx = x + Math.sin(40 * 0.08) * 3 + 2, ty = GROUND - 40;
       for (const a of [-2.6, -2.2, -0.9, -0.5, 1.6]) {
         for (let k = 0; k < 16; k++) {
-          const dx = Math.cos(a) * k, dy = Math.sin(a) * k * 0.4 + k * k * 0.07;
-          R(tx + dx, ty + dy, 2, 2, k > 10 ? "#a88a4a" : "#7a8a3a");
+          const dx = Math.cos(a) * k * (green ? 1.2 : 1), dy = green ? Math.sin(a) * k * 0.7 + k * k * 0.045 - 2 : Math.sin(a) * k * 0.4 + k * k * 0.07;
+          R(tx + dx, ty + dy, 2, 2, green ? (k % 3 ? "#3aa84a" : "#7ad86a") : k > 10 ? "#a88a4a" : "#7a8a3a");
         }
       }
     }
@@ -224,7 +245,7 @@
       ell(x, GROUND - 10, 16, 6, O); R(x - 16, GROUND - 20, 32, 14, O); R(x - 15, GROUND - 19, 30, 13, "#b89a7a");
       for (let k = 0; k < 4; k++) R(x - 15 + k * 8, GROUND - 19, 1, 13, "#8a7458");
       R(x - 15, GROUND - 13, 30, 1, "#8a7458");
-      ell(x, GROUND - 20, 15, 5, O); ell(x, GROUND - 20, 13, 4, "#2a1a10");
+      ell(x, GROUND - 20, 15, 5, O); ell(x, GROUND - 20, 13, 4, wet() ? "#3aa8e8" : "#2a1a10"); if (wet()) R(x - 7 + Math.sin(st.t * 2) * 3, GROUND - 21, 7, 1, "#c8f4ff");
       R(x - 14, GROUND - 44, 3, 25, O); R(x + 12, GROUND - 44, 3, 25, O); R(x - 14, GROUND - 46, 29, 4, O); R(x - 13, GROUND - 45, 27, 2, "#8a5428");
       R(x - 1, GROUND - 42, 1, 14, "#c8a878"); // つな
       R(x - 4, GROUND - 28, 8, 6, O); R(x - 3, GROUND - 27, 6, 4, "#8a5428"); // からっぽの おけ
@@ -237,6 +258,7 @@
         ell(x + dx, GROUND - h / 2, 6 * s + 1, h / 2 + 1, O); ell(x + dx, GROUND - h / 2, 6 * s, h / 2, "#c86a3a");
         R(x + dx - 3 * s, GROUND - h - 2, 6 * s, 3, O); R(x + dx - 2 * s, GROUND - h - 1, 4 * s, 2, "#a84a2a");
         R(x + dx - 3 * s, GROUND - h * 0.7, 2, 3, "#e88a5a");
+        if (wet()) { R(x + dx - 2 * s, GROUND - h - 2, 4 * s, 1, "#5ac8ff"); }
       }
     }
 
@@ -244,12 +266,15 @@
     function fountain(cx) {
       const x = SX(cx);
       ell(x, GROUND - 6, 34, 9, O); ell(x, GROUND - 7, 32, 8, "#c8b090");
-      ell(x, GROUND - 8, 27, 5, "#b49a78");
-      ctx.strokeStyle = "#8a7458"; ctx.lineWidth = 1;
+      ell(x, GROUND - 8, 27, 5, wet() ? "#3aa8e8" : "#b49a78");
+      ctx.strokeStyle = wet() ? "#a8e8ff" : "#8a7458"; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(x - 20, GROUND - 8); ctx.lineTo(x - 12, GROUND - 6); ctx.lineTo(x - 6, GROUND - 10); ctx.lineTo(x + 4, GROUND - 7); ctx.lineTo(x + 14, GROUND - 9); ctx.lineTo(x + 20, GROUND - 7); ctx.stroke();
       R(x - 4, GROUND - 34, 8, 26, O); R(x - 3, GROUND - 33, 6, 25, "#d8c0a0"); R(x - 3, GROUND - 33, 2, 25, "#f0dcc0");
       ell(x, GROUND - 35, 9, 4, O); ell(x, GROUND - 35, 8, 3, "#d8c0a0");
-      if (Math.floor(st.t * 1.5) % 5 === 0) { R(x - 1, GROUND - 40, 2, 2, "#8ac8ff"); } // ぽたっ… (1 てきだけ)
+      if (wet()) { // ザバーッ!
+        R(x - 2, GROUND - 58, 4, 22, "#8ad8ff"); R(x - 1, GROUND - 60, 2, 24, "#e8faff");
+        for (let k = 0; k < 22; k++) { const q = (st.t * 0.9 + k / 22) % 1, d = k % 2 ? 1 : -1; R(x + d * q * (14 + k % 5 * 3), GROUND - 60 - Math.sin(q * Math.PI) * 10 + q * q * 50, 2, 3, k % 3 ? "#5ac8ff" : "#d8f8ff"); }
+      } else if (Math.floor(st.t * 1.5) % 5 === 0) { R(x - 1, GROUND - 40, 2, 2, "#8ac8ff"); } // ぽたっ… (1 てきだけ)
     }
 
     function gateSign(cx, label) {
@@ -319,7 +344,7 @@
       if (!im) return;
       const x = Math.round(sx - im.width / 2), y = GROUND - im.height;
       const cut = 21; // ここより 上が おはな
-      if (mizu() === "2") { // 水を のんで げんき!
+      if (mizu() === "2" || wet()) { // 水を のんで げんき!
         const hop = Math.round(Math.abs(Math.sin(st.t * 3)) * 2);
         ctx.drawImage(im, x, y - hop);
         if (Math.floor(st.t * 3) % 2) { R(x + 2, y + 4 - hop, 1, 3, "#ffffff"); R(x + 1, y + 5 - hop, 3, 1, "#ffffff"); }
@@ -352,10 +377,10 @@
 
     function popoGuy(n, sx, moving) {
       const name = moving ? (n.face > 0 ? "walk_right" : "walk_left") + (Math.floor(st.t * 6) % 2 ? 1 : 2) : "idle";
-      const x = Math.round(sx - 16), y = GROUND - 32 + (n.tired ? 1 : 0);
+      const x = Math.round(sx - 16), y = GROUND - 32 + (wet() ? -Math.round(Math.abs(Math.sin(st.t * 5 + n.x)) * 5) : n.tired ? 1 : 0);
       ctx.drawImage(A.popoFrame(name, "sm" + n.name + name, n.pal), x, y, 32, 32);
       if (n.gear) A.popoGear(ctx, n.gear, x, y);
-      if (n.tired || n.range) { // あせ
+      if ((n.tired || n.range) && !wet()) { // あせ
         const q = (st.t * 0.9 + n.x) % 1;
         R(x + 26, y + 6 + q * 5, 2, 3, "#8ac8ff");
       }
@@ -367,7 +392,7 @@
       const talking = st.talk && st.talk.who === n;
       if (n.kind === "camel") return camel(sx, talking);
       if (n.kind === "ohana") return ohana(sx, talking);
-      if (n.lying) return lyingPopo(n, sx);
+      if (n.lying && !wet()) return lyingPopo(n, sx);
       popoGuy(n, sx, !talking && n.range > 0);
     }
 
@@ -401,6 +426,15 @@
         R(wx - st.cam, GROUND + 3 + Math.floor(hash(i, 3) * 36), 2, 1, hash(i, 4) < 0.5 ? "#c89048" : "#fad898");
       }
       R(0, GROUND, W, 2, "#c89048");
+      if (wet()) { // みずたまりと くさと おはな
+        for (let i = Math.floor(st.cam / 44); i < st.cam / 44 + W / 44 + 1; i++) {
+          const x = i * 44 + hash(i, 7) * 26 - st.cam;
+          for (let k = 0; k < 4; k++) R(x + k * 3, GROUND - 3 - k % 2 * 2, 1, 5 + k % 2 * 2, "#4ab84a");
+          if (i % 2) { R(x + 5, GROUND - 7, 3, 3, i % 4 === 1 ? "#ff8ac8" : "#ffe14a"); R(x + 6, GROUND - 6, 1, 1, "#ffffff"); }
+          if (i % 3 === 0) { ell(x + 20, GROUND + 20, 15, 4, "#5ab8e8"); R(x + 12, GROUND + 19, 8, 1, "#d8f8ff"); }
+        }
+        return;
+      }
       // ひびわれ (かわいた 地面)
       ctx.strokeStyle = "#b8803a"; ctx.lineWidth = 1;
       for (let i = Math.floor(st.cam / 70); i < Math.floor(st.cam / 70) + W / 70 + 2; i++) {
@@ -448,7 +482,20 @@
       if (fade > 0) R(0, 0, W, H, `rgba(255,255,255,${fade})`);
     }
 
-    return { open, update, draw, GROUND, WORLD_W, get player() { return p; }, get state() { return st; }, get ohanaImg() { return cuteOhana(); } };
+    // ムービーで つかう: まちの けしきだけ (ポポと もじは なし)
+    function scene(cam, t) {
+      st.cam = Math.max(0, Math.min(WORLD_W - W, cam)); st.t = t; st.talk = null;
+      drawSky();
+      house(110, 70, 64, null, true); house(380, 76, 70, "#e83a4a", false); house(620, 64, 58, null, true); house(770, 84, 78, "#3a8ad8", true); house(900, 60, 54, null, false);
+      palm(196); palm(530); palm(700); palm(930);
+      ground(); gateSign(60, "ポポすなまち");
+      if (seen(232)) well(232);
+      if (seen(440)) jars(440);
+      if (seen(486)) fountain(486);
+      for (const n of npcs) drawNpc(n);
+    }
+
+    return { open, update, draw, scene, GROUND, WORLD_W, get player() { return p; }, get state() { return st; }, get ohanaImg() { return cuteOhana(); } };
   }
 
   window.PopoSunamachi = { create };
