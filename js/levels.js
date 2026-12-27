@@ -56,6 +56,8 @@
       pochi(x, y, mode) { entities.push({ kind: "pochi", x, y, mode }); },
       pblock(x, y, type) { entities.push({ kind: "pblock", x, y, type }); },
       lift(x, y, w, axis, range, speed = 40) { entities.push({ kind: "lift", x, y, w, axis, range, speed }); },
+      fuwa(x, y, w = 3) { b.lift(x, y, w, "fuwa", 0, 1); }, // はずむ 雲 (js/sora.js)
+      toke(x, y, w = 3) { b.lift(x, y, w, "toke", 0, 1); }, // のると きえる 雲
       checkpoint(x, y = 10) { deco.push({ kind: "checkpoint", x, y }); },
       sign(x, y, dir) { deco.push({ kind: "sign", x, y, dir }); },
       // せつめいの かんばん (日本語。近づくと 読める)
@@ -286,6 +288,61 @@
     b.ground(154, 178);
     b.enemy("gumi", 158);
     b.goal(166);
+  }
+
+  // ------------------------------------------------------------ 5-1 くものうえ ふたたび
+  // 1 作目の 1-3「くものうえ」の アレンジ。ならびは 同じで、うごく ゆかや 雲の 一部が
+  // はずむ もこもこ雲 (fuwa) と きえる うすい雲 (toke) に かわっている
+  function levelSora(b) {
+    b.start = { x: 3, y: 10 };
+    b.ground(0, 14);
+    b.tip(8, 10, ["ようこそ そらじまへ!", "雲を わたって いくポ!"]);
+    b.clouds(16, 10, 4);
+    b.clouds(22, 8, 4);
+    b.coins(22, 6, 4);
+    b.ground(28, 36);
+    b.row(29, 8, "?P?");
+    b.enemy("gumi", 33);
+    b.tip(35, 10, ["ピンクの 雲は ピョーン!", "うすい 雲は きえるポ!"]);
+    b.fuwa(38, 11); // 1 作目は 上下に うごく ゆか
+    b.coins(39, 4, 1); b.coins(39, 6, 1); b.coins(39, 8, 1);
+    b.clouds(43, 6, 5);
+    b.enemy("kara", 46, 5);
+    b.toke(50, 9);
+    b.coins(50, 7, 3);
+    b.clouds(55, 7, 3);
+    b.enemy("pata", 96, 3); // 1 作目より 右の 高い ところ (うすい雲の 出口を ふさがない ように)
+    b.toke(60, 9);
+    b.ground(65, 80);
+    b.row(68, 8, "B?B?B");
+    b.enemy("gumi", 72);
+    b.enemy("gumi", 74);
+    b.checkpoint(78);
+    b.lift(82, 9, 3, "x", 6, 45);
+    b.ground(93, 98);
+    b.clouds(100, 9, 3); // ここで エレベーターを まつので きえない 雲
+    b.coins(100, 7, 3);
+    b.lift(105, 10, 3, "y", 5, 35);
+    b.clouds(110, 5, 6);
+    b.coins(110, 3, 6);
+    // あたらしい ところ: もこもこ雲を ピョン ピョン ピョーン!
+    for (const x of [118, 123, 128]) { b.fuwa(x, 11); b.coins(x + 2, 3, 3); b.coins(x + 1, 5, 1); }
+    b.clouds(133, 9, 8);
+    b.enemy("pata", 156, 4); // もこもこ雲の おりるところは あけておく
+    b.ground(143, 169);
+    b.checkpoint(144);
+    b.row(148, 8, "BSB");
+    b.enemy("toge", 153);
+    b.enemy("kara", 158);
+    b.stairs(161, 4, 1);
+    b.fill(165, 8, 169, 11, b.T_HARD);
+    // さいごの 雲わたり (1 作目は 小さい 穴)
+    b.toke(172, 8); b.toke(177, 8);
+    b.coins(172, 6, 3); b.coins(177, 6, 3);
+    b.fuwa(182, 11, 4); b.coins(183, 4, 2); b.coins(183, 6, 2);
+    b.ground(188, 215);
+    b.enemy("gumi", 194);
+    b.goal(200);
   }
 
   // ------------------------------------------------------------ 1-4 毒沼
@@ -1076,6 +1133,7 @@
     { name: "4-4", title: "SENYA NO JUUTAN", theme: "arabian", width: 298, time: 500, music: "senya", world: 4, build: levelSenya },
     { name: "4-5", title: "TOUZOKU NO DOUKUTSU", theme: "arabian", width: 250, time: 500, music: "touzoku", world: 4, build: levelTouzoku },
     { name: "4-6", title: "GIRAMID NO PYRAMID", theme: "pyramid", width: 168, time: 400, music: "pyramid", world: 4, build: levelPyramid },
+    { name: "5-1", title: "CLOUD WALK II", jp: "くものうえ ふたたび", theme: "sora", width: 216, time: 400, music: "sora", world: 5, build: levelSora },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];

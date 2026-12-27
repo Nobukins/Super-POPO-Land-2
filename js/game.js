@@ -211,6 +211,9 @@
     game.modeTime = 0;
     shiro.open();
   }
+  // ---- そらじまの 雲 (js/sora.js)
+  const sora = window.PopoSora.create({ ctx, W, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; }, fn: { puff } });
+  const worldLocal = (w, index) => Levels.worldInfo(w).findIndex((s) => s.index === index); // ワールド 5〜8
   const w4Local = (index) => Levels.WORLD4.indexOf(index);
   function openSnow(at, revealTo, arrive) {
     // 3-4 が できる 前に 3-3 を クリアしていたら、ここで 3-4 への 道を ひらく
@@ -369,7 +372,7 @@
         L.lifts.push({
           x: e.x * TILE, y: e.y * TILE, w, h: 8, axis: e.axis,
           x0: e.x * TILE, y0: e.y * TILE, range: e.range * TILE, speed: e.speed,
-          t: 0, dx: 0, dy: 0, art: e.axis === "carpet" ? null : e.axis === "tide" ? tilesets[lv.theme].raft(w) : tilesets[lv.theme].lift(w),
+          t: 0, dx: 0, dy: 0, art: e.axis === "carpet" || e.axis === "fuwa" || e.axis === "toke" ? null : e.axis === "tide" ? tilesets[lv.theme].raft(w) : tilesets[lv.theme].lift(w),
         });
       }
     }
@@ -3575,6 +3578,12 @@
           if (k === 0 && !townVisited) openDesert(k);
           else if (L.gira) startGiraEnd(k);
           else openDesert(k, k + 1);
+        } else if (L.world >= 5) {
+          game.checkpoint = null;
+          const k = worldLocal(L.world, game.levelIndex);
+          maps2[L.world].clear(k);
+          openWorld(L.world, k);
+          maps2[L.world].advance(); // つぎの 点へ あるいていく
         } else if (L.secret) {
           // ひみつの池から もどる: 池の そばの 1-3 に
           game.checkpoint = null;
@@ -3685,6 +3694,7 @@
           if (!(L.senya && L.senya.sleepT > 0)) updateEnemies(dt); // せいれいの ねがいで てきが ねむっている
           updateBoss(dt);
           if (L.senya) senya.update(dt);
+          if (L.world >= 5) sora.update(dt);
           if (L.sun) updateSun(dt);
           if (L.ride) updateRide(dt);
           if (L.king) updateKing(dt);
@@ -3775,6 +3785,7 @@
           else if (w2Local(game.levelIndex) >= 0) openBeach(w2Local(game.levelIndex));
           else if (w3Local(game.levelIndex) >= 0) openSnow(w3Local(game.levelIndex));
           else if (w4Local(game.levelIndex) >= 0) openDesert(w4Local(game.levelIndex));
+          else if (L.world >= 5) openWorld(L.world, worldLocal(L.world, game.levelIndex));
           else openMap(game.levelIndex === Levels.SECRET_POND ? 2 : game.levelIndex);
         }
         break;
@@ -4641,6 +4652,7 @@
   }
 
   function drawLifts() {
+    if (L.world >= 5) sora.draw();
     for (const lf of L.lifts) if (lf.art) ctx.drawImage(lf.art, Math.round(lf.x - L.cam), Math.round(lf.y));
   }
 

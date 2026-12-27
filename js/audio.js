@@ -318,6 +318,15 @@
         "E2 . B2 . E2 . B2 . A2 . E3 . A2 . E3 . D2 . A2 . F2 . C3 . E2 . B2 . E2 . . .",
       drums: "k . . h k . s . k . . h k . s h",
     },
+    // 5-1 くものうえ ふたたび: 1 作目の 1-3 (sky) の アレンジ。はじまりは 同じ メロディで、とちゅうから もっと 高く はずむ
+    sora: {
+      bpm: 160,
+      lead: "C5 F5 A5 C6 A5 F5 G5 A5 Bb5 - A5 G5 F5 - - . D5 G5 Bb5 D6 Bb5 G5 A5 Bb5 C6 - D6 E6 F6 - - . " +
+        "F6 . E6 D6 C6 . A5 . Bb5 . C6 D6 G5 - - . A5 C6 F6 . E6 D6 C6 . Bb5 G5 A5 . F5 - - .",
+      bass: "F2 . F3 . F2 . F3 . Bb2 . Bb3 . Bb2 . Bb3 . G2 . G3 . G2 . G3 . C3 . C4 . C3 . Bb2 . " +
+        "A2 . A3 . D3 . D4 . G2 . G3 . C3 . C4 . F2 . F3 . D3 . D4 . Bb2 . C3 . F2 . C3 .",
+      drums: "k h s h k k s h",
+    },
     // ポポそらじまの マップ: ふわふわ うかぶ、すんだ 空の 曲
     skyMap: {
       bpm: 116,

@@ -92,6 +92,16 @@
       pipe: "#5ac8f0", pipeDark: "#1a6a9a", pipeLight: "#c0f0ff",
       lift: "#ffffff", liftDark: "#8aa8d0",
     },
+    // そらじま (5-1〜): マップと 同じ、うかぶ 島の 岩と 草
+    sora: {
+      bands: ["#4a9cf0", "#68b0f6", "#88c4fa", "#a8d8fc", "#c8ecff"],
+      ground: "#b8825a", groundDark: "#7a4e38", groundLight: "#dca880",
+      top: "#6ad860", topDark: "#2e8a4a", topLight: "#c0f8a0",
+      brick: "#e88aa8", brickDark: "#8a3a58", brickLight: "#ffc8da",
+      hard: "#c8c8e8", hardDark: "#7272a4", hardLight: "#f4f4ff",
+      pipe: "#5ac8f0", pipeDark: "#1a6a9a", pipeLight: "#c0f0ff",
+      lift: "#ffe06a", liftDark: "#c88a20",
+    },
     castle: {
       bands: ["#100408", "#1a060c", "#240a10", "#2e0e14", "#3a1218"],
       ground: "#7a7a8a", groundDark: "#3e3e4a", groundLight: "#a8a8b8",
@@ -637,6 +647,26 @@
     });
   }
 
+  // そらじまの うしろ: 大きな にじ
+  function rainbowLayer() {
+    return paint(768, 224, (g, p, r) => {
+      g.globalAlpha = 0.42;
+      ["#ff8a9a", "#ffc08a", "#fff0a0", "#a0f0b0", "#a0d0ff", "#d0b8ff"].forEach((c, k) => { for (let a = 0; a < 1; a += 0.0012) r(Math.round(330 - Math.cos(Math.PI * a) * (230 - k * 6)), Math.round(262 - Math.sin(Math.PI * a) * (214 - k * 6)), 3, 6, c); });
+      g.globalAlpha = 1;
+    });
+  }
+  // とおくに うかぶ 島 (木と たき つき。あわい 色)
+  function soraIslesLayer() {
+    return paint(640, 200, (g, p, r) => {
+      g.globalAlpha = 0.5; // 足ばと まちがえない ように うすく
+      for (const [cx, cy, w] of [[80, 92, 38], [250, 60, 24], [400, 112, 46], [560, 74, 30]]) {
+        for (let y = 0; y < w * 0.8; y++) { const hw = Math.round(w * Math.pow(1 - y / (w * 0.8), 0.7)); r(cx - hw, cy + y, hw * 2, 1, "#b8b4d0"); r(cx - hw, cy + y, hw, 1, "#ccc4dc"); }
+        r(cx - w, cy - 3, w * 2, 5, "#84ccA8"); r(cx - w + 3, cy - 5, w * 2 - 6, 3, "#9ce0b4");
+        for (const d of [-0.5, 0.35]) { const x = Math.round(cx + d * w); r(x - 1, cy - 10, 2, 6, "#a89ab8"); for (let y = -5; y < 5; y++) { const q = Math.round(Math.sqrt(25 - y * y) * 1.2); r(x - q, cy - 14 + y, q * 2, 1, y < -1 ? "#9ce0b4" : "#7cc4a4"); } }
+        if (w > 35) r(cx + w - 14, cy - 2, 5, 56, "#d8f4ff");
+      }
+    });
+  }
   function islandsLayer() {
     return paint(512, 120, (g, p, r) => {
       const isl = [[60, 70, 40], [230, 50, 28], [380, 80, 50]];
@@ -904,6 +934,11 @@
       layers.push({ c: islandsLayer(), par: 0.1, y: 60 });
       layers.push({ c: cloudsLayer("#ffffff", "#e0f0ff", 7, 5, 100), par: 0.25, y: 100 });
       layers.push({ c: cloudsLayer("#f4faff", "#d0e6ff", 4, 9), par: 0.45, y: 10 });
+    } else if (themeName === "sora") {
+      layers.push({ c: rainbowLayer(), par: 0.04, y: 0 });
+      layers.push({ c: soraIslesLayer(), par: 0.12, y: 20 });
+      layers.push({ c: cloudsLayer("#ffffff", "#dcecff", 6, 5, 100), par: 0.22, y: 20 });
+      layers.push({ c: cloudsLayer("#ffffff", "#c8e2fc", 13, 9, 74), par: 0.4, y: 156 });
     } else if (themeName === "castle") {
       layers.push({ c: castleLayer(), par: 0.4, y: 0 });
       layers.push({ c: lavaFallLayer(), par: 0.25, y: 0 });

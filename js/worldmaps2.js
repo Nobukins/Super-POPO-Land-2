@@ -78,6 +78,8 @@
     }
     function clear(k) { if (k + 1 > done) { done = k + 1; store("popo2.w" + world + "done", String(done)); } }
 
+    function advance() { if (st.at >= 0 && st.at < LAST && passed(st.at)) st.walk = { from: st.at, to: st.at + 1, t: -0.8 }; }
+
     function update(dt, tap) {
       st.t += dt;
       if (st.msg > 0) st.msg -= dt;
@@ -364,6 +366,7 @@
       const [x, y] = N[i], real = i < stages.length, open2 = reach(i);
       ell(ctx, x, y + 1, 9, 4, O); ell(ctx, x, y, 8, 3, open2 ? (real ? "#ff69b4" : "#ffb03a") : "#a89a8a"); R(ctx, x - 4, y - 2, 5, 1, "#ffffff");
       if (!real) { const s = Math.round(Math.sin(t * 2 + i)); R(ctx, x - 1, y - 12, 3, 12, O); R(ctx, x, y - 12, 1, 11, "#a86a38"); R(ctx, x - 7, y - 22 + s, 15, 12, O); R(ctx, x - 6, y - 21 + s, 13, 10, "#e8c890"); R(ctx, x - 6, y - 21 + s, 13, 2, "#fff0c8"); A.drawText(ctx, "?", x - 2, y - 20 + s, "#8a3a1a"); }
+      else if (world === 5 && i === 0) { const b = Math.abs(Math.sin(t * 2.5)) * 5; cloud(ctx, x, y - 12 - b, 6, "#fff0f8", "#ffb8dc"); R(ctx, x - 4, y - 14 - b, 2, 2, O); R(ctx, x + 2, y - 14 - b, 2, 2, O); }
       A.drawText(ctx, world + "-" + (i + 1), x, y + 6, "#ffffff", { align: "center", outline: O });
     }
     function label(s, x, y, c, align = "left") {
@@ -388,7 +391,7 @@
         const u = Math.min(1, st.go.t); [px, py] = point(st.go.seg, st.go.dir > 0 ? u : 1 - u); hop = 0;
         frame = world === 5 || (world === 6 && st.go.seg === -2) ? "jump" : "walk_" + (st.go.dir > 0 ? "right" : "left") + step;
       } else if (st.walk) {
-        const f = st.walk.to > st.walk.from; [px, py] = point(Math.min(st.walk.from, st.walk.to), f ? st.walk.t : 1 - st.walk.t); hop = 0;
+        const f = st.walk.to > st.walk.from; [px, py] = point(Math.min(st.walk.from, st.walk.to), f ? Math.max(0, st.walk.t) : 1 - st.walk.t); hop = 0;
         const a = pos(st.walk.from)[0], b = pos(st.walk.to)[0]; frame = "walk_" + (b >= a ? "right" : "left") + step;
       } else if (st.enterT >= 0) { frame = "jump"; hop = Math.sin(Math.min(1, st.enterT / 0.5) * Math.PI) * 14; }
       ctx.drawImage(A.popoFrame(frame, "normal", null), Math.round(px - 16), Math.round(py - 30 - hop), 32, 32);
@@ -411,7 +414,7 @@
       const white = st.enterT >= 0 ? st.enterT / 0.7 : st.go && !(st.go.seg === -2 && st.go.dir > 0) ? (st.go.t - 0.6) / 0.5 : st.go ? 1 - st.go.t * 3 : 0;
       if (white > 0) R(ctx, 0, 0, W, H, `rgba(255,255,255,${Math.min(1, white)})`);
     }
-    return { open, update, draw, clear, LAST, get isOpen() { return isOpen; } };
+    return { open, update, draw, clear, advance, LAST, get isOpen() { return isOpen; } };
   }
   window.PopoWorldMaps2 = { create };
 })();
