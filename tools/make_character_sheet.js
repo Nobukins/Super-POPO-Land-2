@@ -83,7 +83,7 @@ const ROOT = path.join(__dirname, "..");
     lev("2-2"); D("うきわグミ", () => { const L = G.level, u = L.ukis; L.ukis = [{ x: 190, y: 100, t: 0, vx: -1, state: "float" }]; g("drawUkis")(); L.ukis = u; });
     C("ボム", "bomb");
     S("ワールド3 ポポゆきやま", "#a8d8ff");
-    { const e = A.buildEnemies("snow"); D("ユキグミ", im(e.gumi[0].l)); D("コオリトゲ", im(e.toge[0].l)); }
+    { const e = A.buildEnemies("snow"); D("ユキグミ", im(e.gumi[0].l)); D("ユキカラ", im(e.kara[0].l)); D("コオリトゲ", im(e.toge[0].l)); D("ユキパタ", im(e.pata[0].l)); }
     C("カラツリー", "karatree"); C("グミウィール\nキャタピラー", "gumicat"); C("ホバートゲ", "hovertoge");
     lev("3-3"); for (const [t, n, h] of [["yurei", "ふわふわおばけ", 16], ["chochin", "ちょうちんおばけ", 18], ["karakasa", "からかさおばけ", 24]]) D(n, () => { const e = { type: t, x: 190, y: 100, w: 15, h, t: 0.3, vx: -1, vy: 0, face: -1, state: "walk", wait: 1, onGround: true, alive: true, home: 190, a: 1 }; const f = g("yureiAlpha"); g("yureiAlpha = () => 1.08"); g("drawObake")(e, 0); window.__f = f; g("yureiAlpha = window.__f"); });
     S("ワールド4 ポポさばく", "#ffc85a");
