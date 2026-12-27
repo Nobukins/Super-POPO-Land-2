@@ -117,6 +117,7 @@
   const maps2 = {};
   for (const w of [5, 6, 7, 8]) {
     maps2[w] = window.PopoWorldMaps2.create({
+      town: w === 5 ? { title: "POPO KUMOMURA", jp: "雲の 上の 村", hint: "↑: ポポくもむら" } : null, // js/kumomura.js
       world: w, ctx, W, H, A, Input, Snd, stages: Levels.worldInfo(w),
       popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
       crane: (t) => window.PopoChars && PopoChars.img("crane", Math.floor(t * 2) % 2),
@@ -140,6 +141,13 @@
   try { w41Cleared = localStorage.getItem("popo2.w41") === "1"; townVisited = localStorage.getItem("popo2.w4town") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ポポすなまち (js/sunamachi.js)
   const sunamachi = window.PopoSunamachi.create({ ctx, W, H, A, Input, Snd });
+  // ---- ポポくもむら (js/kumomura.js)
+  const kumomura = window.PopoKumomura.create({ ctx, W, H, A, Input, Snd, gift: () => { game.lives += 3; saveHi(); } });
+  function openKumomura() {
+    game.mode = "kumo";
+    game.modeTime = 0;
+    kumomura.open();
+  }
   // ---- ポポゆきむら (js/yukimura.js)
   const yukimura = window.PopoYukimura.create({ ctx, W, H, A, Input, Snd });
   function openYukimura() {
@@ -3904,6 +3912,7 @@
         const w = Number(game.mode.slice(5)), pick = maps2[w].update(dt, tap);
         if (pick === -2) { if (w === 5) openDesert(Levels.WORLD4.length - 1); else openWorld(w - 1, maps2[w - 1].LAST); } // まえの ワールドへ
         else if (pick === -4) openWorld(w + 1, -1, true); // つぎの ワールドへ
+        else if (pick === -6) openKumomura(); // ポポくもむらへ
         else if (pick >= 0) {
           game.levelIndex = pick;
           game.checkpoint = null;
@@ -3911,6 +3920,9 @@
         }
         break;
       }
+      case "kumo":
+        if (kumomura.update(dt, tap)) openWorld(5, "town");
+        break;
       case "yuki":
         if (yukimura.update(dt, tap)) openSnow(snowMap.TOWN);
         break;
@@ -5828,6 +5840,7 @@
       case "village": village.draw(); return;
       case "harbor": harbor.draw(); return;
       case "sekisho": sekisho.draw(); return;
+      case "kumo": kumomura.draw(); return;
       case "yuki": yukimura.draw(); return;
       case "suna": sunamachi.draw(); return;
       case "shiro": shiro.draw(); return;
@@ -5928,7 +5941,7 @@
   }
 
   // デバッグ・テスト用
-  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, sunamachi, openSunamachi, yukimura, openYukimura, shiro, openShiro, senya, movie, beachMap, snowMap, desertMap, maps2, openWorld, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
+  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, sunamachi, openSunamachi, yukimura, openYukimura, kumomura, openKumomura, shiro, openShiro, senya, movie, beachMap, snowMap, desertMap, maps2, openWorld, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
 
   requestAnimationFrame(frame);
 })();

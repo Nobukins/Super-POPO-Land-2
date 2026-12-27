@@ -404,6 +404,15 @@
         "A2 A2 . A2 A3 . A2 . A#2 A#2 . A#2 A#3 . A2 . B2 B2 . B2 B3 . B2 . E2 E2 . E2 E3 . . .",
       drums: "k h s h k h s s k h s h k s s h",
     },
+    // ポポくもむら: ふわふわ のんびり、空に うかぶ 曲
+    kumomura: {
+      bpm: 108,
+      lead: "E5 - . G5 C6 - . B5 A5 - G5 . E5 - . . F5 - . A5 C6 - . D6 B5 - - . G5 . . . " +
+        "E6 - . D6 C6 - . G5 A5 - C6 . F5 - . . G5 - E5 . F5 . D5 . C5 - - . G5 . C6 .",
+      bass: "C3 . . G3 E3 . . G3 A2 . . E3 C3 . . E3 F2 . . C3 A2 . . C3 G2 . . D3 B2 . . D3 " +
+        "C3 . . G3 E3 . . G3 F2 . . C3 A2 . . C3 E3 . . B2 D3 . . G2 C3 . . G2 C3 . . .",
+      drums: "k . . h s . . h k . h . s . h .",
+    },
     // ポポゆきむら: だんろの そばで ほっと する、きらきらの 曲
     yukimura: {
       bpm: 100,

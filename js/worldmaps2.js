@@ -13,7 +13,7 @@
 
   // IN: 入ってくる 道の はし、DOCK: 入り口、NODES: [x, y, 道の まがり]、OUT: 出ていく 道の はし
   const WORLDS = {
-    5: { name: "ポポそらじま", title: "SKY ISLANDS", music: "skyMap", back: "水ばしらで さばくへ", next: "→: にじで ジャングルへ", label: [282, 184], IN: [30, 226], DOCK: [30, 176], OUT: [400, 150],
+    5: { name: "ポポそらじま", title: "SKY ISLANDS", music: "skyMap", back: "水ばしらで さばくへ", next: "→: にじで ジャングルへ", label: [282, 184], TOWN: { x: 62, y: 62, from: 1, bend: -8 }, IN: [30, 226], DOCK: [30, 176], OUT: [400, 150],
       NODES: [[78, 144, -10], [128, 98, 12], [178, 150, -10], [232, 104, 14], [288, 146, -8], [338, 88, -14]] },
     6: { name: "ポポジャングル", title: "JUNGLE", music: "jungleMap", back: "にじで そらじまへ", next: "→: けむりの 山へ", label: [284, 186], IN: [-16, 44], DOCK: [26, 88], OUT: [402, 128],
       NODES: [[70, 118, 10], [108, 170, -8], [184, 146, 12], [234, 178, -8], [280, 134, -8], [338, 112, 6]] },
@@ -66,12 +66,19 @@
       if (s === LAST) return curve(N[LAST], K.OUT, world === 5 ? -46 : 0, u);
       return curve(pos(s), N[s + 1], s < 0 ? 6 : N[s][2], u);
     }
+    // 村 (そらじまの ポポくもむら): from の 点から ↑ で 行く。st.town: 0 いない / 1 むかう / 2 いる / 3 もどる
+    const TOWN = K.TOWN && env.town ? K.TOWN : null;
+    const townOpen = () => !!TOWN && done >= TOWN.from;
+    const townPoint = (u) => curve(N[TOWN.from], [TOWN.x, TOWN.y], TOWN.bend, u);
     const route = []; // 道の 点 (木や 岩を 道に おかない ため)
     for (const s of segs) for (let u = 0; u <= 1; u += 0.05) route.push(point(s, u));
+    if (TOWN) for (let u = 0; u <= 1; u += 0.05) route.push(townPoint(u));
     const far = (x, y, d) => route.every((p) => Math.hypot(p[0] - x, (p[1] - y) * 1.3) > d);
 
     function open(at, arrive) {
-      Object.assign(st, { at: at === undefined ? -1 : Math.min(at, LAST), t: 0, walk: null, enterT: -1, msg: 0, go: arrive ? { seg: -2, dir: 1, t: 0 } : null });
+      Object.assign(st, { at: at === undefined || at === "town" ? -1 : Math.min(at, LAST), t: 0, walk: null, enterT: -1, msg: 0, go: arrive ? { seg: -2, dir: 1, t: 0 } : null });
+      st.town = 0; st.tt = 0;
+      if (at === "town" && townOpen()) { st.at = TOWN.from; st.town = 2; }
       if (!reach(st.at)) st.at = Math.min(done, LAST);
       if (!isOpen) { isOpen = true; store("popo2.world" + world, "1"); }
       Snd.playMusic(K.music);
@@ -91,6 +98,14 @@
         return g.seg === -2 ? -2 : -4;
       }
       if (st.enterT >= 0) { st.enterT += dt; return st.enterT > 0.7 ? stages[st.at].index : -1; }
+      if (st.town) {
+        if (st.enterTown) { st.enterTown += dt; if (st.enterTown > 0.6) { st.enterTown = 0; return -6; } return -1; }
+        if (st.town !== 2) { st.tt += dt / 0.6; if (st.tt >= 1) { st.town = st.town === 1 ? 2 : 0; Snd.play("select"); } return -1; }
+        if (st.t > 0.3 && (Input.pressed("jump") || Input.pressed("start") || tap)) { st.enterTown = 0.01; Snd.stopMusic(); Snd.play("appear"); }
+        else if (["down", "right", "left", "up"].some((k) => Input.pressed(k))) { st.town = 3; st.tt = 0; }
+        return -1;
+      }
+      if (townOpen() && !st.walk && st.at === TOWN.from && Input.pressed("up")) { st.town = 1; st.tt = 0; return -1; }
       if (st.walk) {
         st.walk.t += dt / 0.55;
         if (st.walk.t >= 1) { st.at = st.walk.to; st.walk = null; Snd.play("select"); }
@@ -111,7 +126,7 @@
     }
 
     // ================================================================ ワールド 5 そらじま
-    const ISLES = [...N.map((n, i) => [n[0], n[1] + 2, i === 5 ? 34 : 27, i === 5 ? 34 : 26]), [66, 62, 15, 16], [196, 58, 12, 13], [384, 184, 24, 22], [236, 186, 13, 12]];
+    const ISLES = [...N.map((n, i) => [n[0], n[1] + 2, i === 5 ? 34 : 27, i === 5 ? 34 : 26]), [62, 66, 25, 20], [196, 58, 12, 13], [384, 184, 24, 22], [236, 186, 13, 12]];
     function isle(g, x, y, rx, h) {
       for (let d = h; d >= 0; d--) { // 下の 岩 (とがっていく)
         const w = Math.round(rx * Math.pow(1 - d / (h + 1), 0.7) * (0.94 + hash(d, x) * 0.08));
@@ -158,11 +173,19 @@
     }
     function propsSky() {
       const list = [];
-      for (const [x, y] of [[58, 141], [96, 142], [110, 95], [160, 146], [214, 101], [306, 143], [72, 60], [380, 180]]) list.push({ y, f: () => tree(ctx, x, y) });
+      for (const [x, y] of [[58, 141], [96, 142], [110, 95], [160, 146], [214, 101], [306, 143], [380, 180]]) list.push({ y, f: () => tree(ctx, x, y) });
       list.push({ y: 104, f: (t) => { // ふうしゃ
         const x = 247, y = 102; for (let k = 0; k < 14; k++) { const w = 3 + k * 0.25; R(ctx, x - w - 1, y - 14 + k, w * 2 + 2, 1, O); R(ctx, x - w, y - 14 + k, w * 2, 1, k > 9 ? "#d86a5a" : "#fff4e0"); }
         for (let k = 0; k < 4; k++) { const a = t * 1.6 + k * Math.PI / 2; line(ctx, x, y - 13, x + Math.cos(a) * 11, y - 13 + Math.sin(a) * 11, 3, O); line(ctx, x, y - 13, x + Math.cos(a) * 10, y - 13 + Math.sin(a) * 10, 1, "#ffffff"); } } });
       list.push({ y: 145, f: () => { R(ctx, 263, 133, 16, 12, O); R(ctx, 264, 134, 14, 11, "#fff0d8"); for (let k = 0; k < 7; k++) R(ctx, 270 - k * 1.4, 126 + k, 3 + Math.round(k * 2.8), 1, "#ff8ab8"); R(ctx, 269, 138, 4, 7, "#8a5428"); } });
+      list.push({ y: 66, f: (t) => { // ポポくもむら
+        for (const [dx, dy, c, c2] of [[-14, 2, "#ff9ac0", "#e0709c"], [15, 2, "#8ac8ff", "#5a98dc"], [0, -3, "#ffd86a", "#e0a838"]]) {
+          const x = 62 + dx, y = 64 + dy; R(ctx, x - 6, y - 10, 13, 11, O); R(ctx, x - 5, y - 9, 11, 9, "#fff8ea"); R(ctx, x - 1, y - 6, 4, 6, "#c88a5a");
+          for (let q = 0; q < 8; q++) { const w = Math.round(9 * Math.sqrt(1 - ((7 - q) / 8) ** 2)); R(ctx, x - w - 1, y - 17 + q, w * 2 + 3, 1, O); R(ctx, x - w, y - 17 + q + (q ? 0 : 1), w * 2 + 1, 1, q > 5 ? c2 : c); } R(ctx, x - 4, y - 13, 2, 2, "#ffffff"); R(ctx, x + 3, y - 14, 2, 2, "#ffffff");
+        }
+        const b = Math.sin(t * 1.5) * 2; R(ctx, 44, 40 + b, 1, 12, "#5a6a98"); ell(ctx, 44, 36 + b, 5, 5, O); ell(ctx, 44, 36 + b, 4, 4, "#ff5a7a");
+        if (townOpen()) A.drawText(ctx, "MURA", 62, 70, "#ffffff", { align: "center", outline: O });
+      } });
       list.push({ y: 87, f: (t) => thunderCastle(358, 86, t) });
       return list;
     }
@@ -388,6 +411,7 @@
       ctx.drawImage(ground, 0, 0);
       PAINT[1](t);
       for (const s of segs) drawRoad(s, t);
+      if (TOWN) for (let k = 1; k < 7; k++) { const [x, y] = townPoint(k / 7); if (townOpen()) cloud(ctx, x, y - 2 + Math.sin(t * 2 + k), 2.6); } // 村への 雲の 道
       if (world !== 5) { ell(ctx, K.DOCK[0], K.DOCK[1] + 1, 7, 3, O); ell(ctx, K.DOCK[0], K.DOCK[1], 6, 2, "#ffffff"); }
       const all = [...props, ...N.map((n, i) => ({ y: n[1], f: () => drawNode(i, t) }))];
       all.sort((a, b) => a.y - b.y).forEach((p) => p.f(t));
@@ -401,6 +425,11 @@
         const f = st.walk.to > st.walk.from; [px, py] = point(Math.min(st.walk.from, st.walk.to), f ? Math.max(0, st.walk.t) : 1 - st.walk.t); hop = 0;
         const a = pos(st.walk.from)[0], b = pos(st.walk.to)[0]; frame = "walk_" + (b >= a ? "right" : "left") + step;
       } else if (st.enterT >= 0) { frame = "jump"; hop = Math.sin(Math.min(1, st.enterT / 0.5) * Math.PI) * 14; }
+      if (st.town) {
+        const u = st.town === 1 ? Math.min(1, st.tt) : st.town === 3 ? 1 - Math.min(1, st.tt) : 1;
+        [px, py] = townPoint(u); if (st.town !== 2) { hop = 0; frame = "walk_" + (st.town === 1 ? "left" : "right") + step; }
+        if (st.enterTown) { frame = "jump"; hop = Math.sin(Math.min(1, st.enterTown / 0.5) * Math.PI) * 14; }
+      }
       ctx.drawImage(A.popoFrame(frame, "normal", null), Math.round(px - 16), Math.round(py - 30 - hop), 32, 32);
       PAINT[3](t);
       if (st.msg > 0) { // まだ ない ステージ
@@ -413,12 +442,13 @@
       R(ctx, 0, 0, W, 18, "rgba(26,16,48,0.85)"); A.drawText(ctx, "WORLD " + world, 8, 5, "#ffd23a", { outline: A.OUTLINE });
       ctx.font = FONT; ctx.textBaseline = "top"; ctx.fillStyle = "#ffffff"; ctx.fillText(K.name, 70, 3);
       R(ctx, 0, H - 20, W, 20, "rgba(26,16,48,0.85)");
-      const s = cur < 0 ? null : stages[cur];
-      A.drawText(ctx, cur < 0 ? "TO WORLD " + (world - 1) : world + "-" + (cur + 1) + " " + (s ? s.title : "???"), 8, H - 14, "#ffffff", { outline: A.OUTLINE });
+      const s = st.town ? env.town : cur < 0 ? null : stages[cur];
+      A.drawText(ctx, st.town ? s.title : cur < 0 ? "TO WORLD " + (world - 1) : world + "-" + (cur + 1) + " " + (s ? s.title : "???"), 8, H - 14, "#ffffff", { outline: A.OUTLINE });
       ctx.font = FONT; ctx.textBaseline = "top"; ctx.fillStyle = "#ffd0e8"; ctx.fillText(cur < 0 ? K.back : s ? s.jp : HOLD, 150, H - 17);
       if (still && K.OUT && cur === LAST && passed(LAST)) label(K.next, W - 6, H - 52, "#ffe08a", "right");
-      if (still && Math.floor(t * 2) % 2 === 0 && (cur < 0 || s)) A.drawText(ctx, cur < 0 ? "A: GO" : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
-      const white = st.enterT >= 0 ? st.enterT / 0.7 : st.go && !(st.go.seg === -2 && st.go.dir > 0) ? (st.go.t - 0.6) / 0.5 : st.go ? 1 - st.go.t * 3 : 0;
+      if (still && !st.town && townOpen() && cur === TOWN.from) label(env.town.hint, 100, 186, "#ffe08a");
+      if (still && Math.floor(t * 2) % 2 === 0 && (cur < 0 || s)) A.drawText(ctx, st.town ? "A: ENTER" : cur < 0 ? "A: GO" : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
+      const white = st.enterTown ? st.enterTown / 0.6 : st.enterT >= 0 ? st.enterT / 0.7 : st.go && !(st.go.seg === -2 && st.go.dir > 0) ? (st.go.t - 0.6) / 0.5 : st.go ? 1 - st.go.t * 3 : 0;
       if (white > 0) R(ctx, 0, 0, W, H, `rgba(255,255,255,${Math.min(1, white)})`);
     }
     return { open, update, draw, clear, advance, LAST, get isOpen() { return isOpen; } };
