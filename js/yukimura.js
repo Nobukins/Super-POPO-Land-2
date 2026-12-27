@@ -1,7 +1,7 @@
 // ポポゆきむら (ワールド 3 ポポゆきやまの 村)
 // 3-1 を クリアすると、マップの 3-1 から ↓ で 行ける。オーロラの 見える 雪の 村。
 // アイスキングが いる 間は おんせんが カチコチ。3-6 で たおすと (popo2.w3clear) おんせんが とけて、ポポも 入れる。
-// あそび: 雪玉を ころがして 雪だるま、マフラーやさん、つるつるの スケートの 池。湊の クッキーと カラツリーも すんでいる
+// あそび: 雪玉を ころがして 雪だるま、マフラーやさん、つるつるの スケートの 池。湊の クッキー・タキビー・カラツリーも すんでいる
 // 左はしか 右はしまで 歩くと マップへ もどる。
 // 使い方 (game.js から): const s = PopoYukimura.create({ ctx, W, H, A, Input, Snd })
 //   s.open()  /  s.update(dt, tap) → true で 出ていく  /  s.draw()
@@ -16,9 +16,12 @@
     { x: 150, range: 0, kind: "popo", pal: { 0: "#7ac8ff", 2: "#3a7ac8" }, scarf: "#ff5a6a", name: "もんばんの ポポ",
       talk: ["ようこそ ポポゆきむらへ！\nさむいけど いい村だポ。", "でも アイスキングが あばれて\nじまんの おんせんが\nカチコチに なっちゃったポ…"],
       warm: ["ようこそ ポポゆきむらへ！", "おんせんが もどったポ！\nポカポカ あったまって いくポ〜！"] },
-    { x: 292, range: 0, kind: "popo", pal: { 0: "#e0c8f0", 2: "#9a7ab8" }, scarf: "#8a5ac8", name: "おばあちゃん ポポ",
+    { x: 284, range: 0, kind: "popo", pal: { 0: "#e0c8f0", 2: "#9a7ab8" }, scarf: "#8a5ac8", name: "おばあちゃん ポポ",
       talk: ["さむかったろう。\nあったかい スープを おのみ。", "ゴクゴク…\nからだが ポカポカ してきたポ！", "ゆきやまの おくの どうくつには\nアイスキングが おるそうじゃ。\n気をつけて おゆき。"],
       warm: ["ポポや、ありがとうねえ。\nスープの おかわりは どうじゃ？", "ゴクゴク…\nおいしい！ ポカポカだポ〜！"] },
+    { x: 336, range: 0, kind: "takibee", name: "タキビー",
+      talk: ["おいら タキビー！\nあたまの 火で スープを\nグツグツ してるんだ！", "さむい人は おいらの\nそばに おいで〜。\nポカポカだよ！", "でも おんせんの こおりは\nおいらの 火でも\nとけないんだ…"],
+      warm: ["おんせんが とけたね！\nやったー！ メラメラ〜！", "スープも グツグツ！\nいつもより おいしく\nできたよ！"] },
     { x: 466, range: 14, speed: 30, kind: "popo", pal: { 0: "#ffe06a", 2: "#d09a20" }, scarf: "#3aa85a", name: "雪あそびの 子ども",
       talk: ["あそぼ あそぼ〜！", "そこの 雪玉を ころがすと\nどんどん 大きく なるポ！"],
       warm: ["アイスキングに かったの？\nすごい すごーい！", "ぼくも 大きくなったら\nポポみたいに なるポ！"] },
@@ -34,7 +37,7 @@
       talk: ["わしが 村の 長じゃ。", "アイスキングは こおりの だまを\nはいてくるが、\n上からは ふめる そうじゃ。", "たのんだぞ、ポポ！\nおんせんを とりもどして くれ！"],
       warm: ["おお、ポポよ！\nアイスキングを たおして\nくれたのじゃな！", "この オーロラは\n村みんなの ありがとうじゃ！"] },
   ];
-  const ITEMS = [{ kind: "ball", x: 372 }, { kind: "bath", x: BATH }];
+  const ITEMS = [{ kind: "ball", x: 392 }, { kind: "bath", x: BATH }];
 
   const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } };
@@ -44,25 +47,25 @@
   function create(env) {
     const { ctx, W, H, A, Input, Snd } = env;
     const p = { x: 40, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, walkT: 0, scarf: false };
-    const st = { t: 0, cam: 0, talk: null, leaveT: -1, enterT: 0, ball: 0, ballX: 372, roll: 0, bath: false };
+    const st = { t: 0, cam: 0, talk: null, leaveT: -1, enterT: 0, ball: 0, ballX: 392, roll: 0, bath: false };
     const npcs = NPCS.map((n) => ({ ...n, cx: n.x, dir: 1, face: -1 }));
     const onIce = () => p.ground && p.x > POND[0] && p.x < POND[1];
 
     function open() {
       Object.assign(p, { x: 30, y: GROUND, vx: 0, vy: 0, face: 1, ground: true, scarf: get("popo2.scarf") === "1" });
-      Object.assign(st, { t: 0, talk: null, leaveT: -1, enterT: 0, cam: 0, ball: 0, ballX: 372, roll: 0, bath: false });
+      Object.assign(st, { t: 0, talk: null, leaveT: -1, enterT: 0, cam: 0, ball: 0, ballX: 392, roll: 0, bath: false });
       Snd.playMusic("yukimura");
     }
     function nearby() {
       let best = null, bd = 32;
       const pick = (d, max, o) => { if (d < max && d < bd) { bd = d; best = o; } };
-      for (const n of npcs) pick(Math.abs(n.cx - p.x), n.kind === "popo" ? 24 : 30, { npc: n, x: n.cx, tall: n.kind === "tree" });
+      for (const n of npcs) pick(Math.abs(n.cx - p.x), n.kind === "popo" ? 24 : 30, { npc: n, x: n.cx, tall: n.kind === "tree" || n.kind === "takibee", up: n.kind === "takibee" ? 26 : 0 });
       pick(Math.abs(st.ballX - p.x), 26, { item: "ball", x: st.ballX, tall: st.ball > 2 });
       pick(Math.abs(BATH - p.x), 34, { item: "bath", x: BATH });
       return best;
     }
     function startTalk(q) {
-      const say = (name, lines, who) => { st.talk = { who: who || null, name, lines, i: 0, x: q.x, high: q.tall }; };
+      const say = (name, lines, who) => { st.talk = { who: who || null, name, lines, i: 0, x: q.x, high: q.tall, up: q.up || 0 }; };
       if (q.item === "ball") {
         if (st.ball < 3) { // ころころ → 大きく なる
           st.ball++; st.roll = 0.7; Snd.play(st.ball === 3 ? "powerup" : "bump");
@@ -167,12 +170,15 @@
       glow(x, GROUND - 12, r * 0.8);
       ell(x, GROUND, r * 0.5 + 1, r * 0.55 + 1, O, true); ell(x, GROUND, r * 0.5, r * 0.55, "#e8a04a", true); ell(x, GROUND, r * 0.36, r * 0.4, "#ffd878", true);
     }
-    function pot(cx) { // スープの おなべ
-      const x = SX(cx), f = Math.floor(st.t * 8) % 2;
-      glow(x, GROUND - 8, 24);
-      R(x - 9, GROUND - 3, 18, 3, "#6a3a20"); R(x - 5, GROUND - 8 - f, 4, 6 + f, "#ff8a2a"); R(x + 1, GROUND - 7 - (1 - f), 4, 6, "#ffd23a");
-      ell(x, GROUND - 14, 12, 7, O); ell(x, GROUND - 14, 11, 6, "#4a4a5e"); ell(x, GROUND - 18, 11, 3, O); ell(x, GROUND - 18, 10, 2, "#f0b060"); R(x - 5, GROUND - 19, 3, 1, "#ff6a4a"); R(x + 2, GROUND - 18, 3, 1, "#5ab85a");
-      steam(x, GROUND - 22, 8, 3);
+    function pot(cx) { // スープの おなべ。タキビーの あたまの 火で あたためる
+      const x = SX(cx), im = window.PopoChars.img("takibee", Math.floor(st.t * 5) % 2), y = GROUND - im.height - 5 + Math.round(Math.sin(st.t * 6) * 0.6);
+      glow(x, GROUND - 26, 34 + Math.sin(st.t * 7) * 2);
+      // 木の さんきゃくに つるす
+      for (const d of [-1, 1]) for (let q = 0; q < 62; q++) { const w = q * 0.42; R(x + d * w - 1, GROUND - 62 + q, 3, 1, O); R(x + d * w, GROUND - 62 + q, 1, 1, "#a8703e"); }
+      R(x, GROUND - 60, 1, 60 - im.height - 4, "#c8a878");
+      ctx.drawImage(im, Math.round(x - im.width / 2), GROUND - im.height);
+      ell(x, y, 12, 6, O); ell(x, y, 11, 5, "#4a4a5e"); ell(x, y - 4, 11, 3, O); ell(x, y - 4, 10, 2, "#f0b060"); R(x - 5, y - 5, 3, 1, "#ff6a4a"); R(x + 2, y - 4, 3, 1, "#5ab85a");
+      steam(x, y - 8, 8, 3);
     }
     function steam(x, y, w, n) { for (let k = 0; k < n; k++) { const q = (st.t * 0.4 + k / n) % 1; ctx.globalAlpha = 0.55 * (1 - q); ell(x + ((k * 37) % (w * 2)) - w + Math.sin(q * 5 + k) * 3, y - q * 26, 3 + q * 4, 2 + q * 3, "#ffffff"); ctx.globalAlpha = 1; } }
     function bathBack() {
@@ -198,7 +204,7 @@
     }
     function ball() {
       if (!seen(st.ballX)) return;
-      const x = SX(st.ballX), a = (st.ballX - 372) / 6, b = (cy, r) => { ell(x, cy, r + 1, r + 1, O); ell(x, cy, r, r, "#dce8f8"); ell(x - 1, cy - 1, r - 2, r - 2, "#ffffff"); };
+      const x = SX(st.ballX), a = (st.ballX - 392) / 6, b = (cy, r) => { ell(x, cy, r + 1, r + 1, O); ell(x, cy, r, r, "#dce8f8"); ell(x - 1, cy - 1, r - 2, r - 2, "#ffffff"); };
       if (st.ball < 3) { const r = [6, 10, 14][st.ball]; b(GROUND - r + 1, r); R(x + Math.cos(a) * r * 0.5, GROUND - r + Math.sin(a) * r * 0.5, 3, 1, "#b8cce8"); return; }
       b(GROUND - 13, 14); // ポポだるま: ひとつ目と しょっかく
       for (const d of [-5, 4]) { R(x + d, GROUND - 48, 2, 8, O); R(x + d - 1, GROUND - 51, 4, 4, "#9a4ad8"); }
@@ -216,6 +222,7 @@
     function drawNpc(n) {
       const sx = n.cx - st.cam;
       if (sx < -60 || sx > W + 60) return;
+      if (n.kind === "takibee") return; // pot() で かく
       if (n.kind === "popo") return popoGuy(n, sx);
       const im = window.PopoChars.img(n.kind === "tree" ? "karatree" : "cookie", Math.floor(st.t * 2) % 2, n.face > 0);
       if (n.kind === "tree") glow(sx, GROUND - 18, 26 + Math.sin(st.t * 3) * 3);
@@ -237,7 +244,7 @@
     function bubble(t) {
       const lines = t.lines[t.i].split("\n"); ctx.font = JP_FONT;
       const w = Math.max(ctx.measureText(t.name).width, ...lines.map((l) => ctx.measureText(l).width)) + 16, h = lines.length * 15 + 22;
-      const bx = Math.max(4, Math.min(W - w - 4, Math.round(t.x - st.cam - w / 2))), by = Math.max(22, GROUND - (t.high ? 50 : 34) - h - 14);
+      const bx = Math.max(4, Math.min(W - w - 4, Math.round(t.x - st.cam - w / 2))), by = Math.max(22, GROUND - (t.high ? 50 : 34) - (t.up || 0) - h - 14);
       R(bx - 1, by - 1, w + 2, h + 2, O); R(bx, by, w, h, "#ffffff");
       const tx = Math.max(bx + 6, Math.min(bx + w - 10, SX(t.x)));
       R(tx - 1, by + h, 8, 2, O); R(tx, by + h + 2, 5, 2, O); R(tx, by + h, 6, 1, "#ffffff"); R(tx + 1, by + h + 1, 4, 2, "#ffffff");
@@ -257,14 +264,14 @@
     function draw() {
       drawSky();
       for (const x of [205, 496, 846, 1040, 1194]) if (seen(x)) pine(SX(x), GROUND + 1, 1.5);
-      cabin(108, 76, 46); kamakura(248, 32); cabin(570, 92, 50, "マフラー"); cabin(1142, 80, 50);
-      for (const x of [180, 345, 512, 862, 1028]) lamp(x);
+      cabin(108, 76, 46); kamakura(238, 32); cabin(570, 92, 50, "マフラー"); cabin(1142, 80, 50);
+      for (const x of [180, 372, 512, 862, 1028]) lamp(x);
       ground(); sign(60, "ポポゆきむら");
       bathBack();
       if (warm()) { bather(SX(BATH - 34), GROUND + 6, "ykb1", { 0: "#9ae07a", 2: "#4a9a3a" }); bather(SX(BATH + 34), GROUND + 6, "ykb2", { 0: "#ff9ad0", 2: "#c85a98" }); }
       if (st.bath) drawPlayer();
       bathFront();
-      if (seen(316)) pot(322);
+      if (seen(336)) pot(336);
       { // 池で すべる ポポ
         const u = st.t * 0.8, x = 945 + Math.sin(u) * 48, d = Math.cos(u) > 0 ? "right" : "left";
         if (seen(x)) { ctx.drawImage(A.popoFrame("walk_" + d + "1", "yksk" + d, { 0: "#8ae0d0", 2: "#3a9a90" }), SX(x) - 16, GROUND - 28, 32, 32); scarfOn(SX(x) - 16, GROUND - 28, "#ffd23a", d === "right"); }
@@ -274,7 +281,7 @@
       if (!st.bath) drawPlayer();
       for (let i = 0; i < 60; i++) R((hash(i, 51) * W * 1.2 + Math.sin(st.t + i) * 6 - st.cam * 0.6 + 9999 * W) % W, (hash(i, 52) * H + st.t * (16 + i % 4 * 6)) % H, i % 5 ? 1 : 2, i % 5 ? 1 : 2, "#ffffff");
       const q = !st.talk && p.ground && st.roll <= 0 ? nearby() : null;
-      if (q) { const x = SX(q.x), by = Math.round(GROUND - (q.tall ? 62 : 46) - Math.abs(Math.sin(st.t * 5)) * 3); R(x - 3, by - 11, 7, 15, O); R(x - 2, by - 10, 5, 8, "#ffd23a"); R(x - 2, by, 5, 3, "#ffd23a"); }
+      if (q) { const x = SX(q.x), by = Math.round(GROUND - (q.tall ? 62 : 46) - (q.up || 0) - Math.abs(Math.sin(st.t * 5)) * 3); R(x - 3, by - 11, 7, 15, O); R(x - 2, by - 10, 5, 8, "#ffd23a"); R(x - 2, by, 5, 3, "#ffd23a"); }
       if (st.talk) bubble(st.talk);
       R(0, 0, W, 18, "rgba(26,16,48,0.85)");
       text("ポポゆきむら", 8, 3, "#ffffff", "left"); text("↑ か A で おはなし", W - 8, 3, "#ffd23a", "right");
