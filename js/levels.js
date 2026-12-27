@@ -20,6 +20,8 @@
       tiles,
       entities,
       deco,
+      winds: [],
+      vanes: [],
       start: { x: 3, y: 10 },
       set(x, y, t) {
         if (x >= 0 && x < width && y >= 0 && y < ROWS) tiles[y * width + x] = t;
@@ -58,6 +60,8 @@
       lift(x, y, w, axis, range, speed = 40) { entities.push({ kind: "lift", x, y, w, axis, range, speed }); },
       fuwa(x, y, w = 3) { b.lift(x, y, w, "fuwa", 0, 1); }, // はずむ 雲 (js/sora.js)
       toke(x, y, w = 3) { b.lift(x, y, w, "toke", 0, 1); }, // のると きえる 雲
+      wind(x0, y0, x1, y1, dir) { b.winds.push({ x0: x0 * 16, y0: y0 * 16, x1: (x1 + 1) * 16, y1: (y1 + 1) * 16, dir }); }, // 風 (js/sora.js)
+      vane(x, y = 12) { b.vanes.push({ x: x * 16 + 8, y: y * 16 }); }, // かざぐるま
       checkpoint(x, y = 10) { deco.push({ kind: "checkpoint", x, y }); },
       sign(x, y, dir) { deco.push({ kind: "sign", x, y, dir }); },
       // せつめいの かんばん (日本語。近づくと 読める)
@@ -343,6 +347,54 @@
     b.ground(188, 215);
     b.enemy("gumi", 194);
     b.goal(200);
+  }
+
+  // ------------------------------------------------------------ 5-2 びゅーびゅー かぜの みち
+  // おいかぜ → 上むきの 風 → むかいかぜ (かぜふき雲) → おいかぜの 雲わたり → 上へ のぼって 大ジャンプ
+  function levelKaze(b) {
+    b.start = { x: 3, y: 10 };
+    // 1. おいかぜ
+    b.ground(0, 16);
+    b.tip(8, 10, ["おいかぜだポ!", "ジャンプで とおくへ とべるポ!"]);
+    b.vane(13);
+    b.wind(15, 2, 24, 11, "right");
+    for (let k = 0; k < 6; k++) b.coins(18 + k, 7 + Math.abs(k - 2.5 | 0) % 2, 1);
+    b.ground(24, 34);
+    b.row(28, 8, "?B?");
+    // 2. 上むきの 風
+    b.tip(33, 10, ["かぜの はしらに 入ると", "フワ〜ッと うくポ!"]);
+    b.wind(35, 3, 38, 13, "up"); b.coins(36, 8, 2); b.coins(36, 5, 2);
+    b.clouds(39, 5, 6); b.coins(41, 3, 3);
+    b.wind(45, 3, 48, 13, "up"); b.coins(46, 7, 2);
+    b.clouds(49, 5, 5); b.enemy("kara", 52, 4);
+    b.wind(54, 4, 57, 13, "up"); b.coins(55, 8, 2);
+    b.clouds(58, 7, 4);
+    // 3. むかいかぜ
+    b.ground(64, 81);
+    b.checkpoint(66);
+    b.row(68, 8, "BPB"); b.enemy("gumi", 77);
+    b.tip(79, 10, ["むかいかぜだポ! 雲が", "ふかない ときに とぶポ!"]);
+    b.wind(78, 2, 105, 11, "left");
+    b.ground(85, 90); b.coins(82, 7, 3);
+    b.ground(94, 98); b.coins(91, 7, 3);
+    b.ground(102, 114); b.coins(99, 7, 3); b.enemy("gumi", 108);
+    // 4. おいかぜの 雲わたり
+    b.checkpoint(109); b.vane(112);
+    b.wind(113, 2, 147, 11, "right");
+    b.clouds(121, 9, 6); b.coins(116, 7, 4);
+    b.clouds(133, 9, 6); b.coins(128, 7, 4);
+    b.coins(140, 7, 4);
+    b.ground(145, 160);
+    b.row(150, 8, "?S?"); b.enemy("kara", 157);
+    // 5. 上へ のぼって、さいごの 大ジャンプ
+    b.checkpoint(147); b.vane(159);
+    b.wind(161, 3, 164, 13, "up"); b.coins(162, 9, 2); b.coins(162, 6, 2);
+    b.clouds(165, 4, 6);
+    b.wind(169, 1, 184, 11, "right");
+    for (let k = 0; k < 9; k++) b.coins(172 + k, 2 + Math.round(k * k * 0.1), 1); // コインの 流れ星
+    b.ground(179, 213);
+    b.enemy("gumi", 192);
+    b.goal(199);
   }
 
   // ------------------------------------------------------------ 1-4 毒沼
@@ -1134,6 +1186,7 @@
     { name: "4-5", title: "TOUZOKU NO DOUKUTSU", theme: "arabian", width: 250, time: 500, music: "touzoku", world: 4, build: levelTouzoku },
     { name: "4-6", title: "GIRAMID NO PYRAMID", theme: "pyramid", width: 168, time: 400, music: "pyramid", world: 4, build: levelPyramid },
     { name: "5-1", title: "CLOUD WALK II", jp: "くものうえ ふたたび", theme: "sora", width: 216, time: 400, music: "sora", world: 5, build: levelSora },
+    { name: "5-2", title: "KAZE NO MICHI", jp: "びゅーびゅー かぜの みち", theme: "sora", width: 214, time: 400, music: "kaze", world: 5, build: levelKaze },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1178,6 +1231,8 @@
       dark: !!def.dark,
       senya: b.senya || null,
       gira: b.gira || null,
+      winds: b.winds,
+      vanes: b.vanes,
       sunMagic: !!def.sunMagic,
       blizzard: !!def.blizzard,
       gate: b.gate || null,

@@ -212,7 +212,7 @@
     shiro.open();
   }
   // ---- そらじまの 雲 (js/sora.js)
-  const sora = window.PopoSora.create({ ctx, W, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; }, fn: { puff } });
+  const sora = window.PopoSora.create({ ctx, W, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; }, fn: { puff, overlapsSolid } });
   const worldLocal = (w, index) => Levels.worldInfo(w).findIndex((s) => s.index === index); // ワールド 5〜8
   const w4Local = (index) => Levels.WORLD4.indexOf(index);
   function openSnow(at, revealTo, arrive) {
@@ -406,6 +406,7 @@
     L.wind = lv.blizzard ? { phase: "calm", t: 3.5, dir: -1, k: 0 } : null;
     // 4-3: マジロボが お日さまに まほうを かける (いちど 見たら、やりなおしでは もう おこっている)
     L.senya = lv.senya ? senya.init(lv, fromCheckpoint && game.checkpoint !== null ? game.checkpoint : 0) : null;
+    L.winds = lv.winds || []; L.vanes = lv.vanes || []; // 風 (js/sora.js)
     L.gira = lv.gira ? gira.init(lv) : null;
     L.sun = lv.sunMagic ? sunInit((fromCheckpoint && game.checkpoint !== null) || game.sunCut === index) : null;
     L.bake = null; L.lantern = null;
@@ -4652,7 +4653,7 @@
   }
 
   function drawLifts() {
-    if (L.world >= 5) sora.draw();
+    if (L.world >= 5) { sora.draw(); if (L.winds.length) sora.drawWind(); }
     for (const lf of L.lifts) if (lf.art) ctx.drawImage(lf.art, Math.round(lf.x - L.cam), Math.round(lf.y));
   }
 

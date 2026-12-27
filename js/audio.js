@@ -327,6 +327,15 @@
         "A2 . A3 . D3 . D4 . G2 . G3 . C3 . C4 . F2 . F3 . D3 . D4 . Bb2 . C3 . F2 . C3 .",
       drums: "k h s h k k s h",
     },
+    // 5-2 かぜの みち: ビュンビュン かけぬける 曲
+    kaze: {
+      bpm: 172,
+      lead: "A5 - - E5 A5 - B5 - C6 - B5 A5 B5 - - . G5 - - D5 G5 - A5 - B5 - A5 G5 E5 - - . " +
+        "F5 - - C5 F5 - A5 - C6 - D6 C6 A5 - - . B5 - C6 D6 E6 - D6 C6 B5 - G#5 - A5 - - .",
+      bass: "A2 . A3 A2 . A2 A3 . A2 . A3 A2 . A2 A3 . G2 . G3 G2 . G2 G3 . E2 . E3 E2 . E2 E3 . " +
+        "F2 . F3 F2 . F2 F3 . F2 . F3 F2 . F2 F3 . E2 . E3 E2 . E2 E3 . E2 . E3 . A2 . A2 .",
+      drums: "k h h s h h k h k h h s h k s h",
+    },
     // ポポそらじまの マップ: ふわふわ うかぶ、すんだ 空の 曲
     skyMap: {
       bpm: 116,

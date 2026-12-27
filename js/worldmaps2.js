@@ -367,6 +367,7 @@
       ell(ctx, x, y + 1, 9, 4, O); ell(ctx, x, y, 8, 3, open2 ? (real ? "#ff69b4" : "#ffb03a") : "#a89a8a"); R(ctx, x - 4, y - 2, 5, 1, "#ffffff");
       if (!real) { const s = Math.round(Math.sin(t * 2 + i)); R(ctx, x - 1, y - 12, 3, 12, O); R(ctx, x, y - 12, 1, 11, "#a86a38"); R(ctx, x - 7, y - 22 + s, 15, 12, O); R(ctx, x - 6, y - 21 + s, 13, 10, "#e8c890"); R(ctx, x - 6, y - 21 + s, 13, 2, "#fff0c8"); A.drawText(ctx, "?", x - 2, y - 20 + s, "#8a3a1a"); }
       else if (world === 5 && i === 0) { const b = Math.abs(Math.sin(t * 2.5)) * 5; cloud(ctx, x, y - 12 - b, 6, "#fff0f8", "#ffb8dc"); R(ctx, x - 4, y - 14 - b, 2, 2, O); R(ctx, x + 2, y - 14 - b, 2, 2, O); }
+      else if (world === 5 && i === 1) { R(ctx, x - 1, y - 18, 3, 18, O); R(ctx, x, y - 18, 1, 17, "#c88a4a"); ["#ff5a7a", "#ffd23a", "#5ac8ff", "#6ad860"].forEach((c, k) => { const a = t * 4 + k * Math.PI / 2; for (let q = 1; q < 8; q++) R(ctx, x + Math.cos(a) * q - Math.sin(a) * (4 - Math.abs(q - 4)) * 0.6 - 1, y - 20 + Math.sin(a) * q + Math.cos(a) * (4 - Math.abs(q - 4)) * 0.6 - 1, 3, 3, c); }); R(ctx, x - 1, y - 21, 2, 2, "#ffffff"); }
       A.drawText(ctx, world + "-" + (i + 1), x, y + 6, "#ffffff", { align: "center", outline: O });
     }
     function label(s, x, y, c, align = "left") {
