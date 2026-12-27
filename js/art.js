@@ -71,7 +71,7 @@
       top: "#5ad04a", topDark: "#2f9a2f", topLight: "#a6f07a",
       brick: "#d0603a", brickDark: "#5a2a14", brickLight: "#f4a070",
       hard: "#c09a70", hardDark: "#6a5038", hardLight: "#ecd2a8",
-      pipe: "#c8884a", pipeDark: "#6a3e1a", pipeLight: "#f0c890",
+      pipe: "#3cc04a", pipeDark: "#1a6a28", pipeLight: "#a6f0a0",
       lift: "#f0a040", liftDark: "#8a4a10",
     },
     cave: {
@@ -140,7 +140,7 @@
       top: "#f8d890", topDark: "#d8a050", topLight: "#fff0c0",
       brick: "#d0905a", brickDark: "#8a5428", brickLight: "#f0c890",
       hard: "#c8a070", hardDark: "#7a5a30", hardLight: "#f0d8a8",
-      pipe: "#c8884a", pipeDark: "#6a3e1a", pipeLight: "#f0c890",
+      pipe: "#5ac86a", pipeDark: "#1a6a2a", pipeLight: "#b0f0a8",
       lift: "#f0d8a8", liftDark: "#a87a40",
     },
     // 雪山 (3-5 やまのぼり スキー): 山の 中まで まっしろな 雪
@@ -325,13 +325,6 @@
       if (lip) {
         r(0, 0, 16, 1, OUTLINE);
         r(0, 15, 16, 1, OUTLINE);
-        // ふちに まるい もよう (木の つつの きりくち)
-        r(left ? 4 : 2, 6, 10, 1, th.pipeDark);
-        r(left ? 4 : 2, 9, 10, 1, th.pipeDark);
-      } else {
-        // わっかの すじ (つつを しばる ひも)
-        r(x0, 5, x1 - x0, 2, th.pipeDark);
-        r(x0, 7, x1 - x0, 1, th.pipeLight);
       }
     });
   }
@@ -1580,7 +1573,7 @@
           p(x, y, border ? edge : fill);
         }
       }
-      p(7, 5, "#ffffff"); p(6, 6, "#ffffff"); p(7, 6, "#ffffff"); p(10, 10, "#ffffff");
+      p(6, 7, OUTLINE); p(6, 8, OUTLINE); p(9, 7, OUTLINE); p(9, 8, OUTLINE);
     });
   }
 
@@ -2037,7 +2030,7 @@
     TILE, T, SOLID, OUTLINE, THEMES,
     buildTileset, buildBackground, buildEnemies,
     berry: () => berrySprite(),
-    stars: () => [starSprite("#ffe14a", "#d0508a"), starSprite("#fff6b0", "#ff69b4")],
+    stars: () => [starSprite("#ffe14a", "#c88a00"), starSprite("#fff6b0", "#e0a020")],
     goalBase: () => goalBaseCanvas(),
     castle: (theme) => castleCanvas(THEMES[theme]),
     checkpoint: (on) => checkpointCanvas(on),
