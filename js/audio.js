@@ -336,6 +336,15 @@
         "F2 . F3 F2 . F2 F3 . F2 . F3 F2 . F2 F3 . E2 . E3 E2 . E2 E3 . E2 . E3 . A2 . A2 .",
       drums: "k h h s h h k h k h h s h k s h",
     },
+    // 5-3 ポポUFO くもの たび: ぐんぐん とぶ シューティングの 曲
+    kumoufo: {
+      bpm: 156,
+      lead: "D5 . D5 E5 F#5 . A5 . B5 - A5 . F#5 . E5 . D5 . D5 E5 F#5 . A5 . D6 - C#6 . B5 . A5 . " +
+        "G5 . B5 . D6 . B5 . A5 - F#5 . D5 . F#5 . E5 . G5 . B5 . C#6 . D6 - - . A5 . D6 .",
+      bass: "D2 D3 D2 D3 D2 D3 D2 D3 B2 B3 B2 B3 B2 B3 B2 B3 D2 D3 D2 D3 D2 D3 D2 D3 G2 G3 G2 G3 A2 A3 A2 A3 " +
+        "G2 G3 G2 G3 G2 G3 G2 G3 F#2 F#3 F#2 F#3 B2 B3 B2 B3 E2 E3 E2 E3 A2 A3 A2 A3 D2 D3 D2 D3 A2 A3 A2 A3",
+      drums: "k h s h k h s k k h s h k k s s",
+    },
     // ポポそらじまの マップ: ふわふわ うかぶ、すんだ 空の 曲
     skyMap: {
       bpm: 116,

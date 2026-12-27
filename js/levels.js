@@ -397,6 +397,46 @@
     b.goal(199);
   }
 
+  // ------------------------------------------------------------ 5-3 ポポUFO くもの たび
+  // UFO に のって 雲の 中を とぶ (しくみは 1-4 と 同じ)。かみなりを おとす ゴロゴロ雲と、とちゅうの ボス ゴロゴロ大王 (js/goro.js)
+  function levelKumoUfo(b) {
+    const foes = [], powers = [], F = (type, ...at) => at.forEach(([x, y]) => foes.push({ type, x, y }));
+    b.start = { x: 3, y: 10 };
+    b.ground(0, 30);
+    b.tip(8, 10, ["UFOで 空を とぶポ!", "くろい 雲の 下は あぶないポ!"]);
+    b.row(12, 8, "?B?");
+    // A. うでならし: そらグミの なみ
+    F("s", [46, 4], [49, 4], [52, 4], [58, 9], [61, 9], [64, 9]);
+    powers.push({ x: 50, y: 7 });
+    for (let k = 0; k < 10; k++) b.coins(40 + k * 2, 6 + Math.round(Math.sin(k * 0.7) * 3), 1);
+    b.clouds(38, 11, 5); b.clouds(54, 12, 6);
+    // B. うかぶ 島の あいだ
+    b.fill(70, 0, 72, 4, T.GROUND); b.fill(70, 11, 72, 13, T.GROUND); b.coins(70, 7, 3);
+    F("m", [77, 9]); F("g", [76, 1]); // はじめての かみなり
+    b.fill(82, 0, 84, 2, T.GROUND); b.fill(82, 8, 84, 13, T.GROUND); b.coins(82, 5, 3);
+    F("s", [88, 9], [90, 7], [92, 5]); F("g", [90, 1]);
+    b.fill(96, 0, 97, 3, T.GROUND); b.fill(96, 4, 96, 9, T.BRICK); b.fill(96, 10, 97, 13, T.GROUND); // うって こわす かべ
+    // C. ゴロゴロ雲
+    b.fill(103, 12, 109, 13, T.GROUND); b.checkpoint(105); powers.push({ x: 108, y: 6 });
+    F("g", [116, 2]); b.coins(119, 5, 4);
+    F("g", [126, 1], [133, 3]); F("s", [128, 9], [131, 9]); b.coins(128, 7, 5);
+    F("g", [141, 2], [146, 2]); F("m", [150, 8]); b.coins(142, 10, 6);
+    // D. ぜんぶ いっぺん
+    b.fill(155, 0, 157, 3, T.GROUND); b.fill(155, 10, 157, 13, T.GROUND); F("h", [156, 9]);
+    F("g", [162, 1]); F("s", [164, 6], [167, 6], [170, 6]); F("m", [172, 4], [172, 10]);
+    b.coins(163, 9, 5);
+    b.fill(179, 12, 185, 13, T.GROUND); b.checkpoint(181); powers.push({ x: 183, y: 6 });
+    // ボス: 画面が 止まる (187〜210)
+    foes.push({ type: "G", x: 211, y: 4 });
+    // おりて ゴールへ
+    b.ground(214, 249);
+    b.sign(219, 10, "down");
+    b.fuwa(225, 11, 2); b.fill(225, 12, 226, 13, T.EMPTY); b.coins(225, 4, 2); b.coins(225, 6, 2);
+    b.enemy("gumi", 230);
+    b.goal(235);
+    b.ride = { ufo: { x: 25, y: 11 }, land: 219, lock: 187, storm: 66, foes, powers };
+  }
+
   // ------------------------------------------------------------ 1-4 毒沼
   function levelSwamp(b) {
     b.start = { x: 3, y: 10 };
@@ -1187,6 +1227,7 @@
     { name: "4-6", title: "GIRAMID NO PYRAMID", theme: "pyramid", width: 168, time: 400, music: "pyramid", world: 4, build: levelPyramid },
     { name: "5-1", title: "CLOUD WALK II", jp: "くものうえ ふたたび", theme: "sora", width: 216, time: 400, music: "sora", world: 5, build: levelSora },
     { name: "5-2", title: "KAZE NO MICHI", jp: "びゅーびゅー かぜの みち", theme: "sora", width: 214, time: 400, music: "kaze", world: 5, build: levelKaze },
+    { name: "5-3", title: "UFO CLOUD FLIGHT", jp: "ポポUFO くもの たび", theme: "sora", width: 250, time: 400, music: "kumoufo", world: 5, build: levelKumoUfo },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];

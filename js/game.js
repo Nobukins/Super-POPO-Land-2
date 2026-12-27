@@ -213,6 +213,9 @@
   }
   // ---- そらじまの 雲 (js/sora.js)
   const sora = window.PopoSora.create({ ctx, W, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; }, fn: { puff, overlapsSolid } });
+  // ---- 5-3 の かみなり雲と ゴロゴロ大王 (js/goro.js)
+  const goro = window.PopoGoro.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { puff, addCoin, hurt, tileAt, isSolid: (t) => isSolid(t), overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), shake: (s) => { L.shake = s; } } });
   const worldLocal = (w, index) => Levels.worldInfo(w).findIndex((s) => s.index === index); // ワールド 5〜8
   const w4Local = (index) => Levels.WORLD4.indexOf(index);
   function openSnow(at, revealTo, arrive) {
@@ -388,7 +391,7 @@
     if (fromCheckpoint && game.checkpoint !== null) {
       const cp = L.checkpoints.find((c) => c.x === game.checkpoint);
       if (cp) {
-        cp.on = true;
+        for (const c of L.checkpoints) if (c.x <= cp.x) c.on = true; // 手まえの はたに もどらない ように
         sx = cp.x * TILE;
       }
     }
@@ -1395,6 +1398,7 @@
       ["クレインサマノメイレイデ、", "コノサバクノミズヲスベテスイトル。"],
       ["ジャマスルモノハ", "コナゴナニシテクレルワ"],
     ] },
+    goro: { name: "ゴロゴロ大王", col: "#6a4ac8", up: 58, pages: [["ゴロゴロゴロ〜! この 空は", "オレさまの ものだゴロ!"], ["クレインさまの じゃまを する", "ポポは ビリビリに してやるゴロ!!"]] },
     giraEnd: { name: "ギラミッド", col: "#a87810", up: 56, pages: [["グオオ… オナカガ…", "ミズガ アフレルウウ〜!!"]] },
   });
   function bossTalk(id, body, onEnd) { L.bossTalk = { ...BOSS_TALK[id], body, onEnd, i: 0, t: 0 }; }
@@ -2130,6 +2134,8 @@
     s: { hp: 1, score: 100 }, // そらグミ: なみの形に とんでくる
     m: { hp: 4, score: 300 }, // トゲきらい: かたい。こわすと コイン 3 まい
     h: { hp: 2, score: 200 }, // タネはきグミ: すわって ポポを ねらう
+    g: { hp: 6, score: 400, w: 30, h: 20 }, // ゴロゴロ雲 (js/goro.js)
+    G: { hp: 95, score: 5000, w: 76, h: 44 }, // ゴロゴロ大王 (5-3 の ボス)
   };
   const rideBox = (p) => ({ x: p.x - 6, y: p.y, w: p.w + 12, h: p.h + 3 });
 
@@ -2139,8 +2145,10 @@
       on: false, mode: "park", modeT: 0, scrollX: 0, vx: 0, vy: 0, fireT: 0.3, power: 1, shotN: 0, liftFrom: 0,
       ufo: { x: R.ufo.x * TILE + 8 - 14, y: (R.ufo.y + 1) * TILE - 10, w: 28, h: 10, homeY: (R.ufo.y + 1) * TILE - 10, t: 0, vx: 0, vy: 0 },
       landX: R.land * TILE,
+      storm: R.storm ? R.storm * TILE : 0,
+      lockX: R.lock ? R.lock * TILE : null, // ボスの ところで 画面が 止まる
       foes: R.foes.map((f) => ({
-        type: f.type, x: f.x * TILE + 1, y0: f.y * TILE + 1, y: f.y * TILE + 1, w: 14, h: 14, t: 0,
+        type: f.type, x: f.x * TILE + 1, y0: f.y * TILE + 1, y: f.y * TILE + 1, w: FOE[f.type].w || 14, h: FOE[f.type].h || 14, t: 0,
         hp: FOE[f.type].hp, active: false, alive: true, cool: 1, hitT: 0,
       })),
       powers: R.powers.map((q) => ({ x: q.x * TILE + 1, y0: q.y * TILE + 1, y: q.y * TILE + 1, w: 14, h: 14, t: 0, active: false, alive: true })),
@@ -2212,13 +2220,16 @@
       p.y = R.liftFrom - 34 * (1 - (1 - k) * (1 - k));
       if (k >= 1) R.mode = "fly";
     } else {
-      R.scrollX = Math.min(camMax, R.scrollX + RIDE.scroll * dt);
+      const boss = R.lockX !== null && R.foes.find((f) => f.type === "G" && f.alive);
+      const scroll = boss && R.scrollX >= R.lockX ? 0 : RIDE.scroll;
+      R.scrollX = Math.min(camMax, R.scrollX + scroll * dt);
+      if (boss) R.scrollX = Math.min(R.scrollX, Math.max(R.lockX, L.cam));
       const ix = (Input.held("right") ? 1 : 0) - (Input.held("left") ? 1 : 0);
       const iy = (Input.held("down") ? 1 : 0) - (Input.held("up") ? 1 : 0);
       const ease = Math.min(1, dt * 14);
       R.vx += (ix * RIDE.speed - R.vx) * ease;
       R.vy += (iy * RIDE.speed - R.vy) * ease;
-      rideMove(p, ((R.scrollX < camMax ? RIDE.scroll : 0) + R.vx) * dt, R.vy * dt);
+      rideMove(p, ((R.scrollX < camMax ? scroll : 0) + R.vx) * dt, R.vy * dt);
       const minX = R.scrollX + RIDE.leftPad, maxX = R.scrollX + W - RIDE.rightPad;
       if (p.x > maxX) p.x = maxX;
       if (p.x < minX) {
@@ -2231,7 +2242,7 @@
       if (touchesTile(box, T.SPIKE, 8)) hurt();
       collectCoins(box);
       R.fireT -= dt;
-      if (R.fireT <= 0) { R.fireT = RIDE.fireEvery; rideFire(); }
+      if (R.fireT <= 0 && !L.bossTalk) { R.fireT = RIDE.fireEvery; rideFire(); }
       // おりる かんばんを こえたら、とびおりる
       if (p.x + p.w / 2 >= R.landX) {
         R.on = false;
@@ -2304,7 +2315,7 @@
         continue;
       }
       for (const f of R.foes) {
-        if (!f.alive || !f.active || !overlap(s, f)) continue;
+        if (!f.alive || !f.active || f.safe || !overlap(s, f)) continue;
         s.dead = true;
         f.hp--;
         f.hitT = 0.1;
@@ -2317,10 +2328,11 @@
     // 空の 敵
     for (const f of R.foes) {
       if (!f.alive) continue;
-      if (!f.active) { if (f.x < L.cam + W + 16) f.active = true; else continue; }
+      if (!f.active) { if (f.type === "G" ? R.on && R.scrollX >= R.lockX : f.x < L.cam + W + 16) f.active = true; else continue; }
       f.t += dt;
       if (f.hitT > 0) f.hitT -= dt;
       if (f.type === "s") { f.x -= 52 * dt; f.y = f.y0 + Math.sin(f.t * 3.2) * 18; }
+      else if (f.type === "g" || f.type === "G") goro.foe(f, dt);
       else if (f.type === "m") { f.x -= 8 * dt; f.y = f.y0 + Math.sin(f.t * 2) * 5; }
       else if (f.type === "h") {
         // 下の 地面まで おちて すわる
@@ -2341,10 +2353,11 @@
       if (f.x + f.w < L.cam - 48) { f.alive = false; continue; }
       if (game.mode === "play" && overlap(me, f)) {
         if (!R.on && f.type === "h" && p.vy > 0 && p.y + p.h - f.y < 10) { rideKill(f); stompBounce(); }
-        else if (p.star > 0) rideKill(f);
+        else if (p.star > 0 && f.type !== "G") rideKill(f);
         else hurt();
       }
     }
+    goro.update(dt, me);
     // タネ (星では 消せない。よける)
     for (const s of R.tanes) {
       s.x += s.vx * dt;
@@ -2375,6 +2388,7 @@
   function rideKill(f) {
     f.alive = false;
     addScore(FOE[f.type].score, f.x, f.y - 8);
+    goro.kill(f);
     puff(f.x + 7, f.y + 7, 8, "#ffffff");
     puff(f.x + 7, f.y + 7, 4, "#ffd23a");
     Snd.play("kick");
@@ -2413,8 +2427,10 @@
       ctx.fillStyle = "#ffe878"; ctx.fillRect(x, y, 8, 6); ctx.fillRect(x + 2, y + 6, 4, 3);
     }
     const art = enemyArtFor(L.theme);
+    goro.draw();
     for (const f of R.foes) {
       if (!f.alive || !f.active) continue;
+      if (f.type === "g" || f.type === "G") { goro.drawFoe(f, Math.round(f.x - cam), Math.round(f.y)); continue; }
       const x = Math.round(f.x - 1 - cam), y = Math.round(f.y + f.h - 16);
       if (x < -20 || x > W + 4) continue;
       const step = Math.floor(f.t * (f.type === "m" ? 3 : 8)) % 2;
@@ -2445,6 +2461,7 @@
     }
     for (const s of R.tanes) {
       const x = Math.round(s.x - cam), y = Math.round(s.y);
+      if (s.elec) { goro.drawElec(x, y, s.t); continue; }
       ctx.fillStyle = A.OUTLINE; ctx.fillRect(x, y + 1, 8, 6); ctx.fillRect(x + 1, y, 6, 8);
       ctx.fillStyle = "#a04ae0"; ctx.fillRect(x + 1, y + 1, 6, 6);
       ctx.fillStyle = "#e0b0ff"; ctx.fillRect(x + 2, y + 2, 2, 2);
@@ -3629,6 +3646,7 @@
       Snd.play("pause");
       if (game.paused) Snd.stopMusic();
       else if (L.gira && !["wait", "done", "defeat"].includes(L.gira.state)) Snd.playMusic("gira");
+      else if (L.ride && L.ride.bossOn) Snd.playMusic("boss");
       else if ((L.boss && L.boss.state !== "dying") || (L.king && L.king.state !== "wait" && L.king.state !== "defeat")) Snd.playMusic("boss");
       else Snd.playMusic(player.star > 0 ? "star" : L.music);
     }
@@ -4700,6 +4718,7 @@
     if (L.tide && !(L.secretZone && player.x > L.secretZone * TILE)) drawTideMeter();
     if (L.senya) senya.drawHud();
     if (L.gira) gira.drawHud();
+    if (L.ride) goro.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
     // コイン
@@ -4727,6 +4746,7 @@
       gr.addColorStop(1, "rgba(255,200,100,0)");
       ctx.fillStyle = gr; ctx.fillRect(0, 0, W, 170);
     }
+    if (L.ride) goro.back();
     ctx.save();
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
     if (L.camY) ctx.translate(0, -Math.round(L.camY));
