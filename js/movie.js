@@ -34,7 +34,7 @@
       ] },
       { scene: "cargo", beats: [
         { dur: 1.2 },
-        { dur: 3.4, say: ["crane", "クレイン", "クレインぐんよ!", "下に いる ポポを つかまえろ!!"] },
+        { dur: 3.4, say: ["crane", "クレイン", "クレインぐんよ!", "下に いる ポポを たおせ!!"] },
         { dur: 2.8, say: ["dokuro", "ドクロボム", "りょうかいボム!", "ぜんいん、とびおりるボム!!"] },
         { dur: 3.4, say: ["para", "パラグミ", "ひ、ひえ〜…", "た、たかいグミ〜…"] },
       ] },
@@ -192,7 +192,7 @@
         const go = talking("dokuro"), F = Math.floor(t * 6);
         const man = (n, x, i, flip, up) => { const m = window.PopoChars.img(n, (F + i) % 2, flip); ctx.drawImage(m, x, Math.round(177 - m.height - (up ? Math.abs(Math.sin(t * 10 + i)) * 8 : 0))); };
         const cheer = go && bt > 1;
-        man("bomb", 28, 0, true, cheer); man("zeroone", 60, 1, true, cheer); man("bomb", 102, 2, true, cheer); man("zeroone", 134, 3, true, cheer);
+        man("bomb", 28, 0, true, cheer); man("zeroone", 60, 1, false, cheer); man("bomb", 102, 2, true, cheer); man("zeroone", 134, 3, false, cheer);
         ctx.save(); ctx.translate(192, 177); ctx.scale(1.5, 1.5); const d = window.PopoChars.img("dokurobom", F % 2, false); ctx.drawImage(d, -16, -26 - (go ? Math.abs(Math.sin(t * 9)) * 5 : 0)); ctx.restore();
         for (let i = 0; i < 4; i++) { const scared = talking("para"); fn.yusou().drawParagumi(242 + i * 32 + (scared ? Math.sin(t * 45 + i) * 1.5 : 0), 177 - (cheer && i ? Math.abs(Math.sin(t * 10 + i)) * 6 : 0), false, 0, (F >> 1) + i & 1); }
         return { crane: [192, 110, true], dokuro: [192, 100, false], para: [306, 126, false] };
@@ -210,7 +210,7 @@
           const u = go - d; if (u < 0) continue;
           const sx = 192 + (x - 192) * Math.min(1, u * 1.2), y0 = Math.min(150 - d * 30, 96 + u * 90);
           if (n === "para") { const sw = Math.sin(t * 2.4 + x); fn.yusou().drawParagumi(sx + (op >= 0 ? sw * 10 : 0), y0 + 8 - (op >= 0 ? Math.min(1, op * 3) * 14 : 0), op >= 0, sw, Math.floor(t * 14) % 2); }
-          else { const m = window.PopoChars.img(n, Math.floor(t * 10) % 2, x > 192); ctx.drawImage(m, Math.round(sx - m.width / 2), Math.round(y0 - m.height + (op >= 0 ? op * op * 60 : 0))); }
+          else { const m = window.PopoChars.img(n, Math.floor(t * 10) % 2, x > 192 && n !== "zeroone"); ctx.drawImage(m, Math.round(sx - m.width / 2), Math.round(y0 - m.height + (op >= 0 ? op * op * 60 : 0))); }
         }
         return { para: [192, op >= 0 ? 76 : 104, false] };
       },
