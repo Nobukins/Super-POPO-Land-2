@@ -251,6 +251,9 @@
     taiko0() { tone("sine", 150, ac.currentTime, 0.22, 0.6, sfxGain, 70); noise(ac.currentTime, 0.04, 0.12, sfxGain, 700); }, // もりむらの たいこ
     taiko1() { tone("sine", 260, ac.currentTime, 0.18, 0.55, sfxGain, 140); noise(ac.currentTime, 0.04, 0.12, sfxGain, 1200); },
     taiko2() { tone("sine", 420, ac.currentTime, 0.14, 0.5, sfxGain, 240); noise(ac.currentTime, 0.04, 0.12, sfxGain, 2000); },
+    gogogo() { for (let i = 0; i < 6; i++) { const t = ac.currentTime + i * 0.2; tone("sawtooth", 52 + (i % 2) * 9, t, 0.19, 0.3, sfxGain, 44); noise(t, 0.16, 0.12, sfxGain, 220); } }, // 7-1 の ふんか
+    dokkan() { const t = ac.currentTime; noise(t, 0.9, 0.5, sfxGain, 420); tone("sine", 130, t, 0.6, 0.6, sfxGain, 34); tone("sawtooth", 90, t, 0.4, 0.25, sfxGain, 30); },
+    iwa() { const t = ac.currentTime; noise(t, 0.16, 0.24, sfxGain, 500); tone("sine", 120, t, 0.16, 0.4, sfxGain, 50); },
     select() { tone("square", 880, ac.currentTime, 0.08, 0.2, sfxGain, 1320); },
     check() { seq(["C6", "E6", "G6", "C7"], 0.07, "square", 0.2); },
     hurry() { seq(["C6", "G5", "C6", "G5", "C6", "G5"], 0.07, "square", 0.2); },
@@ -389,6 +392,13 @@
       bass: "A2 . A2 . E3 . A2 . A2 . A2 . E3 . G2 . A2 . A2 . E3 . A2 . G2 . G2 . D3 . G2 . " +
         "F2 . F2 . C3 . F2 . C3 . C3 . G3 . C3 . D3 . D3 . A3 . D3 . E3 . E3 . A2 . A2 .",
       drums: "k h k s k k s h",
+    },
+    // 7-1 ふんかの 山みち: ドコドコ 走る、あつい 曲
+    funka: {
+      bpm: 160,
+      lead: "A4 . A4 C5 . A4 D5 - . C5 . A4 G4 . E4 . A4 . A4 C5 . E5 D#5 - . D5 . C5 A4 - . . F5 . F5 E5 . C5 F5 - . E5 . C5 A4 . C5 . E5 . D#5 E5 . B4 G#4 - . B4 . D5 C5 B4 A4 .",
+      bass: "A2 A2 . A2 C3 . A2 . A2 A2 . A2 G2 . E2 . A2 A2 . A2 C3 . D3 . D#3 D3 . C3 A2 . G2 . F2 F2 . F2 A2 . F2 . F2 F2 . F2 G2 . A2 . E2 E2 . E2 G#2 . B2 . E3 D3 . B2 G#2 . E2 .",
+      drums: "k h k k s h k h",
     },
     // 6-2 ワニカーの 川くだり: ザブザブ ながれる、いそがしい 曲
     kawa: {

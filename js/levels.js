@@ -1483,6 +1483,41 @@
     b.obake = { stem: 45.5, leaves, cols: [44.95], top: 13, bottom: 33, boss: { x0: 88, gx: 106 } };
   }
 
+  // 7-1: ふもとから てっぺんへ。ふんかの 岩が 足場に なる (js/funka.js)
+  function levelFunka(b) {
+    const G = (x0, x1, top) => b.fill(x0, top, x1, 29, T.GROUND);
+    const hill = (x0, n, top) => { for (let i = 0; i < n; i++) { b.fill(x0 + i, top - i, x0 + i, 29, T.GROUND); b.set(x0 + i, top - 1 - i, T.SLOPE_U); } }; // のぼり坂
+    const lake = (x0, x1, top) => b.fill(x0, top, x1, 29, T.LAVA);
+    b.start = { x: 3, y: 26 }; b.goalRows = 14;
+    // 1. ふもと
+    G(0, 19, 28); b.tip(7, 26, ["ここが ポポかざん!", "あちちの 山だポ!"]);
+    b.row(11, 24, "?B?"); b.enemy("gumi", 16, 27); hill(20, 3, 28); b.coins(20, 22, 3);
+    // 2. はじめての ふんか: 岩に のって がけの 上へ
+    G(23, 39, 25); b.checkpoint(24, 23);
+    b.tip(27, 23, ["ゴゴゴ… と ゆれたら", "岩が ふってくるポ!", "赤い しるしから にげるポ!"]);
+    b.tip(33, 23, ["さめて 黒く なった 岩は", "ふみ台に できるポ!"]);
+    // 3. 屋根と ようがんの 池
+    G(40, 58, 20); b.checkpoint(42, 18); b.fill(47, 16, 52, 16, T.HARD); b.coins(47, 18, 6); b.enemy("gumi", 45, 19); b.enemy("kara", 55, 19);
+    lake(59, 66, 22); G(59, 66, 28); b.coins(61, 16, 3);
+    G(67, 73, 20); b.checkpoint(68, 18); hill(74, 3, 20);
+    // 4. 大きな ようがんの 池
+    G(77, 92, 17); b.row(81, 13, "BPB"); b.enemy("gumi", 86, 16); b.enemy("pata", 90, 13);
+    b.tip(89, 15, ["ようがんの 上でも", "岩は うくんだポ!"]);
+    lake(93, 108, 19); G(93, 108, 28); b.coins(96, 13, 2); b.coins(100, 12, 3); b.coins(105, 13, 2);
+    // 5. レンガの 広場と 二つめの がけ
+    G(109, 124, 17); b.checkpoint(110, 15); b.row(113, 13, "B?B?B"); b.enemy("kara", 116, 16); b.enemy("toge", 120, 16);
+    b.row(119, 9, "?S?");
+    // 6. てっぺん: 大ふんか!
+    b.fill(125, 12, 185, 29, T.GROUND); b.checkpoint(127, 10); b.row(129, 8, "P");
+    b.tip(132, 10, ["大ふんかが くるポ!", "屋根から 屋根へ", "いっきに 走るポ!"]);
+    for (const x of [142, 152]) { b.fill(x, 8, x + 3, 8, T.HARD); b.coins(x, 10, 4); }
+    b.coins(137, 10, 3); b.coins(148, 10, 2); b.enemy("gumi", 150, 11); b.enemy("pata", 159, 8);
+    b.goal(172); b.coins(164, 9, 3);
+    b.enemy("toge", 166, 11);
+    b.funka = { zones: [[29, 45, { n: 1 }], [45.1, 91, { n: 2 }], [91.1, 109, { n: 0 }], [109.1, 126, { n: 2 }], [134, 162, { n: 4, fast: true }]],
+      spots: [[37.5, 0], [62, 0], [95, 0], [99.6, 0.35], [104.2, 0.7], [122.5, 0]] };
+  }
+
   function levelReef(b) {
     b.map([
       "..............................................................................................................",
@@ -1564,6 +1599,7 @@
     { name: "6-4", title: "DJ JUNGLE TRAIN", jp: "DJの ジャングル トレイン", theme: "jungle", width: 316, time: 400, music: "dj", world: 6, build: levelTrain },
     { name: "6-5", title: "TANKER BASE", jp: "しのびこめ! タンカーの きち", theme: "kichi", width: 266, time: 500, music: "kichi", world: 6, build: levelKichi },
     { name: "6-6", title: "OBAKE FLOWER", jp: "おきちゃった! おばけフラワー", theme: "jungle", width: 132, rows: 35, time: 500, music: "obake", world: 6, build: levelObake },
+    { name: "7-1", title: "ERUPTION ROAD", jp: "ふんか! ようがんの 山みち", theme: "volcano", width: 186, rows: 30, time: 500, music: "funka", world: 7, build: levelFunka },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1620,6 +1656,7 @@
       iseki: b.iseki || null, // 6-3 の いせき
       goalRows: b.goalRows || 0,
       train: b.train || null, // 6-4 の 電車
+      funka: b.funka || null, // 7-1 の ふんか
       kichi: b.kichi || null, // 6-5 の きち
       obake: b.obake || null, // 6-6 の おばけフラワー
       sunMagic: !!def.sunMagic,

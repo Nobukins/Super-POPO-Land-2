@@ -46,7 +46,7 @@
 
   // ------------------------------------------------------------ 共通アセット
   // ステージのテーマで敵の見た目が変わる (毒沼 / 溶岩城)
-  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", obake: "obake", icecave: "snow", yama: "snow" };
+  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", obake: "obake", icecave: "snow", yama: "snow", volcano: "lava" };
   const enemyArtSets = {};
   const enemyArtFor = (theme) => {
     const v = ENEMY_VARIANT[theme] || "normal";
@@ -271,6 +271,9 @@
   // ---- 6-6 おばけフラワー (js/obake.js)
   const obake = window.PopoObake.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, puff, addScore, stompBounce, overlapsSolid, overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), drawMajirobo: (...a) => drawMajirobo(...a) } });
+  // ---- 7-1 ふんかの 山みち (js/funka.js)
+  const funka = window.PopoFunka.create({ ctx, W, H, A, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, killEnemy, debris, tileAt, setTile, isSolid: (t) => isSolid(t) } });
   // ---- 5-3 の かみなり雲と ゴロゴロ大王 (js/goro.js)
   const goro = window.PopoGoro.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { puff, addCoin, hurt, tileAt, isSolid: (t) => isSolid(t), overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), shake: (s) => { L.shake = s; } } });
@@ -479,6 +482,7 @@
     kawa.init(lv); // 6-2 の 川 (js/kawa.js)
     iseki.init(lv); // ズドンブロック (js/iseki.js)
     train.init(lv); // 6-4 の 電車 (js/train.js)
+    funka.init(lv); // 7-1 の ふんか (js/funka.js)
     kichi.init(lv); // 6-5 の きち (js/kichi.js)
     obake.init(lv); // 6-6 の おばけフラワー (js/obake.js)
     yusou.init(lv); // 5-5 の 大ゆそうき (js/yusouki.js)
@@ -3822,6 +3826,7 @@
           if (L.kawa) kawa.update(dt);
           if (L.zudons.length) iseki.update(dt);
           if (L.train) train.update(dt);
+          if (L.funka) funka.update(dt);
           if (L.kichi) kichi.update(dt);
           if (L.obake) obake.update(dt);
           if (L.sun) updateSun(dt);
@@ -4880,6 +4885,7 @@
     if (L.dog) dog.back();
     if (L.yusou) yusou.back();
     if (L.metal) metal.back();
+    if (L.funka) funka.back();
     ctx.save();
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
     if (L.camY) ctx.translate(0, -Math.round(L.camY));
@@ -4898,6 +4904,7 @@
     if (L.kawa) kawa.draw();
     if (L.train) train.draw();
     if (L.kichi) kichi.draw();
+    if (L.funka) funka.draw();
     if (L.obake) obake.draw();
     if (L.zudons.length) iseki.draw();
     if (L.world === 6) jungle.drawBack();
@@ -4941,6 +4948,7 @@
     if (L.theme === "icecave") drawIceSparkle();
     if (L.blizzard) drawBlizzard();
     else if (L.theme === "snow" || L.theme === "yama") drawSnowfall();
+    if (L.funka) funka.front();
     ctx.restore();
     if (L.dark) drawDark();
     if (L.bake) drawBakeTalk();

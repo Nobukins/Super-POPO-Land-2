@@ -133,6 +133,16 @@
       pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
       lift: "#c88a4a", liftDark: "#6a3f1f",
     },
+    // ポポかざん (7-1〜): 夕やけより 赤い 空と、くろい 岩。あなは ようがん
+    volcano: {
+      bands: ["#4a1c3e", "#6e2844", "#96384a", "#c0504a", "#e87a4e"],
+      ground: "#7a5a62", groundDark: "#46303e", groundLight: "#a08088",
+      top: "#d8604a", topDark: "#8a2a34", topLight: "#ffb07a",
+      brick: "#b85a4a", brickDark: "#5a2028", brickLight: "#f09a78",
+      hard: "#8a8294", hardDark: "#48404e", hardLight: "#c0b8c8",
+      pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
+      lift: "#c0c0c8", liftDark: "#5a5a68",
+    },
     castle: {
       bands: ["#100408", "#1a060c", "#240a10", "#2e0e14", "#3a1218"],
       ground: "#7a7a8a", groundDark: "#3e3e4a", groundLight: "#a8a8b8",
@@ -674,6 +684,18 @@
   }
 
   // 溶岩城: 奥を流れ落ちる溶岩の滝
+  function volcanoLayer(k) { // かざんの とおくの 岩山 (0: とおい / 1: ちかい)
+    return paint(512, 224, (g, p, r) => {
+      for (let x = 0; x < 512; x++) {
+        const a = x / 512 * Math.PI * 2, tooth = (n, h) => { const u = (x * n / 512) % 1; return (1 - Math.abs(u * 2 - 1)) * h; };
+        const h = k ? 26 + tooth(5, 34) + tooth(13, 12) + Math.sin(a * 3) * 7 : 56 + tooth(4, 34) + tooth(9, 16) + Math.sin(a * 2 + 1) * 9, y = Math.round(224 - h);
+        r(x, y, 1, 224 - y, k ? "#4a2438" : "#7a3448"); r(x, y, 1, 2, k ? "#7a3c4c" : "#b05a58");
+        for (let q = y + 6; q < 224; q += 7) if (hash(x >> 2, q) > 0.8) r(x, q, 1, 2, k ? "#3a1a30" : "#66283e");
+      }
+      if (k) for (let i = 0; i < 9; i++) { const x = 20 + i * 57; for (let q = 0; q < 24; q++) r(x + Math.round(Math.sin(q * 0.6 + i) * 3), 200 + q, 2, 1, q % 5 < 2 ? "#ffb03a" : "#d8401a"); }
+    });
+  }
+
   function lavaFallLayer() {
     return paint(512, 224, (g, p, r) => {
       for (let i = 0; i < 4; i++) {
@@ -1068,6 +1090,9 @@
       layers.push({ c: jungleLayer(2), par: 0.36, y: 0 });
     } else if (themeName === "kichi") {
       [0.08, 0.2, 0.36].forEach((par, k) => layers.push({ c: nightJungleLayer(k), par, y: 0 }));
+    } else if (themeName === "volcano") {
+      layers.push({ c: volcanoLayer(0), par: 0.12, y: 0 });
+      layers.push({ c: volcanoLayer(1), par: 0.26, y: 0 });
     } else if (themeName === "castle") {
       layers.push({ c: castleLayer(), par: 0.4, y: 0 });
       layers.push({ c: lavaFallLayer(), par: 0.25, y: 0 });
