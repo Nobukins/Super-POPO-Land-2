@@ -1469,7 +1469,7 @@
     b.tip(38, 31, ["この くき、てっぺんに", "なにか いるポ! のぼるポ!"]);
     // くきの はっぱ: 左、右、左、右…
     const leaves = [];
-    for (let i = 0; i < 8; i++) leaves.push([i % 2 ? 46.5 : 40, 30.6 - i * 2.4, 5]);
+    for (let i = 0; i < 8; i++) leaves.push([i % 2 ? 45.9 : 40, 30.6 - i * 2.4, i === 7 ? 8 : 5]);
     leaves.forEach(([x, y]) => b.coins(Math.ceil(x) + 1, Math.floor(y) - 2, 2));
     b.fill(33, 20, 35, 20, T.HARD); b.row(33, 16, "?S?"); // より道
     b.enemy("gumi", 79, 11);
@@ -1480,7 +1480,7 @@
     b.checkpoint(80, 10); b.row(83, 8, "P");
     b.tip(86, 10, ["しーっ! 大きな 花が", "ねているポ…"]);
     b.goal(120); b.coins(113, 9, 3);
-    b.obake = { stem: 45.5, leaves, cols: [45.25], top: 13, bottom: 33, boss: { x0: 88, gx: 106 } };
+    b.obake = { stem: 45.5, leaves, cols: [44.95], top: 13, bottom: 33, boss: { x0: 88, gx: 106 } };
   }
 
   function levelReef(b) {

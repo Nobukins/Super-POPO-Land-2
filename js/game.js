@@ -188,6 +188,7 @@
     ctx, W, H, A, Input, Snd,
     fn: {
       town: (cam, t) => sunamachi.scene(cam, t), yusou: () => yusou, // yusou: 5-5 の ムービー
+      crown: () => meteorArt.crown, egg: (...a) => drawEgg(...a),
       drawMajirobo: (...a) => drawMajirobo(...a), sayBubble: (...a) => drawSayBubble(...a),
       drawSun: (o) => { const keep = L.sun; L.sun = { fire: [], wiz: null, say: null, flash: 0, heat: 0, ...o }; drawSun(); L.sun = keep; },
       background: (theme, scroll) => {
@@ -228,6 +229,13 @@
     game.movieNext = () => openDesert(k);
     movie.play("giraEnd");
   }
+  // おばけフラワーの あと: クレインの ひみつの けいかく → ジャングルの マップ
+  function startObakeEnd(k) {
+    game.mode = "movie";
+    game.modeTime = 0;
+    game.movieNext = () => { openWorld(6, k); maps2[6].advance(); };
+    movie.play("obakeEnd");
+  }
   // ---- アラビアンな お城 (js/shiro.js)。4-4 の ひみつの はたで 道が ひらく
   const shiro = window.PopoShiro.create({ ctx, W, H, A, Input, Snd, senya: () => senya, gift: () => { game.lives += 3; saveHi(); } });
   function openShiro() {
@@ -254,7 +262,7 @@
     fn: { hurt, setTile, tileAt, puff, addScore, stompBounce, isSolid: (t) => isSolid(t), overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), krain: (...a) => dog.krain(...a) } });
   // ---- 6-6 おばけフラワー (js/obake.js)
   const obake = window.PopoObake.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
-    fn: { hurt, puff, addScore, stompBounce, overlapsSolid, overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a) } });
+    fn: { hurt, puff, addScore, stompBounce, overlapsSolid, overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), drawMajirobo: (...a) => drawMajirobo(...a) } });
   // ---- 5-3 の かみなり雲と ゴロゴロ大王 (js/goro.js)
   const goro = window.PopoGoro.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { puff, addCoin, hurt, tileAt, isSolid: (t) => isSolid(t), overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), shake: (s) => { L.shake = s; } } });
@@ -1466,8 +1474,9 @@
     metalEnd: { name: "メタルポポ", col: "#5a6484", up: 66, pages: [["ビリ… ビリビリ… ジブンノ", "カミナリデ… デンチギレ…"]] },
     dj: { name: "DJ", col: "#d83a3a", up: 20, pages: [["オレさまは 暴走トレイン DJ!", "かってに のるんじゃ ないゼ〜!"], ["オレさまの リズムに", "ついて こられるかな? ドゥンドゥン♪"]] },
     tanker: { name: "タンカー", col: "#4a6a2a", up: 24, pages: [["あやしい やつ 発見!", "ここは とおさないで あります!"], ["クレインさまの めいれいで", "うって うって うちまくるで あります!!"]] },
-    obake: { name: "おばけフラワー", col: "#c81a4a", up: 50, pages: [["だれだ〜!! せっかくの", "おひるねを じゃまするのは〜!!"], ["おまえも タネも まとめて", "たべちゃうぞ〜!!"]] },
-    obakeEnd: { name: "おばけフラワー", col: "#c81a4a", up: 50, pages: [["げふっ… タネで", "おなか いっぱい…"], ["おなか いっぱいに なったら", "また ねむく… ふわぁ〜…"]] },
+    obake: { name: "おばけフラワー", col: "#c81a4a", up: 50, pages: [["グオオオ〜!! ムズムズする〜!!", "あばれたくて たまらない〜!!"], ["おまえも タネも まとめて", "たべちゃうぞ〜!!"]] },
+    obakeWiz: { name: "マジロボ", col: "#8a3ad8", up: 26, pages: [["ケケケ! こんな 所に", "でっかい 花が ねているぞ!"], ["クレインさまの まほうで", "だいあばれ するのだ〜!!"]] },
+    obakeEnd: { name: "おばけフラワー", col: "#c81a4a", up: 50, pages: [["あれれ…? いままで", "なにを していたの…?"], ["まほうを といてくれたんだね。", "ポポ、ありがとう!"], ["あんしんしたら ねむく…", "ふわぁ〜…"]] },
     tankerEnd: { name: "タンカー", col: "#4a6a2a", up: 40, pages: [["じ、じぶんの たまに", "やられたで あります〜…"], ["こうさん! こうさんで あります!", "門を あけるで あります…"]] },
     djEnd: { name: "DJ", col: "#d83a3a", up: 20, pages: [["ま、まいったゼ…", "おまえ、いい リズム してるゼ!"], ["きに いった! 駅まで", "オレさまが のせてやるゼ!"]] },
     metalShip: { name: "クレインぐんの かいしゅうき", col: "#c85a1a", up: 0, above: true, pages: [["メタルポポを かいしゅう する!"], ["クレインさまの きちで なおすのだ。", "おぼえていろ、ポポ!!"]] },
@@ -3682,8 +3691,11 @@
           game.checkpoint = null;
           const k = worldLocal(L.world, game.levelIndex);
           maps2[L.world].clear(k);
-          openWorld(L.world, k);
-          maps2[L.world].advance(); // つぎの 点へ あるいていく
+          if (L.obake) startObakeEnd(k);
+          else {
+            openWorld(L.world, k);
+            maps2[L.world].advance(); // つぎの 点へ あるいていく
+          }
         } else if (L.secret) {
           // ひみつの池から もどる: 池の そばの 1-3 に
           game.checkpoint = null;

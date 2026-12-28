@@ -48,6 +48,26 @@
         { dur: 3, say: ["popo", "ポポ", "て、てきが いっぱい", "おりてきたポ〜!!"] },
       ] },
     ],
+    // 6-6 の あと: クレインが あつめていた 3 つの もの (キングメテオ2 の 復活の ヒント。名前は まだ 言わない)
+    obakeEnd: [
+      { scene: "report", music: "kichi", beats: [
+        { dur: 1.6 },
+        { dur: 3.4, say: ["wiz", "マジロボ", "ク、クレインさま〜!", "花の まほうが とけました〜!"] },
+        { dur: 3.4, say: ["crane", "クレイン", "フン… かまわん。", "じゅんびは できたからな"] },
+      ] },
+      { scene: "three", beats: [
+        { dur: 1.2, n: 0 },
+        { dur: 2.8, n: 1, item: true, say: ["crane", "クレイン", "グミキングの", "王かん…"] },
+        { dur: 2.8, n: 2, item: true, say: ["crane", "クレイン", "メカキングメテオの", "パーツ…"] },
+        { dur: 2.8, n: 3, item: true, say: ["crane", "クレイン", "そして トサカピヨの", "タマゴ…"] },
+        { dur: 3, n: 3, say: ["crane", "クレイン", "ついに 3つ", "そろったぞ!!"] },
+      ] },
+      { scene: "shadow", beats: [
+        { dur: 1.8, rumble: true },
+        { dur: 3.6, say: ["crane", "クレイン", "フフフ… もうすぐだ。", "もうすぐ 「あいつ」が…!"] },
+        { dur: 2.6, eyes: true },
+      ] },
+    ],
     // 4-6 の あと: ピラミッドから 水が ふき出して、すなまちに 水が もどる
     giraEnd: [
       { scene: "gush", music: "beachMap", beats: [
@@ -86,7 +106,8 @@
         si++; bi = 0; st = 0; music();
       }
       if (beat().fly || beat().away) Snd.play("ufo");
-      if (beat().rumble) Snd.play("kingRoar");
+      if (beat().rumble || beat().eyes) Snd.play("kingRoar");
+      if (beat().item) Snd.play("appear");
       if (beat().go) Snd.play("tane");
       if (beat().open) Snd.play("appear");
       if (beat().gush) { Snd.play("explode"); Snd.play("splash"); }
@@ -107,7 +128,54 @@
     const popo = (name, x, y) => ctx.drawImage(A.popoFrame(name, "normal", null), Math.round(x), Math.round(y), 32, 32);
     const talking = (who) => beat().say && beat().say[0] === who;
 
+    // 6-6 の あとの ひみつの へや。glow = あかるい 台の かず
+    function secret(glow, crane) {
+      ["#0c0814", "#120c1e", "#181028", "#1e1432", "#24183a"].forEach((c, i) => R(0, i * 45, W, 45, c));
+      for (let k = 0; k < 9; k++) { R(k * 48 - 4, 0, 3, 176, "#0a0610"); for (let j = 0; j < 4; j++) R(k * 48 - 4, 26 + j * 42, 3, 3, "#4a345a"); }
+      R(0, 176, W, H - 176, "#1c1628"); R(0, 176, W, 3, "#6a5a80");
+      for (let k = 0; k < 14; k++) R(k * 32 - 6, 182, 16, 5, k % 2 ? "#a07818" : "#120e1c");
+      for (let i = 0; i < 3; i++) {
+        const x = 200 + i * 62, on = i < glow, y = 128 + (on ? Math.sin(t * 2.4 + i) * 4 : 0);
+        if (on) { ctx.fillStyle = "rgba(255,240,150,0.16)"; ctx.beginPath(); ctx.moveTo(x - 8, 0); ctx.lineTo(x + 8, 0); ctx.lineTo(x + 28, 176); ctx.lineTo(x - 28, 176); ctx.fill(); }
+        R(x - 19, 154, 38, 23, O); R(x - 18, 155, 36, 21, "#4a4460"); R(x - 18, 155, 36, 3, on ? "#ffe14a" : "#6a6484"); R(x - 4, 163, 8, 6, on ? "#ff5a4a" : "#2a2438");
+        ctx.save(); if (!on) ctx.globalAlpha = 0.25;
+        if (i === 0) { const c = fn.crown(); ctx.drawImage(c, Math.round(x - c.width * 0.75), Math.round(y + 14 - c.height * 1.5), Math.round(c.width * 1.5), Math.round(c.height * 1.5)); }
+        else if (i === 1) { // こわれた パーツ: はぐるま と 赤い レンズ
+          ctx.save(); ctx.translate(x, y + 2); ctx.rotate(on ? t * 0.7 : 0.2);
+          for (const [c, g] of [[O, 1], ["#9aa4bc", 0]]) { ctx.fillStyle = c; for (let k = 0; k < 8; k++) { ctx.rotate(Math.PI / 4); ctx.fillRect(-3 - g, -16 - g, 6 + g * 2, 8 + g * 2); } ctx.beginPath(); ctx.arc(0, 0, 11 + g, 0, Math.PI * 2); ctx.fill(); }
+          ctx.restore(); R(x - 6, y - 4, 13, 13, O); R(x - 5, y - 3, 11, 11, "#4a5068"); R(x - 3, y - 1, 7, 7, on && Math.floor(t * 4) % 2 ? "#ff7a6a" : "#d82a3a"); R(x - 2, y, 2, 2, "#ffffff");
+        } else fn.egg(x, y + 4, on ? Math.sin(t * 7) * 0.12 : 0);
+        ctx.restore();
+        if (on) for (let k = 0; k < 3; k++) { const q = (t * 0.8 + k / 3 + i * 0.2) % 1; R(x - 16 + ((k * 13 + i * 7) % 32), 150 - q * 44, 2, 2, "#fff6a0"); }
+      }
+      if (!crane) return;
+      const im = window.PopoChars.img("crane", Math.floor(t * (talking("crane") ? 5 : 1.5)) % 2, true), cw = im.width * 1.7, ch = im.height * 1.7;
+      ctx.drawImage(im, Math.round(78 - cw / 2), Math.round(177 - ch + (talking("crane") ? Math.round(Math.sin(t * 24)) : 0)), Math.round(cw), Math.round(ch));
+    }
+
     const SCENE = {
+      report() {
+        secret(0, true);
+        const inn = Math.min(1, st / 1.2), wx = W + 40 - 200 * inn, wy = 66 + Math.sin(t * 5) * 4 + (talking("wiz") ? Math.sin(t * 40) * 1.5 : 0);
+        fn.drawMajirobo(Math.round(wx), Math.round(wy), true, false);
+        return { crane: [104, 58, false], wiz: [wx - 10, 104, true] };
+      },
+      three() {
+        secret(beat().n, true);
+        return { crane: [104, 58, false] };
+      },
+      // だいの 後ろに 大きな 黒い かげ…
+      shadow() {
+        const j = Math.round(Math.sin(t * 40) * Math.min(1.5, st));
+        ctx.save(); ctx.translate(j, 0); secret(3, false);
+        const im = window.PopoChars.img("meteo2", 0, false), up = Math.min(1, st / 1.8), z = 2.5, w = im.width * z, h = im.height * z, x = 118 - w / 2, y = 180 - h * (0.3 + 0.7 * up);
+        const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const g = c.getContext("2d"); g.drawImage(im, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#050308"; g.fillRect(0, 0, c.width, c.height);
+        for (let k = 3; k > 0; k--) { ctx.fillStyle = `rgba(150,40,200,${0.16})`; ctx.beginPath(); ctx.arc(118, 116, 56 + k * 14 + Math.sin(t * 3) * 3, 0, Math.PI * 2); ctx.fill(); }
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, 176); ctx.clip(); ctx.drawImage(c, Math.round(x), Math.round(y), Math.round(w), Math.round(h)); ctx.restore();
+        if (beat().eyes && bt > 0.3) for (const e of [-1, 1]) { const o = Math.min(1, (bt - 0.3) * 5), ex = 112 + e * 16; R(ex - 7, 124 - 3 * o, 14, Math.max(1, Math.round(7 * o)), "#ff2a3a"); R(ex - 3, 124 - 1 * o, 5, Math.max(1, Math.round(3 * o)), "#ffd0a0"); }
+        ctx.restore();
+        return { crane: [250, 58, false] };
+      },
       // 1. さばくの あさ: サンが のぼってきて、ポポが 歩いてくる
       morning() {
         fn.background("desertsun", st * 10);

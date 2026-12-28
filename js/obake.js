@@ -1,11 +1,13 @@
 // 6-6 おきちゃった! おばけフラワー
-//   大きな くきを はっぱで のぼる (いびきの たびに タネが おちてくる) → てっぺんで ねている 花が 目を さます
-//   たたかい: タネを はく → 地面から ツルが バシーン! → 口を あけて すいこむ。口が あいている 時に タネを けって 食べさせる。3 回で おなか いっぱい → また ねる
+//   大きな くきを はっぱで のぼる (いびきの たびに タネが おちてくる) → てっぺんで ねている 花に マジロボが まほうを かけて あばれさせる
+//   たたかい: タネを はく → 地面から ツルが バシーン! → 口を あけて すいこむ。口が あいている 時に タネを けって 食べさせる。3 回で まほうが とけて、やさしい 花に もどる
 // levels.js で b.obake = { stem: x, leaves: [[x, y, w]], cols: [x], top: y, bottom: y, boss: { x0, gx } }
 (() => {
   "use strict";
   const FL = 192, G = 620;
-  const PINK = [["#ff4a6a", "#b81a44", "#ff9ab0"], ["#ff8a3a", "#c04a1a", "#ffc48a"]];
+  const PINK = [["#ff4a6a", "#b81a44", "#ff9ab0"], ["#ff8a3a", "#c04a1a", "#ffc48a"]]; // ふだんの 花びら
+  const MAGIC = [["#d81a5a", "#7a0a34", "#ff5a8a"], ["#8a3ad8", "#4a1a80", "#c08aff"]]; // まほうで あばれている とき
+  let seen = false; // まほうの 場面は 1 回だけ (やりなおしでは とばす)
   const FONT = '12px "DotGothic16", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Meiryo", "IPAGothic", sans-serif';
   function create(env) {
     const { ctx, W, H, A, Snd, TILE, fn } = env;
@@ -20,7 +22,8 @@
       const S = env.L.obake = { d, t: 0, rain: [], next: 1.5, n: 0, boss: null };
       S.leaves = d.leaves.map(([x, y, w], i) => { const lf = { x: x * TILE, y: y * TILE, x0: x * TILE, y0: y * TILE, w: w * TILE, h: 8, axis: "oba", range: 1, speed: 1, t: 0, dx: 0, dy: 0, art: null }; env.L.lifts.push(lf); return { lf, y: y * TILE, sink: 0, i }; });
       const b = d.boss;
-      S.boss = { gx: b.gx * TILE, x: b.gx * TILE - 26, y: 112, hp: 3, st: "sleep", t: 0, seeds: [], whips: [], left: 0, mouth: 0, petals: 12, bloom: 0, blink: 0 };
+      S.boss = { gx: b.gx * TILE, x: b.gx * TILE - 26, y: 112, hp: 3, st: "sleep", t: 0, seeds: [], whips: [], left: 0, mouth: 0, petals: 12, bloom: 0, blink: 0, wiz: null, magic: false };
+      if (seen && env.game.checkpoint) S.boss.magic = true; else seen = false;
     }
 
     function update(dt) {
@@ -33,14 +36,19 @@
       }
       // ---- のぼる ところ: まん中に タネが おちてくる
       const x = p.x / TILE, inClimb = x > S.d.cols[0] - 14 && x < S.d.cols[S.d.cols.length - 1] + 7.5 && p.y > S.d.top * TILE;
-      if (inClimb && play) { S.next -= dt; if (S.next <= 0) { S.next = 2.8; const c = S.d.cols[(S.n++ * 2) % S.d.cols.length]; S.rain.push({ x: c * TILE + 8, y: L.camY - 14, t: 0 }); Snd.play("tick"); } }
+      if (inClimb && play) { S.next -= dt; if (S.next <= 0) { S.next = 3.6; const c = S.d.cols[(S.n++ * 2) % S.d.cols.length]; S.rain.push({ x: c * TILE + 8, y: L.camY - 14, t: 0 }); Snd.play("tick"); } }
       for (const r of S.rain) {
         r.t += dt; if (r.t < 0.7) { r.y = L.camY - 14; continue; }
         r.y += 125 * dt;
         if (r.y > S.d.bottom * TILE - 7 || S.leaves.some((f) => r.x > f.lf.x && r.x < f.lf.x + f.lf.w && Math.abs(r.y - f.lf.y) < 6)) { r.dead = true; fn.puff(r.x, r.y, 5, "#c8a05a"); continue; }
         if (play && fn.overlap(p, { x: r.x - 4, y: r.y - 5, w: 8, h: 10 })) {
           r.dead = true; fn.puff(r.x, r.y, 6, "#c8a05a");
-          if (p.vy > 0 && p.y + p.h - r.y < 6) { fn.stompBounce(); Snd.play("stomp"); fn.addScore(100, r.x, r.y - 8); } else fn.hurt(false);
+          if (p.vy > 0 && p.y + p.h - r.y < 6) { fn.stompBounce(); Snd.play("stomp"); fn.addScore(100, r.x, r.y - 8); }
+          else { // ポコッ: やられないけど、すぐ 下の はっぱへ おちる
+            Snd.play("kingHop"); Snd.play("bump"); L.shake = 0.12; p.jumping = false;
+            if (!p.onGround) { p.vy = Math.max(p.vy, 60); p.vx = p.x + 9 < r.x ? -110 : 110; }
+            for (let k = 0; k < 5; k++) L.particles.push({ x: p.x + 9, y: p.y, vx: Math.cos(k * 1.26) * 70, vy: Math.sin(k * 1.26) * 50 - 30, g: 0, t: 0, life: 0.45, color: "#ffe14a", size: 4 });
+          }
         }
       }
       S.rain = S.rain.filter((r) => !r.dead);
@@ -53,17 +61,30 @@
       const L = env.L, x0 = S.d.boss.x0 * TILE;
       B.t += dt; B.blink = (B.blink + dt) % 3.4;
       const go = (s) => { B.st = s; B.t = 0; };
-      const mad = 3 - B.hp, fight = !["sleep", "back", "done"].includes(B.st);
+      const mad = 3 - B.hp, fight = !["sleep", "back", "calm", "done"].includes(B.st), low = (B.st === "sleep" && !B.magic) || B.st === "cast" || B.st === "done";
       // あたまの ゆれ
-      const open = B.st === "open", tx = B.gx - (open ? 44 : B.st === "sleep" || B.st === "done" ? 14 : 26) + Math.sin(S.t * 1.6) * (fight ? 9 : 2), ty = (B.st === "sleep" || B.st === "done" ? 128 : open ? 126 : 104) + Math.sin(S.t * 2.3) * (fight ? 5 : 2);
+      const open = B.st === "open", tx = B.gx - (open ? 44 : low ? 14 : 26) + Math.sin(S.t * 1.6) * (fight ? 9 : 2), ty = (low ? 128 : open ? 126 : 104) + Math.sin(S.t * 2.3) * (fight ? 5 : 2);
       B.x += (tx - B.x) * Math.min(1, dt * 3); B.y += (ty - B.y) * Math.min(1, dt * 3);
       B.mouth += ((open ? 1 : B.st === "spit" && B.t % 0.75 < 0.25 ? 0.55 : 0) - B.mouth) * Math.min(1, dt * 12);
       if (fight) { p.x = Math.max(x0 + 2, Math.min(p.x, B.gx - 34 - p.w)); }
       if (B.st === "sleep") {
-        if (play && p.onGround && p.x > x0 + 70 && p.y < FL) { L.bossLock = x0; S.rain = []; Snd.stopMusic(); go("wake"); Snd.play("crack"); }
+        if (play && p.onGround && p.x > x0 + 70 && p.y < FL) { L.bossLock = x0; S.rain = []; Snd.stopMusic(); if (B.magic) { go("wake"); Snd.play("kingRoar"); } else { go("cast"); Snd.play("ufo"); B.wiz = { x: -40, y: 20, say: false }; } }
         return;
       }
-      if (B.st === "wake") { if (B.t > 1 && !B.up) { B.up = true; Snd.play("kingRoar"); L.shake = 0.5; } if (B.t > 1.7) { go("talk"); fn.bossTalk("obake", { x: B.x - 30, w: 60, y: B.y - 20, h: 10 }, () => { go("spit"); B.left = 2; Snd.playMusic("boss"); }); } }
+      if (B.wiz) { // マジロボ (スクリーン ざひょう)
+        const w = B.wiz, u = Math.min(1, B.t / 1.3), fx = B.x - L.cam;
+        if (w.away) { w.away += dt; w.x -= 60 * w.away * 3 * dt; w.y -= 130 * w.away * dt; if (w.y < -50) B.wiz = null; }
+        else { w.x = -40 + (fx - 84 + 40) * (1 - (1 - u) * (1 - u)); w.y = 24 + 88 * u + Math.sin(S.t * 5) * 2; }
+        w.wave = B.st === "cast" && w.said && B.t > 1.5;
+        if (w.wave && Math.random() < 0.7) { const q = Math.random(); L.particles.push({ x: L.cam + w.x + 28 + (fx - w.x - 28) * q, y: w.y - 14 + (B.y - w.y + 14) * q, vx: rnd(20), vy: rnd(20), g: 0, t: 0, life: 0.5, color: ["#ff6ad8", "#b06aff", "#ffe14a"][Math.floor(Math.random() * 3)], size: 3 }); }
+      }
+      if (B.st === "cast") {
+        const w = B.wiz;
+        if (!w.said && B.t > 1.4) { w.said = true; fn.bossTalk("obakeWiz", { x: L.cam + w.x - 10, w: 20, y: w.y - 24, h: 10 }, () => { Snd.play("appear"); }); }
+        if (B.t > 2.7) { B.magic = seen = true; w.away = 0.01; w.flip = true; go("wake"); Snd.play("crack"); for (let k = 0; k < 24; k++) fn.puff(B.x + rnd(80), B.y + rnd(70), 1, k % 2 ? "#b06aff" : "#ff6ad8"); B.fresh = true; }
+        return;
+      }
+      if (B.st === "wake") { if (B.t > 1 && !B.up) { B.up = true; Snd.play("kingRoar"); L.shake = 0.5; } if (B.t > 1.7 && !B.fresh) { go("spit"); B.left = 2; Snd.playMusic("boss"); } else if (B.t > 1.7) { go("talk"); fn.bossTalk("obake", { x: B.x - 30, w: 60, y: B.y - 20, h: 10 }, () => { go("spit"); B.left = 2; Snd.playMusic("boss"); }); } }
       else if (B.st === "spit") {
         const n = Math.floor(B.t / 0.75);
         if (B.left > 0 && n > (B.shot || 0)) {
@@ -83,10 +104,12 @@
         }
         if (B.t > 3.8 - mad * 0.4) { go("spit"); B.left = 2; }
       } else if (B.st === "hit") {
-        if (B.t > 1.5) { if (B.hp > 0) { go("spit"); B.left = 2; Snd.play("kingRoar"); } else { go("talk2"); fn.bossTalk("obakeEnd", { x: B.x - 30, w: 60, y: B.y - 20, h: 10 }, () => { go("back"); Snd.play("star"); }); } }
-      } else if (B.st === "back") { // 花びらが もどって、また すやすや
+        if (B.t > 1.5) { if (B.hp > 0) { go("spit"); B.left = 2; Snd.play("kingRoar"); } else { B.magic = false; go("back"); Snd.play("star"); for (let k = 0; k < 26; k++) L.particles.push({ x: B.x + rnd(60), y: B.y + rnd(50), vx: rnd(50), vy: -50 - Math.random() * 60, g: 0, t: 0, life: 1.3, color: k % 2 ? "#8a3ad8" : "#5a2a90", size: 5 }); } } // まほうが けむりに なって 出ていく
+      } else if (B.st === "back") { // 花びらが もどって、やさしい 花に
         B.bloom = Math.min(1, B.bloom + dt / 1.6); B.petals = Math.floor(B.bloom * 12);
-        if (B.t > 1.8) { go("done"); L.bossLock = null; Snd.playMusic(L.music); Snd.play("oneup"); fn.addScore(5000, B.x, B.y - 30); }
+        if (B.t > 2) { go("calm"); fn.bossTalk("obakeEnd", { x: B.x - 30, w: 60, y: B.y - 20, h: 10 }, () => {}); }
+      } else if (B.st === "calm") {
+        if (B.t > 0.2) { go("done"); L.bossLock = null; Snd.playMusic(L.music); Snd.play("oneup"); fn.addScore(5000, B.x, B.y - 30); }
       }
       // ---- タネ
       for (const s of B.seeds) {
@@ -123,7 +146,7 @@
     function eat(S, B) {
       const L = env.L; B.hp--; B.st = "hit"; B.t = 0; B.petals = B.hp * 4; B.whips = []; L.shake = 0.4; Snd.play("kingStomp"); Snd.play("pop"); fn.addScore(1000, B.x, B.y - 30);
       B.seeds.forEach((s) => { if (!s.dead) { s.dead = true; fn.puff(s.x, s.y, 5, "#c8a05a"); } });
-      for (let k = 0; k < 26; k++) L.particles.push({ x: B.x + rnd(70), y: B.y + rnd(60), vx: rnd(200), vy: -40 - Math.random() * 120, g: 160, t: 0, life: 1.4, color: PINK[k % 2][k % 3], size: 4 });
+      for (let k = 0; k < 26; k++) L.particles.push({ x: B.x + rnd(70), y: B.y + rnd(60), vx: rnd(200), vy: -40 - Math.random() * 120, g: 160, t: 0, life: 1.4, color: MAGIC[k % 2][k % 3], size: 4 });
     }
 
     // ---------------------------------------------------------------- 絵
@@ -135,7 +158,7 @@
         // くきの 先は 右の がけへ のびる
         const y = y1; stemLine(() => { ctx.moveTo(cx + Math.sin(y / 46) * 7, y); ctx.quadraticCurveTo(cx + 8, y - 34, cx + 90, y - 6); ctx.lineTo(cx + 150, y + 40); }, 30, "#123a22"); stemLine(() => { ctx.moveTo(cx + Math.sin(y / 46) * 7, y + 6); ctx.quadraticCurveTo(cx + 8, y - 34, cx + 90, y - 6); ctx.lineTo(cx + 150, y + 40); }, 25, "#2e8a42");
       }
-      if (S.boss.st === "sleep" && L.camY > 4) for (let k = 0; k < 2; k++) { const u = (S.t * 0.35 + k / 2) % 1; ctx.globalAlpha = 1 - u; A.drawText(ctx, "ZZZ", Math.round(W * 0.62 + u * 40), Math.round(L.camY + 70 - u * 40), "#ffb0c8", { scale: 2, outline: O }); ctx.globalAlpha = 1; }
+      if (S.boss.st === "sleep" && !S.boss.magic && L.camY > 4) for (let k = 0; k < 2; k++) { const u = (S.t * 0.35 + k / 2) % 1; ctx.globalAlpha = 1 - u; A.drawText(ctx, "ZZZ", Math.round(W * 0.62 + u * 40), Math.round(L.camY + 70 - u * 40), "#ffb0c8", { scale: 2, outline: O }); ctx.globalAlpha = 1; }
     }
     function draw() {
       const L = env.L, S = L.obake, cam = L.cam, stem = S.d.stem * TILE + 8 - cam;
@@ -155,10 +178,10 @@
     }
     // かお つきの 花。r = 花びらの かず (0〜12)
     function flower(x, y, o) {
-      const { t, petals = 12, mouth = 0, mood = "mad", s = 1, look = 0 } = o;
+      const { t, petals = 12, mouth = 0, mood = "mad", s = 1, look = 0, magic = mood === "mad" } = o, PAL = magic ? MAGIC : PINK;
       for (let pass = 0; pass < 2; pass++) for (let k = pass; k < 12; k += 2) { // 花びら (うしろ → まえ)
         if (k * 5 % 12 >= petals) continue;
-        const a = k * Math.PI / 6 + Math.sin(t * 1.4) * 0.12, d = (pass ? 29 : 32) * s, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 0.95, c = PINK[pass ? 0 : 1];
+        const a = k * Math.PI / 6 + Math.sin(t * 1.4) * 0.12, d = (pass ? 29 : 32) * s, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 0.95, c = PAL[pass ? 0 : 1];
         ell(px, py, 15 * s, 14 * s, O); ell(px, py, 14 * s, 13 * s, c[0]); ell(px - 3 * s, py - 4 * s, 7 * s, 5 * s, c[2]); ell(px + Math.cos(a) * 5 * s, py + Math.sin(a) * 5 * s, 3 * s, 3 * s, c[1]);
       }
       ell(x, y, 27 * s, 25 * s, O); ell(x, y, 26 * s, 24 * s, "#c88a1a"); ell(x - 1, y - 2 * s, 25 * s, 21 * s, "#ffd23a"); ell(x - 9 * s, y - 14 * s, 8 * s, 3 * s, "#fff0a0");
@@ -166,10 +189,12 @@
         const ex = x + e * 11 * s - 2 * s, ey = y - 6 * s;
         if (mood === "sleep") { for (let q = -5; q <= 5; q++) R(ex + q * s, ey + (25 - q * q) / 9 * s, Math.max(1, s * 1.2), 2, O); }
         else if (mood === "dizzy") { for (let q = -4; q <= 4; q++) { R(ex + q, ey + q, 2, 2, O); R(ex - q, ey + q, 2, 2, O); } }
+        else if (mood === "calm") { ell(ex, ey, 6 * s, 7 * s, O); ell(ex, ey, 5 * s, 6 * s, "#ffffff"); ell(ex - s, ey + s, 3 * s, 4 * s, O); R(ex - 2 * s, ey - 2 * s, 2 * s, 2 * s, "#ffffff"); ell(ex + e * 5 * s, ey + 11 * s, 4 * s, 2 * s, "#ff9a9a"); }
         else { ell(ex, ey, 7 * s, 7 * s, O); ell(ex, ey, 6 * s, 6 * s, "#ffffff"); ell(ex - 2 * s + look * 2, ey + 1 * s, 2.4 * s, 3 * s, "#c81a3a"); for (let q = 0; q < 14 * s; q++) R(ex - 7 * s + q, ey - (e < 0 ? 9 : 2) * s + e * -0.5 * q, 1, 4 * s, O); }
       }
       if (mouth > 0.08) { const h = 13 * mouth * s, w = (9 + 6 * mouth) * s, X = x - 3 * s, Y = y + 10 * s; ell(X, Y, w + 1, h + 1, O); ell(X, Y, w, h, "#7a1028"); ell(X, Y + h * 0.45, w * 0.6, h * 0.4, "#ff7a8a"); for (let q = -2; q <= 2; q++) for (let k = 0; k < 5 * s; k++) R(X + q * w * 0.36 - 2.5 * s + k / 2, Y - h * Math.sqrt(1 - (q * 0.36) ** 2) + k, 5 * s - k, 1, "#ffffff"); }
       else if (mood === "sleep") { ell(x - 2, y + 9 * s, 4 * s, 2 * s + Math.sin(t * 2) * 1.2, O); ell(x - 2, y + 9 * s, 3 * s, 1 * s, "#a83a4a"); }
+      else if (mood === "calm") { for (let q = -7; q <= 7; q++) R(x - 2 * s + q * s, y + (13 - q * q / 9) * s, Math.max(1, s * 1.2), 2, O); }
       else { for (let q = 0; q < 26 * s; q++) R(x - 14 * s + q, y + 10 * s + (Math.floor(q / (3 * s)) % 2 ? 2 : 0), 1, 3, O); }
     }
     function drawBoss(S, B, cam) {
@@ -183,12 +208,14 @@
         const back = () => { ctx.moveTo(gx, FL + 4); ctx.bezierCurveTo(gx + 34, FL - 40, gx + 26, y + 34, x + 6, y + 6); };
         stemLine(back, 16, O); stemLine(back, 13, "#2e8a42"); ctx.save(); ctx.translate(-3, 0); stemLine(back, 3, "#6ad060"); ctx.restore();
         for (const [s, d] of [[-1, 6], [1, 26]]) { const w = Math.sin(S.t * 3 + d) * 4, X = gx + (s < 0 ? -20 : 34), Y = FL - 16 - d * 0.6 + w; ell(X, Y, 22, 8, O); ell(X, Y, 21, 7, "#2e9a4a"); ell(X - 2, Y - 2, 16, 3, "#6ad060"); }
-        const sleep = B.st === "sleep" || B.st === "done" || B.st === "back" || (B.st === "wake" && B.t < 1), mood = sleep ? "sleep" : B.st === "hit" || B.st === "talk2" ? "dizzy" : "mad";
+        const sleep = (B.st === "sleep" && !B.magic) || B.st === "cast" || B.st === "done", mood = sleep ? "sleep" : B.st === "hit" ? "dizzy" : B.st === "back" || B.st === "calm" ? "calm" : "mad";
+        if (B.magic) for (let k = 0; k < 10; k++) { const u = (S.t * 0.6 + k * 0.1) % 1, a = k * 2.4; ctx.globalAlpha = 0.6 * (1 - u); R(x + Math.cos(a) * 50 - 2, y + Math.sin(a) * 34 + 10 - u * 40, 5, 5, k % 2 ? "#b06aff" : "#6a2ab8"); ctx.globalAlpha = 1; }
         if (B.st === "open") { ctx.globalAlpha = 0.35; for (let k = 0; k < 3; k++) { const u = 1 - (S.t * 1.6 + k / 3) % 1, [mx, my] = [x - 6, y + 14]; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(mx - u * 60, my + u * 10, 6 + u * 10, 14 + u * 34, 0, 0, Math.PI * 2); ctx.stroke(); } ctx.globalAlpha = 1; }
-        flower(x, y, { t: S.t, petals: B.petals, mouth: B.mouth, mood, look: env.player.x + 9 < B.x ? 0 : 2 });
-        if (sleep && B.st !== "wake") for (let k = 0; k < 2; k++) { const u = (S.t * 0.4 + k / 2) % 1; ctx.globalAlpha = 1 - u; A.drawText(ctx, "Z", Math.round(x + 26 + u * 22), Math.round(y - 36 - u * 26), "#ffffff", { scale: k + 1, outline: O }); ctx.globalAlpha = 1; }
-        if (B.st === "wake" && B.t < 1) { R(x - 3, y - 66, 7, 18, O); R(x - 2, y - 65, 5, 10, "#ffe14a"); R(x - 2, y - 53, 5, 4, "#ffe14a"); }
+        flower(x, y, { t: S.t, petals: B.petals, mouth: B.mouth, mood, magic: B.magic, look: env.player.x + 9 < B.x ? 0 : 2 });
+        if (sleep) for (let k = 0; k < 2; k++) { const u = (S.t * 0.4 + k / 2) % 1; ctx.globalAlpha = 1 - u; A.drawText(ctx, "Z", Math.round(x + 26 + u * 22), Math.round(y - 36 - u * 26), "#ffffff", { scale: k + 1, outline: O }); ctx.globalAlpha = 1; }
+        if (B.st === "wake" && B.t < 1 && B.fresh) { R(x - 3, y - 66, 7, 18, O); R(x - 2, y - 65, 5, 10, "#ffe14a"); R(x - 2, y - 53, 5, 4, "#ffe14a"); }
       }
+      if (B.wiz) { const w = B.wiz; ctx.save(); ctx.translate(0, env.L.camY); fn.drawMajirobo(Math.round(w.x), Math.round(w.y), !!w.flip, w.wave); ctx.restore(); }
       for (const s of B.seeds) if (s.st === "air" && s.t < 0.95 && !s.soft) { const X = s.to - cam, q = 4 + s.t * 9; ell(X, FL + 1, q + 1, 3, O); ell(X, FL + 1, q, 2, Math.floor(s.t * 10) % 2 ? "#ff5a4a" : "#ffd23a"); } // おちる 所の かげ
       for (const s of B.seeds) seed(Math.round(s.x - cam), Math.round(s.y), s.a, s.st === "lie" && B.st === "open" && Math.floor(S.t * 6) % 2);
     }

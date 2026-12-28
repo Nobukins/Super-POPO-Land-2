@@ -99,7 +99,7 @@ const ROOT = path.join(__dirname, "..");
     S("ワールド6 ポポジャングル", "#6ad870");
     C("ジェットカラ", "jetkara");
     C("ズドンブロック", "zudon"); C("DJ", "dj"); C("ゼロツー", "zerotwo"); C("タンカー", "tanker");
-    D("おばけフラワー", () => g("obake").flower(192, 112, { t: 0 }));
+    D("おばけフラワー", () => g("obake").flower(192, 112, { t: 0, magic: false, mood: "calm" })); D("おばけフラワー (まほう)", () => g("obake").flower(192, 112, { t: 0 }));
     D("はらぺこワニカー", im(E.kawa("waniImg")(true, 0)));
     D("おおワニカー", () => { const m = E.kawa("waniImg")(true, 8); ctx.drawImage(m, 60, 40, m.width * 3, m.height * 3); });
 
