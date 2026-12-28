@@ -477,6 +477,11 @@
         for (let k = 0; k < 3; k++) { const u = (t * 0.8 + k / 3) % 1; ctx.globalAlpha = 0.8 * (1 - u); ell(ctx, x + 6 - u * 24, y - 31 - u * 12, 3 + u * 4, 3 + u * 3, "#ffffff"); ctx.globalAlpha = 1; }
         ctx.drawImage(im, Math.round(x - 19), Math.round(y - 33 - q), 38, 31);
       }
+      else if (world === 6 && i === 4) { // 6-5: 見はりの ライトと タンカー
+        const a = Math.sin(t * 1.4) * 15; ctx.globalAlpha = 0.45; ctx.fillStyle = "#fff6a0"; ctx.beginPath(); ctx.moveTo(x - 17, y - 32); ctx.lineTo(x - 7 + a, y - 2); ctx.lineTo(x + 7 + a, y - 2); ctx.fill(); ctx.globalAlpha = 1;
+        R(ctx, x - 20, y - 30, 3, 28, O); R(ctx, x - 16, y - 30, 3, 28, O); ell(ctx, x - 17, y - 33, 5, 4, O); ell(ctx, x - 17, y - 33, 4, 3, "#c8d0e0");
+        ctx.drawImage(window.PopoChars.img("tanker", 0), Math.round(x - 11), Math.round(y - 25 + Math.floor(t * 6) % 2), 36, 25);
+      }
       A.drawText(ctx, world + "-" + (i + 1), x, y + 6, "#ffffff", { align: "center", outline: O });
     }
     function label(s, x, y, c, align = "left") {

@@ -248,6 +248,9 @@
   // ---- 6-4 DJの ジャングル トレイン (js/train.js)
   const train = window.PopoTrain.create({ ctx, W, H, A, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, setTile, puff, addScore, bossTalk: (...a) => bossTalk(...a), sayBubble: (lines, x, y) => drawSayBubble(lines, x, y, "#d83a3a", false, x) } });
+  // ---- 6-5 タンカーの きち (js/kichi.js)
+  const kichi = window.PopoKichi.create({ ctx, W, H, A, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, setTile, tileAt, puff, addScore, stompBounce, isSolid: (t) => isSolid(t), overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), krain: (...a) => dog.krain(...a) } });
   // ---- 5-3 の かみなり雲と ゴロゴロ大王 (js/goro.js)
   const goro = window.PopoGoro.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { puff, addCoin, hurt, tileAt, isSolid: (t) => isSolid(t), overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), shake: (s) => { L.shake = s; } } });
@@ -456,6 +459,7 @@
     kawa.init(lv); // 6-2 の 川 (js/kawa.js)
     iseki.init(lv); // ズドンブロック (js/iseki.js)
     train.init(lv); // 6-4 の 電車 (js/train.js)
+    kichi.init(lv); // 6-5 の きち (js/kichi.js)
     yusou.init(lv); // 5-5 の 大ゆそうき (js/yusouki.js)
     dog.init(lv); // 5-4 の 飛行機たち (js/dogfight.js)
     L.gira = lv.gira ? gira.init(lv) : null;
@@ -1456,6 +1460,8 @@
     ] },
     metalEnd: { name: "メタルポポ", col: "#5a6484", up: 66, pages: [["ビリ… ビリビリ… ジブンノ", "カミナリデ… デンチギレ…"]] },
     dj: { name: "DJ", col: "#d83a3a", up: 20, pages: [["オレさまは 暴走トレイン DJ!", "かってに のるんじゃ ないゼ〜!"], ["オレさまの リズムに", "ついて こられるかな? ドゥンドゥン♪"]] },
+    tanker: { name: "タンカー", col: "#4a6a2a", up: 24, pages: [["あやしい やつ 発見!", "ここは とおさないで あります!"], ["クレインさまの めいれいで", "うって うって うちまくるで あります!!"]] },
+    tankerEnd: { name: "タンカー", col: "#4a6a2a", up: 40, pages: [["じ、じぶんの たまに", "やられたで あります〜…"], ["こうさん! こうさんで あります!", "門を あけるで あります…"]] },
     djEnd: { name: "DJ", col: "#d83a3a", up: 20, pages: [["ま、まいったゼ…", "おまえ、いい リズム してるゼ!"], ["きに いった! 駅まで", "オレさまが のせてやるゼ!"]] },
     metalShip: { name: "クレインぐんの かいしゅうき", col: "#c85a1a", up: 0, above: true, pages: [["メタルポポを かいしゅう する!"], ["クレインさまの きちで なおすのだ。", "おぼえていろ、ポポ!!"]] },
     giraEnd: { name: "ギラミッド", col: "#a87810", up: 56, pages: [["グオオ… オナカガ…", "ミズガ アフレルウウ〜!!"]] },
@@ -3788,6 +3794,7 @@
           if (L.kawa) kawa.update(dt);
           if (L.zudons.length) iseki.update(dt);
           if (L.train) train.update(dt);
+          if (L.kichi) kichi.update(dt);
           if (L.sun) updateSun(dt);
           if (L.ride) updateRide(dt);
           if (L.dog) dog.update(dt);
@@ -4807,6 +4814,7 @@
     if (L.gira) gira.drawHud();
     if (L.metal) metal.drawHud();
     if (L.train) train.drawHud();
+    if (L.kichi) kichi.drawHud();
     if (L.ride) goro.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
@@ -4845,6 +4853,7 @@
     if (L.gira) gira.drawBack();
     if (L.kawa) kawa.drawFar();
     if (L.train) train.drawFar();
+    if (L.kichi) kichi.drawFar();
     if (L.iseki) iseki.drawFar();
     drawDeco();
     drawTiles();
@@ -4854,6 +4863,7 @@
     drawLifts();
     if (L.kawa) kawa.draw();
     if (L.train) train.draw();
+    if (L.kichi) kichi.draw();
     if (L.zudons.length) iseki.draw();
     if (L.world === 6) jungle.drawBack();
     if (L.senya) senya.drawBack();
@@ -4877,6 +4887,7 @@
     drawPlayer();
     if (L.kawa) kawa.drawFront();
     if (L.train) train.drawFront();
+    if (L.kichi) kichi.drawFront();
     if (L.world === 6) jungle.drawFront();
     if (L.senya) senya.drawFront();
     if (L.bossTalk) drawBossTalk();

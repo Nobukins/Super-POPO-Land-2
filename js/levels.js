@@ -1422,6 +1422,42 @@
       notes: [{ x: 69, y: 10, w: 4, c: 0 }, { x: 74, y: 10, w: 4, c: 1 }, { x: 79, y: 10, w: 4, c: 0 }, { x: 139, y: 9, w: 4, c: 1 }, { x: 144, y: 8, w: 4, c: 0 }, { x: 149, y: 9, w: 4, c: 1 }, { x: 154, y: 10, w: 3, c: 0 }] };
   }
 
+  // 夜の きち (js/kichi.js)。光に 入らないように すすむ
+  function levelKichi(b) {
+    const K = b.kichi = { lights: [], grass: [], barrels: [], sleepers: [], shutters: [], base: [[106, 162]], boss: { x0: 212, gate: 234 } };
+    const light = (x, y, x0, x1, sp, off = 0) => K.lights.push({ x, y, x0, x1, sp, off });
+    b.start = { x: 3, y: 10 };
+    // 1. 草むら
+    b.ground(0, 60);
+    b.tip(7, 10, ["クレインぐんの きちだポ…", "ライトに 見つかったら ダメポ!"]);
+    b.tip(14, 10, ["草むらで ↓を おすと", "かくれられるポ!"]);
+    K.grass.push([17, 20], [27, 29], [37, 39]);
+    light(28, 3, 21, 36, 0.85); b.coins(23, 10, 2); b.coins(32, 10, 2);
+    b.row(43, 7, "?P?"); b.enemy("gumi", 58, 11);
+    // 2. タル
+    b.ground(64, 99); b.coins(61, 7, 3); b.checkpoint(65);
+    b.tip(68, 10, ["タルの 前で ↓を おすポ!", "光の 中では うごいちゃ ダメポ!"]);
+    K.barrels.push(71, 87); light(78, 3, 74, 85, 1); light(91, 3, 86, 98, 1.15, 2);
+    b.fill(84, 10, 85, 11, T.HARD); b.coins(77, 10, 3); b.coins(89, 10, 3);
+    // 3. きちの 中
+    b.ground(103, 145); b.coins(100, 7, 3); b.checkpoint(104);
+    b.fill(106, 0, 162, 2, T.HARD); b.fill(106, 3, 107, 7, T.HARD);
+    b.tip(110, 10, ["ゼロツーが ねているポ…", "はしると 起きちゃうポ!"]);
+    K.sleepers.push(116, 122); b.coins(118, 9, 3); b.row(119, 7, "?");
+    light(131, 3, 125, 137, 1.1); b.fill(127, 9, 128, 9, T.HARD); b.fill(133, 9, 134, 9, T.HARD); b.coins(130, 10, 2);
+    K.shutters.push(139); b.enemy("gumi", 144, 11);
+    b.ground(149, 204); b.coins(146, 7, 3); K.barrels.push(150); light(154, 3, 150, 160, 1.2); b.fill(161, 3, 162, 7, T.HARD); b.coins(155, 10, 2);
+    // 4. 中にわ: ライトが 3 つ。箱を のぼって ライトを こわせる
+    b.checkpoint(165); K.sleepers.push(178);
+    K.grass.push([171, 173], [182, 184], [188, 190], [194, 196]);
+    light(172, 3, 168, 180, 0.95); light(187, 3, 179, 194, 1.1, 1); light(200, 3, 193, 201, 1.1, 3);
+    b.fill(180, 9, 181, 9, T.HARD); b.fill(183, 6, 184, 6, T.HARD); b.coins(183, 4, 2); b.row(189, 8, "BPB"); b.fill(197, 9, 199, 9, T.HARD); b.coins(197, 7, 3);
+    // 5. 門ばんの タンカー
+    b.ground(208, 265); b.coins(205, 7, 3); b.checkpoint(209); b.row(213, 7, "P");
+    b.fill(234, 0, 235, 11, T.HARD); b.coins(240, 10, 4);
+    b.goal(250);
+  }
+
   function levelReef(b) {
     b.map([
       "..............................................................................................................",
@@ -1501,6 +1537,7 @@
     { name: "6-2", title: "WANICAR RIVER", jp: "ワニカーの 川くだり", theme: "jungle", width: 246, rows: 48, time: 400, music: "kawa", world: 6, build: levelKawa },
     { name: "6-3", title: "ZUDON RUINS", jp: "ズドン! いせきの とう", theme: "iseki", width: 184, rows: 32, time: 500, music: "iseki", world: 6, build: levelIseki },
     { name: "6-4", title: "DJ JUNGLE TRAIN", jp: "DJの ジャングル トレイン", theme: "jungle", width: 316, time: 400, music: "dj", world: 6, build: levelTrain },
+    { name: "6-5", title: "TANKER BASE", jp: "しのびこめ! タンカーの きち", theme: "kichi", width: 266, time: 500, music: "kichi", world: 6, build: levelKichi },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1557,6 +1594,7 @@
       iseki: b.iseki || null, // 6-3 の いせき
       goalRows: b.goalRows || 0,
       train: b.train || null, // 6-4 の 電車
+      kichi: b.kichi || null, // 6-5 の きち
       sunMagic: !!def.sunMagic,
       blizzard: !!def.blizzard,
       gate: b.gate || null,

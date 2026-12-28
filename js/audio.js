@@ -189,6 +189,7 @@
       tone("sawtooth", 150, t, 0.5, 0.2, sfxGain, 90);
       tone("square", 155, t, 0.5, 0.12, sfxGain, 95);
     },
+    siren() { const t = ac.currentTime; tone("square", 620, t, 0.3, 0.13, sfxGain, 980); tone("square", 980, t + 0.3, 0.32, 0.13, sfxGain, 620); }, // きちの サイレン
     // たおれた: ひゅるる〜 ポン!
     kingDown() {
       const t = ac.currentTime;
@@ -403,6 +404,15 @@
       bass: "A2 . . A2 . . E2 . F2 . . F2 . . E2 . A2 . . A2 . . C3 . D3 . . D3 E3 . E2 . " +
         "C3 . . C3 . . G2 . D3 . . D3 . . A2 . F2 . . F2 G2 . G2 . E2 . E2 . A2 . A2 .",
       drums: "k . h . s . h k k . h . s . k h",
+    },
+    // 6-5 タンカーの きち: ぬき足 さし足、しのび足の 曲
+    kichi: {
+      bpm: 132,
+      lead: "D4 . . F4 . . G#4 . A4 . . . F4 . D4 . C4 . . D#4 . . F#4 . G4 . . . D#4 . C4 . " +
+        "D4 . F4 . A4 . D5 . C#5 . . A4 . . F4 . G4 . A#4 . A4 . G4 . F4 . E4 . D4 - . .",
+      bass: "D2 . . . D2 . . D3 . . D2 . . . A2 . C2 . . . C2 . . C3 . . C2 . . . G2 . " +
+        "D2 . . . F2 . . F3 . . A2 . . . A1 . G2 . . . A#2 . . . A2 . . . D2 . D2 .",
+      drums: "k . h . . h s . k . h . . h s h",
     },
     // 6-4 DJの トレイン: ドン・ドンと ビートの きいた ファンキーな 曲
     dj: {

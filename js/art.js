@@ -113,6 +113,16 @@
       lift: "#c88a4a", liftDark: "#6a3f1f",
       liquid: { base: "#1a80a0", spot: "#3aa8c8", fill: "#2a98b8", crest: "#e0fff8" },
     },
+    // クレインぐんの きち (6-5): 夜の ジャングル
+    kichi: {
+      bands: ["#0c1230", "#121c3e", "#18284a", "#1e3452", "#244058"],
+      ground: "#6a6478", groundDark: "#3a3648", groundLight: "#928ca4",
+      top: "#3a9a5a", topDark: "#1a5a3a", topLight: "#7ad88a",
+      brick: "#a87848", brickDark: "#4a2e18", brickLight: "#d8ac78",
+      hard: "#8a92a8", hardDark: "#444a60", hardLight: "#c4ccde",
+      pipe: "#6a8a4a", pipeDark: "#33462a", pipeLight: "#a8c880",
+      lift: "#8a92a8", liftDark: "#444a60",
+    },
     // ジャングルの いせき (6-3): コケの はえた 石の 中
     iseki: {
       bands: ["#2c3a36", "#32423c", "#384a42", "#3e5248", "#445a4e"],
@@ -747,6 +757,17 @@
       }
     });
   }
+  // 夜の ジャングル: 6-1 の 森を 夜の 色に そめて、月と 星
+  function nightJungleLayer(k) {
+    const src = jungleLayer(k);
+    return paint(512, 224, (g, p, r) => {
+      if (k === 0) { for (let i = 0; i < 70; i++) r((i * 97) % 512, (i * 53) % 110, i % 9 ? 1 : 2, i % 9 ? 1 : 2, i % 3 ? "#8a9ac8" : "#e8f0ff"); }
+      const c = document.createElement("canvas"); c.width = 512; c.height = 224; const q = c.getContext("2d");
+      q.drawImage(src, 0, 0); q.globalCompositeOperation = "source-atop"; q.fillStyle = ["rgba(22,38,84,0.80)", "rgba(16,30,66,0.78)", "rgba(10,20,46,0.72)"][k]; q.fillRect(0, 0, 512, 224);
+      g.drawImage(c, 0, 0);
+      if (k === 0) for (let d = -17; d <= 17; d++) { const w = Math.round(Math.sqrt(17 * 17 - d * d)); r(210 - w, 50 + d, w * 2 + 1, 1, "#fff4c8"); if (Math.abs(d + 5) < 4) r(203, 50 + d, 6, 1, "#e8d8a0"); if (Math.abs(d - 7) < 3) r(214, 50 + d, 5, 1, "#e8d8a0"); }
+    });
+  }
   function islandsLayer() {
     return paint(512, 120, (g, p, r) => {
       const isl = [[60, 70, 40], [230, 50, 28], [380, 80, 50]];
@@ -1045,6 +1066,8 @@
       layers.push({ c: jungleLayer(0), par: 0.08, y: 0 });
       layers.push({ c: jungleLayer(1), par: 0.2, y: 0 });
       layers.push({ c: jungleLayer(2), par: 0.36, y: 0 });
+    } else if (themeName === "kichi") {
+      [0.08, 0.2, 0.36].forEach((par, k) => layers.push({ c: nightJungleLayer(k), par, y: 0 }));
     } else if (themeName === "castle") {
       layers.push({ c: castleLayer(), par: 0.4, y: 0 });
       layers.push({ c: lavaFallLayer(), par: 0.25, y: 0 });
