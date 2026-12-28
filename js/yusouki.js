@@ -134,11 +134,13 @@
       if (torn) { ctx.drawImage(im, 0, 0, 14, 12, -18, 0, 14, 12); ctx.drawImage(im, 15, 0, 14, 12, 4, 0, 14, 12); } else ctx.drawImage(im, 0, 0, 29, 12, -15, 0, 29, 12);
       ctx.restore();
     }
+    // chute: true = ひらいている、1 より 小さい 数 = しぼんで バタバタ、false = なし
     function drawParagumi(x, foot, chute, a, step) {
       const im = window.PopoChars.img("paragumi", 0), X = Math.round(x), Y = Math.round(foot);
       if (chute) {
-        ctx.save(); ctx.translate(X, Y - 40); ctx.rotate(a * 0.16); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, -15, 0);
-        for (let d = 0; d < 9; d++) { R(ctx, -12 + d, 12 + d, 1, 1, O); R(ctx, 11 - d, 12 + d, 1, 1, O); }
+        ctx.save(); ctx.translate(X, Y - 40); ctx.rotate(a * 0.16); ctx.imageSmoothingEnabled = false; const w = chute === true ? 1 : chute, q = Math.round(29 * w);
+        if (w === 1) ctx.drawImage(im, -15, 0); else { ctx.drawImage(im, 0, 0, 29, 12, -Math.round(q / 2), -2, q, 14); ctx.drawImage(im, 0, 19, 29, 21, -15, 19, 29, 21); }
+        for (let d = 0; d < 9; d++) { R(ctx, (-12 + d) * w, 12 + d, 1, 1, O); R(ctx, (11 - d) * w, 12 + d, 1, 1, O); }
         ctx.restore();
       } else { const q = step ? 2 : 0; ctx.drawImage(im, 0, 19, 29, 21, X - 15 - q / 2, Y - 21 + q, 29 + q, 21 - q); }
     }

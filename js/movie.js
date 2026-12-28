@@ -194,8 +194,8 @@
         const cheer = go && bt > 1;
         man("bomb", 28, 0, true, cheer); man("zeroone", 60, 1, false, cheer); man("bomb", 102, 2, true, cheer); man("zeroone", 134, 3, false, cheer);
         const d = window.PopoChars.img("dokurobom", F % 2, false); ctx.drawImage(d, 178, Math.round(151 - (go ? Math.abs(Math.sin(t * 9)) * 7 : 0)));
-        for (let i = 0; i < 4; i++) { const scared = talking("para"); fn.yusou().drawParagumi(242 + i * 32 + (scared ? Math.sin(t * 45 + i) * 1.5 : 0), 177 - (cheer && i ? Math.abs(Math.sin(t * 10 + i)) * 6 : 0), false, 0, (F >> 1) + i & 1); }
-        return { crane: [192, 110, true], dokuro: [194, 112, false], para: [306, 126, false] };
+        for (let i = 0; i < 4; i++) { const scared = talking("para"); fn.yusou().drawParagumi(242 + i * 32 + (scared ? Math.sin(t * 45 + i) * 1.5 : 0), 177 - (cheer && i ? Math.abs(Math.sin(t * 10 + i)) * 6 : 0), true, Math.sin(t * 3 + i) * 0.4, 0); }
+        return { crane: [192, 110, true], dokuro: [194, 112, false], para: [306, 106, false] };
       },
       // 5-5 の 3: ハッチが ひらいて、とびおりる
       jump() {
@@ -209,17 +209,17 @@
         for (const [n, x, d] of men) {
           const u = go - d; if (u < 0) continue;
           const sx = 192 + (x - 192) * Math.min(1, u * 1.2), y0 = Math.min(150 - d * 30, 96 + u * 90);
-          if (n === "para") { const sw = Math.sin(t * 2.4 + x); fn.yusou().drawParagumi(sx + (op >= 0 ? sw * 10 : 0), y0 + 8 - (op >= 0 ? Math.min(1, op * 3) * 14 : 0), op >= 0, sw, Math.floor(t * 14) % 2); }
+          if (n === "para") { const sw = Math.sin(t * 2.4 + x); fn.yusou().drawParagumi(sx + (op >= 0 ? sw * 10 : 0), y0 + 8 - (op >= 0 ? Math.min(1, op * 3) * 14 : 0), op >= 0 ? Math.min(1, 0.4 + op * 3) : 0.35 + Math.abs(Math.sin(t * 18 + x)) * 0.15, op >= 0 ? sw : Math.sin(t * 20 + x), 0); }
           else { const m = window.PopoChars.img(n, Math.floor(t * 10) % 2, x > 192 && n !== "zeroone"); ctx.drawImage(m, Math.round(sx - m.width / 2), Math.round(y0 - m.height + (op >= 0 ? op * op * 60 : 0))); }
         }
-        return { para: [192, op >= 0 ? 76 : 104, false] };
+        return { para: [192, op >= 0 ? 72 : 84, false] };
       },
       // 5-5 の 4: ポポの 上に どんどん おりてくる
       landing() {
         fn.yusou().back(40, t);
         fn.yusou().drawPlane({ sx: -40 + st * 34, y: 24, t, open: 1 });
         fn.ground("sora", 176, 0);
-        for (let i = 0; i < 4; i++) { const sw = Math.sin(t * 2.4 + i * 1.7); fn.yusou().drawParagumi(190 + i * 52 + sw * 10, Math.min(176, 70 + (i * 37) % 50 + st * 24), 70 + (i * 37) % 50 + st * 24 < 176, sw, Math.floor(t * 6) % 2); }
+        for (let i = 0; i < 4; i++) { const sw = Math.sin(t * 2.4 + i * 1.7); fn.yusou().drawParagumi(190 + i * 52 + sw * 10, Math.min(176, 70 + (i * 37) % 50 + st * 24), true, sw, Math.floor(t * 6) % 2); }
         const hop = talking("popo") ? Math.abs(Math.sin(t * 9)) * 12 : 0;
         popo(hop > 3 ? "jump" : "idle", 84, 144 - hop);
         return { popo: [100, 104, false] };
