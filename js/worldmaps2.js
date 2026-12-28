@@ -1,5 +1,5 @@
 // ワールド 5〜8 の マップ
-//   5 ポポそらじま (空に うかぶ 島) / 6 ポポジャングル / 7 ポポかざん / 8 クレインの メカこうじょう
+//   5 ポポそらじま (空に うかぶ 島) / 6 ポポジャングル / 7 ポポかざん / 8 のっとられた ポポシティ
 // 4-6 を クリアすると、ピラミッドの 水ばしらに のって そらじまへ 行ける。
 // まだ ステージの ない 点は「?」の かんばん。ステージが できるまでは、じゆうに あるいて つぎの ワールドまで 行ける。
 // ステージを 作ったら、クリアするまで その 先へは 行けなくなる (popo2.w5done などに クリアした 数を おぼえる)
@@ -17,9 +17,9 @@
       NODES: [[78, 144, -10], [128, 98, 12], [178, 150, -10], [232, 104, 14], [288, 146, -8], [338, 88, -14]] },
     6: { name: "ポポジャングル", title: "JUNGLE", music: "jungleMap", back: "にじで そらじまへ", next: "→: けむりの 山へ", label: [284, 186], IN: [-16, 44], DOCK: [26, 88], OUT: [402, 128],
       NODES: [[70, 118, 10], [108, 170, -8], [184, 146, 12], [234, 178, -8], [280, 134, -8], [338, 112, 6]] },
-    7: { name: "ポポかざん", title: "VOLCANO", music: "volcanoMap", back: "みちで ジャングルへ", next: "→: てつの はしで こうじょうへ", label: [10, 186], IN: [-16, 128], DOCK: [24, 128], OUT: [402, 104],
+    7: { name: "ポポかざん", title: "VOLCANO", music: "volcanoMap", back: "みちで ジャングルへ", next: "→: てつの はしで ポポシティへ", label: [10, 186], IN: [-16, 128], DOCK: [24, 128], OUT: [402, 104],
       NODES: [[70, 146, 8], [118, 178, -6], [168, 146, 8], [220, 178, -8], [276, 152, -14], [306, 106, -6]] },
-    8: { name: "クレインの メカこうじょう", title: "CRANE FACTORY", music: "factoryMap", back: "てつの はしで かざんへ", next: "", label: [10, 186], IN: [-16, 150], DOCK: [22, 150], OUT: null,
+    8: { name: "のっとられた ポポシティ", title: "POPO CITY", music: "cityMap", back: "てつの はしで かざんへ", next: "", label: [244, 188], IN: [-16, 150], DOCK: [22, 150], OUT: null,
       NODES: [[68, 172, -6], [112, 130, 8], [164, 172, -8], [212, 130, 8], [262, 172, -6], [318, 140, 0]] },
   };
 
@@ -308,31 +308,6 @@
     }
     function frontVolcano(t) { for (let k = 0; k < 46; k++) { const y = 18 + (hash(k, 62) * 190 + (k % 3 ? t * 9 : -t * 16) + 4000) % 188, x = (hash(k, 61) * W + Math.sin(t + k) * 7 + t * 5) % W; R(ctx, x, y, 1 + k % 2, 1, k % 3 ? "#a89098" : Math.floor(t * 5 + k) % 2 ? "#ffd06a" : "#ff7a3a"); } } // はいと 火のこ
 
-    // ================================================================ ワールド 8 こうじょう
-    const GEARS = [[42, 122, 15, 1, "#8a8aa8"], [66, 110, 10, -1.5, "#c8964a"], [136, 98, 12, 1.2, "#8a8aa8"], [236, 98, 14, -1, "#c8964a"], [258, 110, 9, 1.55, "#8a8aa8"]];
-    const VATS = [[114, 184], [212, 186]];
-    function groundFactory(g) {
-      bands(g, 0, 96, "#120a26", "#5a2a5e", W, 5);
-      for (let i = 0; i < 40; i++) R(g, hash(i, 71) * W, 20 + hash(i, 72) * 40, 1, 1, "#9a8ac8");
-      for (let k = 0; k < 15; k++) { const x = k * 27 - 6, h = 14 + hash(k, 73) * 26; R(g, x, 90 - h, 24, h + 8, "#2a1a3e"); for (let q = 0; q < 4; q++) if (hash(k, q) > 0.45) R(g, x + 4 + (q % 2) * 10, 96 - h + (q >> 1) * 9, 4, 3, "#e8a03a"); }
-      R(g, 0, 88, W, H - 88, "#4a4a62");
-      for (let y = 88; y < H; y += 16) for (let x = (y / 16 | 0) % 2 * 16 - 16; x < W; x += 32) { const c = hash(x + 50, y) > 0.7 ? "#52526c" : "#484860"; R(g, x, y, 31, 15, c); R(g, x, y, 31, 1, "#66667e"); R(g, x, y + 15, 32, 1, "#32324a"); R(g, x + 31, y, 1, 16, "#32324a"); for (const [a, b] of [[2, 3], [27, 3], [2, 11], [27, 11]]) R(g, x + a, y + b, 1, 1, "#8a8aa0"); }
-      R(g, 0, 86, W, 5, O); for (let x = -6; x < W; x += 12) for (let k = 0; k < 3; k++) R(g, x + k, 87 + k, 6, 1, "#ffc82a"); // きけんの しま
-      // パイプ
-      for (const [y, c, l] of [[196, "#a84a4a", "#d87a6a"]]) { R(g, 118, y - 1, 266, 8, O); R(g, 118, y, 266, 6, c); R(g, 118, y + 1, 266, 1, l); for (let x = 130; x < W; x += 44) { R(g, x, y - 2, 5, 10, O); R(g, x + 1, y - 1, 3, 8, l); } }
-    }
-    function gear(x, y, r, a, c) {
-      for (const [q, col] of [[1, O], [0, c]]) { for (let k = 0; k < 8; k++) { const b = a + k * Math.PI / 4; ell(ctx, x + Math.cos(b) * r * 0.92, y + Math.sin(b) * r * 0.92, r * 0.2 + q, r * 0.2 + q, col); } ell(ctx, x, y, r * 0.8 + q, r * 0.8 + q, col); }
-      ell(ctx, x - 1, y - 1, r * 0.55, r * 0.55, mix(c, "#ffffff", 0.3)); ell(ctx, x, y, r * 0.48, r * 0.48, mix(c, "#1a1030", 0.25)); ell(ctx, x, y, r * 0.2, r * 0.2, O);
-    }
-    function backFactory(t) {
-      for (const [k, x] of [[0, 90], [1, 210]]) { const a = -Math.PI / 2 + Math.sin(t * 0.6 + k * 2) * 0.6; ctx.globalAlpha = 0.16; ctx.fillStyle = "#fff6c0"; ctx.beginPath(); ctx.moveTo(x, 84); ctx.lineTo(x + Math.cos(a - 0.12) * 110, 84 + Math.sin(a - 0.12) * 110); ctx.lineTo(x + Math.cos(a + 0.12) * 110, 84 + Math.sin(a + 0.12) * 110); ctx.fill(); ctx.globalAlpha = 1; R(ctx, x - 3, 80, 7, 6, O); R(ctx, x - 2, 81, 5, 3, "#ffe08a"); } // サーチライト
-      for (const [x, h] of [[24, 46], [168, 40], [190, 52]]) { // えんとつ
-        for (let k = 0; k < 5; k++) { const q = (t * 0.22 + k / 5 + x) % 1; ctx.globalAlpha = 0.6 * (1 - q); ell(ctx, x + q * 24, 84 - h - q * 28, 5 + q * 8, 4 + q * 6, k % 2 ? "#8a7a9a" : "#6a5a80"); ctx.globalAlpha = 1; }
-        R(ctx, x - 7, 87 - h, 14, h, O); R(ctx, x - 6, 88 - h, 12, h - 2, "#6a5a7a"); R(ctx, x - 6, 88 - h, 4, h - 2, "#8a7a98"); R(ctx, x - 6, 92 - h, 12, 4, "#e83a4a"); R(ctx, x - 6, 100 - h, 12, 4, "#f0e8e8"); R(ctx, x - 6, 108 - h, 12, 4, "#e83a4a");
-      }
-      for (const [x, y, r, s, c] of GEARS) gear(x, y, r, t * s * 0.8 + (r === 10 ? 0.3 : 0), c);
-    }
     function craneCastle(x, y, t) { // クレインの しろ: モニターに クレイン、上に クレーン
       const box = (dx, w, h, c, d) => { R(ctx, x + dx - 1, y - h - 1, w + 2, h + 2, O); R(ctx, x + dx, y - h, w, h, c); R(ctx, x + dx, y - h, 3, h, mix(c, "#ffffff", 0.25)); R(ctx, x + dx + w - 5, y - h, 5, h, d); };
       box(-34, 14, 46, "#5a5a80", "#40405e"); box(20, 14, 46, "#5a5a80", "#40405e"); box(-22, 44, 62, "#70709a", "#50507a");
@@ -345,20 +320,105 @@
       line(ctx, x + 14, y - 62, x + 14, y - 74, 4, O); line(ctx, x + 14, y - 62, x + 14, y - 74, 2, "#ffc82a"); line(ctx, x + 24, y - 74, x - 58, y - 74, 4, O); line(ctx, x + 24, y - 74, x - 58, y - 74, 2, "#ffc82a");
       const hx = x - 52 + Math.sin(t * 0.7) * 5; line(ctx, hx, y - 72, hx, y - 58, 1, "#c8c8d8"); ell(ctx, hx, y - 54, 5, 5, O); ell(ctx, hx, y - 54, 4, 4, "#50506a"); R(ctx, hx - 2, y - 57, 2, 2, "#b8b8d0");
     }
-    function propsFactory() {
-      const list = [];
-      for (const [x, y] of VATS) list.push({ y, f: (t) => { // ブクブクの タンク
-        R(ctx, x - 13, y - 14, 27, 15, O); R(ctx, x - 12, y - 13, 25, 13, "#7a7a98"); R(ctx, x - 12, y - 13, 5, 13, "#a0a0bc"); ell(ctx, x, y - 14, 13, 4, O); ell(ctx, x, y - 14, 11, 3, "#6ae84a"); for (let k = 0; k < 3; k++) { const q = (t * 0.8 + k / 3) % 1; ell(ctx, x - 6 + k * 6, y - 14 - q * 5, 2 - q, 2 - q, "#c8ff9a"); } } });
-      const crate = (x, y) => { R(ctx, x - 7, y - 13, 14, 14, O); R(ctx, x - 6, y - 12, 12, 12, "#c88a4a"); line(ctx, x - 5, y - 11, x + 5, y - 1, 2, "#8a5428"); R(ctx, x - 6, y - 12, 12, 2, "#e8b070"); };
-      for (const [x, y] of [[20, 184], [34, 188], [366, 170], [352, 176], [366, 184], [286, 118], [96, 104]]) list.push({ y, f: () => crate(x, y) });
-      list.push({ y: 122, f: (t) => { // プレスき
-        const x = 164, y = 122, q = (t * 0.6) % 1, d = q < 0.12 ? q / 0.12 : Math.max(0, 1 - (q - 0.12) / 0.6); R(ctx, x - 14, y - 32, 4, 32, O); R(ctx, x + 10, y - 32, 4, 32, O); R(ctx, x - 15, y - 34, 30, 7, O); R(ctx, x - 14, y - 33, 28, 5, "#ffc82a"); R(ctx, x - 2, y - 27, 4, 6 + d * 8, "#c8c8d8"); R(ctx, x - 9, y - 21 + d * 10, 18, 7, O); R(ctx, x - 8, y - 20 + d * 10, 16, 5, "#e83a4a"); R(ctx, x - 15, y - 4, 30, 5, O); R(ctx, x - 14, y - 3, 28, 3, "#8a8aa8"); } });
-      list.push({ y: 136, f: (t) => craneCastle(346, 134, t) });
+    // ================================================================ ワールド 8 のっとられた ポポシティ (湊の アイデア)
+    // 未来の 街。空中の ハイウェイが ぐるんと ループ。クレインぐんが のっとって、まん中に しろを たてた
+    const NEON = ["#ff5ab0", "#4ae0f0", "#ffe14a", "#9a7aff"];
+    const TRACK = []; // ハイウェイ: [x, y, 上むき (車の うえ) の むき]。GAP の 間は 道が なく、車は ジャンプする
+    let gap = [0, 0];
+    if (world === 8) {
+      const add = (x, y) => TRACK.push([x, y]);
+      const loop = (x, y, r, dx) => { for (let a = 0; a <= 60; a++) { const q = a / 60 * Math.PI * 2; add(x + Math.sin(q) * r + dx * a / 60, y - r + Math.cos(q) * r); } };
+      for (let x = -14; x < 86; x += 2) add(x, 76 + Math.sin(x / 15) * 5);
+      const y0 = 76 + Math.sin(86 / 15) * 5; loop(86, y0, 22, 12);
+      for (let x = 99; x < 196; x += 2) { const u = (x - 99) / 97; add(x, y0 + (84 - y0) * u - Math.sin(u * Math.PI) * 14); }
+      loop(196, 84, 28, 14);
+      for (let x = 211; x < 258; x += 2) add(x, 84 - ((x - 211) / 47) ** 2 * 22);
+      gap[0] = TRACK.length; for (let x = 258; x < 292; x += 2) { const u = (x - 258) / 34; add(x, 62 - Math.sin(u * Math.PI) * 16 - 4 * u); } gap[1] = TRACK.length;
+      for (let x = 292; x < 400; x += 2) add(x, 58 + (x - 292) * 0.12);
+      let len = 0; TRACK.forEach((p, i) => { const a = TRACK[Math.max(0, i - 1)], b = TRACK[Math.min(TRACK.length - 1, i + 1)]; len += i ? Math.hypot(p[0] - a[0], p[1] - a[1]) : 0; p[2] = Math.atan2(b[1] - a[1], b[0] - a[0]); p[3] = len; });
+    }
+    function trackAt(d) { let lo = 0, hi = TRACK.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (TRACK[m][3] < d) lo = m + 1; else hi = m; } return TRACK[lo]; }
+    function tower(g, x, base, w, h, k, far) { // ビル。やねは ポポみたいな しょっかく
+      const body = far ? ["#2a2060", "#241a56", "#30266a"][k % 3] : ["#4a3a92", "#34488c", "#6a3a86", "#2e5a86"][k % 4], lit = NEON[k % 4];
+      if (!far) R(g, x - 1, base - h - 1, w + 2, h + 1, O);
+      R(g, x, base - h, w, h, body); R(g, x, base - h, 2, h, mix(body, "#ffffff", 0.2)); R(g, x, base - h, w, 2, far ? mix(body, lit, 0.5) : lit);
+      for (let yy = base - h + 6; yy < base - 4; yy += 6) for (let xx = x + 4; xx < x + w - 3; xx += 5) if (hash(xx + k * 7, yy) > (far ? 0.6 : 0.35)) R(g, xx, yy, 2, 3, hash(yy, xx) > 0.75 ? lit : far ? "#8a78c8" : "#ffe8a0");
+      if (k % 3 === 0) for (const d of [0.25, 0.75]) { R(g, x + w * d, base - h - 7, 1, 7, far ? body : "#b8a8e8"); R(g, x + w * d - 1, base - h - 9, 3, 3, far ? mix(body, "#ff5ab0", 0.6) : "#ff5ab0"); }
+      if (k % 3 === 1) ell(g, x + w / 2, base - h, w / 2 - 1, 5, body);
+    }
+    function groundCity(g) {
+      bands(g, 0, 100, "#0c0a30", "#7a2a86", W, 5);
+      for (let i = 0; i < 50; i++) R(g, hash(i, 71) * W, 20 + hash(i, 72) * 44, 1, 1, i % 4 ? "#b0a0e8" : "#ffffff");
+      ell(g, 322, 40, 15, 15, "#ffd0ec"); ell(g, 326, 37, 4, 4, "#f0a8d8"); ell(g, 316, 45, 3, 3, "#f0a8d8"); // 月
+      for (let k = 0; k < 26; k++) tower(g, k * 16 - 8, 104, 13 + hash(k, 5) * 7, 24 + hash(k, 73) * 42, k, true);
+      // 街の ゆか: 光る 四角の ブロック
+      R(g, 0, 100, W, H - 100, "#1c1a4a");
+      for (let y = 100, j = 0; y < H; y += 18, j++) for (let x = -6; x < W; x += 36) { const q = hash(x + 60, y); R(g, x + 1, y + 1, 34, 16, q > 0.7 ? "#2a2862" : q > 0.35 ? "#242256" : "#201e50"); R(g, x + 1, y + 1, 34, 1, "#3a3880"); if (q > 0.8) R(g, x + 6, y + 13, 12, 1, NEON[j % 4]); }
+      R(g, 0, 98, W, 2, O); R(g, 0, 100, W, 1, "#4ae0f0"); R(g, 0, 101, W, 1, "#2a7aa0");
+      // ハイウェイの 柱と 道
+      for (const i of [8, 24, 40, 122, 140, 158, 238, 250]) { const p = TRACK[i]; if (!p) continue; R(g, p[0] - 2, p[1], 5, 100 - p[1], O); R(g, p[0] - 1, p[1], 3, 100 - p[1], "#6a62a8"); }
+      for (const [x, y] of [[312, 60], [338, 63]]) { R(g, x - 2, y, 5, 40, O); R(g, x - 1, y, 3, 40, "#6a62a8"); }
+      const road = (r, c, off = 0) => TRACK.forEach((p, i) => { if (i >= gap[0] && i < gap[1]) return; const n = TRACK[Math.min(TRACK.length - 1, i + 1)], st2 = Math.max(1, Math.ceil(Math.hypot(n[0] - p[0], n[1] - p[1]))); if (i === gap[0] - 1) return; for (let q = 0; q < st2; q++) { const u = q / st2; ell(g, p[0] + (n[0] - p[0]) * u - Math.sin(p[2]) * off, p[1] + (n[1] - p[1]) * u + Math.cos(p[2]) * off, r, r, c); } });
+      road(4, O); road(3, "#4a3a9a"); road(1, "#ff5ab0", 2); road(0, "#8af4ff", -2);
+    }
+    let cars = null;
+    function carImg(k) { // 0 = ポポシティの 車 (しょっかくつき)、1 = クレインぐんの パトロールカー、2 = ポポの 車 (大)
+      cars = cars || {};
+      if (cars[k]) return cars[k];
+      const c = document.createElement("canvas"); c.width = 30; c.height = 18; const g = c.getContext("2d");
+      if (k === 2) { // ピンクの オープンカー。まえに 目、うしろに はね
+        R(g, 1, 4, 8, 4, O); R(g, 2, 5, 6, 2, "#4ae0f0"); R(g, 4, 7, 3, 3, O);
+        R(g, 2, 8, 26, 7, O); R(g, 3, 9, 24, 5, "#ff69b4"); R(g, 3, 9, 24, 1, "#ffc0dc"); R(g, 3, 13, 24, 1, "#c83a86"); R(g, 6, 11, 13, 1, "#ffffff");
+        R(g, 21, 7, 6, 6, O); R(g, 22, 8, 4, 4, "#ffffff"); R(g, 24, 9, 2, 2, O);
+        for (const x of [7, 22]) { ell(g, x, 14, 3, 3, O); ell(g, x, 14, 1, 1, "#4ae0f0"); }
+      } else { const b = k ? "#3a3a52" : ["#4ae0f0"][0], l = k ? "#6a6a88" : "#c8f8ff";
+        R(g, 8, 8, 14, 5, O); R(g, 9, 9, 12, 3, b); R(g, 9, 9, 12, 1, l); R(g, 11, 6, 7, 3, O); R(g, 12, 7, 5, 2, k ? "#ff3a3a" : "#ffffff"); if (k) R(g, 13, 5, 2, 1, "#ffc82a"); else { R(g, 12, 4, 1, 2, "#ff5ab0"); R(g, 16, 4, 1, 2, "#ff5ab0"); }
+        for (const x of [11, 19]) R(g, x - 1, 12, 3, 3, O); }
+      return (cars[k] = c);
+    }
+    function backCity(t) {
+      for (const [k, x] of [[0, 316], [1, 376]]) { const a = -Math.PI / 2 - 0.35 + Math.sin(t * 0.5 + k * 2) * 0.6; ctx.globalAlpha = 0.14; ctx.fillStyle = "#ff8a8a"; ctx.beginPath(); ctx.moveTo(x, 88); ctx.lineTo(x + Math.cos(a - 0.12) * 130, 88 + Math.sin(a - 0.12) * 130); ctx.lineTo(x + Math.cos(a + 0.12) * 130, 88 + Math.sin(a + 0.12) * 130); ctx.fill(); ctx.globalAlpha = 1; } // しろの サーチライト
+      // かいしゅうきが メタルポポを はこんで いく
+      if (env.ship) { const x = (t * 13) % (W + 200) - 70; ctx.save(); ctx.translate(Math.round(x), 24 + Math.round(Math.sin(t) * 2)); ctx.scale(0.5, 0.5); env.ship(0, 0, t); ctx.restore(); line(ctx, x, 47, x, 55, 1, "#c8d0d8"); const im = window.PopoChars.img("metalpopo", 0); ctx.drawImage(im, Math.round(x - 8), 53, 17, 17); }
+      // ハイウェイを 走る 車: ポポの 車を パトロールカーが おいかける
+      const total = TRACK[TRACK.length - 1][3];
+      for (let k = 0; k < 6; k++) {
+        const d = (t * 95 + (k >> 1) * total / 3 + (k % 2 ? 0 : 30)) % total, p = trackAt(d), kind = k % 2;
+        ctx.globalAlpha = 0.5; for (let q = 1; q < 6; q++) { const b = trackAt(Math.max(0, d - q * 4)); R(ctx, b[0] + Math.sin(b[2]) * 5, b[1] - Math.cos(b[2]) * 5, 2, 1, kind ? "#ff3a3a" : "#8af4ff"); } ctx.globalAlpha = 1;
+        ctx.save(); ctx.translate(Math.round(p[0]), Math.round(p[1])); ctx.rotate(p[2]); ctx.drawImage(carImg(kind), -15, -18); ctx.restore();
+      }
+    }
+    function popoTower(x, y, t) { // ポポの 形の ビル。目が バツじるしに されている
+      R(ctx, x - 14, y - 34, 29, 35, O); ell(ctx, x, y - 34, 14, 10, O); ell(ctx, x, y - 34, 13, 9, "#ff69b4"); R(ctx, x - 13, y - 34, 27, 34, "#ff69b4"); R(ctx, x - 13, y - 34, 3, 34, "#ffb0d8"); R(ctx, x + 10, y - 34, 4, 34, "#c83a86");
+      for (const d of [-7, 7]) { R(ctx, x + d - 1, y - 53, 3, 12, O); R(ctx, x + d, y - 52, 1, 11, "#ff69b4"); ell(ctx, x + d, y - 53, 3, 3, O); ell(ctx, x + d, y - 53, 2, 2, Math.floor(t * 2) % 2 ? "#9a4ae0" : "#d8a0ff"); }
+      ell(ctx, x, y - 31, 8, 8, O); ell(ctx, x, y - 31, 7, 7, "#ffffff"); for (let k = -4; k <= 4; k++) { R(ctx, x + k - 1, y - 31 + k, 3, 1, "#e02a3a"); R(ctx, x + k - 1, y - 31 - k, 3, 1, "#e02a3a"); }
+      for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) R(ctx, x - 9 + q * 5, y - 19 + r * 5, 3, 3, hash(q + Math.floor(t * 0.7), r) > 0.4 ? "#ffe8a0" : "#a83a7a");
+    }
+    function screen(x, y, t) { // のっとられた テレビ: クレインが いばっている
+      for (const d of [-12, 11]) { R(ctx, x + d - 1, y - 14, 4, 15, O); R(ctx, x + d, y - 14, 2, 14, "#6a62a8"); }
+      R(ctx, x - 21, y - 42, 43, 29, O); R(ctx, x - 20, y - 41, 41, 27, "#ffc82a"); R(ctx, x - 18, y - 39, 37, 23, "#f08a8a");
+      const im = env.crane && env.crane(t); if (im) { ctx.save(); ctx.beginPath(); ctx.rect(x - 18, y - 39, 37, 23); ctx.clip(); ctx.drawImage(im, Math.round(x + 5 - im.width * 0.82), Math.round(y - 37 + Math.sin(t * 2))); ctx.restore(); }
+      ctx.globalAlpha = 0.2; for (let k = 0; k < 8; k++) R(ctx, x - 18, y - 39 + (k * 3 + Math.floor(t * 9)) % 23, 37, 1, "#ffb0b0"); ctx.globalAlpha = 1;
+    }
+    function statue(x, y, t) { // くさりで しばられた ポポの どうぞう
+      R(ctx, x - 13, y - 7, 27, 8, O); R(ctx, x - 12, y - 6, 25, 6, "#8a84b8"); R(ctx, x - 12, y - 6, 25, 2, "#c0bae0");
+      ctx.drawImage(A.popoFrame("idle", "statue8", { 0: "#e8c04a", 2: "#a87a20" }), Math.round(x - 16), y - 38, 32, 32);
+      for (const [a, b] of [[-19, -12], [-12, -18]]) for (let k = 0; k < 9; k++) { const u = k / 8; R(ctx, x - 11 + u * 22, y + a + (b - a) * u, 3, 2, k % 2 ? "#5a5a72" : "#c8c8d8"); }
+    }
+    function barrier(x, y, t) { // とおせんぼと みはりの ドクロボム
+      const im = window.PopoChars.img("dokurobom", Math.floor(t * 2) % 2); ctx.drawImage(im, Math.round(x + 8), Math.round(y - im.height * 0.7), Math.round(im.width * 0.7), Math.round(im.height * 0.7));
+      for (const d of [-16, 3]) { R(ctx, x + d, y - 12, 4, 13, O); R(ctx, x + d + 1, y - 12, 2, 12, "#c8c8d8"); } R(ctx, x - 20, y - 14, 31, 8, O); for (let q = 0; q < 29; q++) for (let r = 0; r < 6; r++) R(ctx, x - 19 + q, y - 13 + r, 1, 1, (q + r) % 10 < 5 ? "#ffc82a" : "#2a2038");
+      const on = Math.floor(t * 4) % 2; for (const d of [-18, 6]) { ell(ctx, x + d, y - 16, 2, 2, O); ell(ctx, x + d, y - 16, 1, 1, on === (d > 0 ? 1 : 0) ? "#ff3a3a" : "#7a2a3a"); }
+    }
+    function propsCity() {
+      const list = [[64, 146, (x, y, t) => popoTower(x, y, t)], [164, 146, screen], [112, 200, statue], [214, 200, barrier]].map(([x, y, f]) => ({ y, f: (t) => f(x, y, t) }));
+      for (const [x, y, w, h, k] of [[16, 134, 18, 30, 4], [36, 128, 16, 24, 2], [88, 122, 15, 22, 1], [126, 118, 17, 26, 3], [190, 122, 15, 24, 5], [230, 124, 18, 32, 0], [252, 142, 17, 38, 6], [274, 134, 15, 26, 7]]) list.push({ y, f: () => tower(ctx, x, y, w, h, k, false) });
+      list.push({ y: 136, f: (t) => craneCastle(350, 134, t) });
       return list;
     }
-    function frontFactory(t) { for (let k = 0; k < 3; k++) { const q = (t * 0.9 + k * 0.37) % 1; if (q < 0.3) for (let j = 0; j < 5; j++) R(ctx, [54, 148, 247][k] + (hash(k, j) - 0.5) * 60 * q, 116 - hash(j, k) * 40 * q + q * q * 120, 2, 2, j % 2 ? "#ffe14a" : "#ffffff"); } }
+    function frontCity(t) { for (let k = 0; k < 10; k++) { const d = k % 2 ? 1 : -1, x = ((hash(k, 81) * W + d * t * (18 + k * 3)) % (W + 40) + W + 40) % (W + 40) - 20, y = 104 + hash(k, 82) * 12; R(ctx, x, y, 3, 1, k % 2 ? "#ff5a6a" : "#fff0a0"); } } // とおくの 車の ライト
 
-    const PAINT = { 5: [groundSky, backSky, propsSky, frontSky], 6: [groundJungle, backJungle, propsJungle, frontJungle], 7: [groundVolcano, backVolcano, propsVolcano, frontVolcano], 8: [groundFactory, backFactory, propsFactory, frontFactory] }[world];
+    const PAINT = { 5: [groundSky, backSky, propsSky, frontSky], 6: [groundJungle, backJungle, propsJungle, frontJungle], 7: [groundVolcano, backVolcano, propsVolcano, frontVolcano], 8: [groundCity, backCity, propsCity, frontCity] }[world];
 
     // ---------------------------------------------------------------- 道と 点
     const onIsle = (x, y) => ISLES.some(([a, b, rx]) => ((x - a) / rx) ** 2 + ((y - b) / (rx * 0.36)) ** 2 < 1);
@@ -381,8 +441,8 @@
         for (const p of pts) ell(ctx, p[0], p[1], 5, 3, "#2a1a22"); for (const p of pts) ell(ctx, p[0], p[1], 4, 2, iron ? "#7a7a90" : lock ? "#6a5a62" : "#a08890");
         every(iron ? 5 : 8, 2, (p) => { if (iron) R(ctx, p[0], p[1] - 3, 1, 6, "#3a3a50"); else if (inLava(p[0], p[1], 5)) { ell(ctx, p[0], p[1], 5, 4, O); ell(ctx, p[0], p[1] - 1, 4, 3, "#b8a8ac"); } else R(ctx, p[0] - 1, p[1] - 1, 3, 1, "#e0ccc8"); });
       } else {
-        for (const p of pts) R(ctx, p[0] - 1, p[1] - 6, 3, 12, O); for (const p of pts) { R(ctx, p[0] - 1, p[1] - 5, 3, 2, "#8a8aa8"); R(ctx, p[0] - 1, p[1] + 3, 3, 2, "#6a6a88"); R(ctx, p[0] - 1, p[1] - 3, 3, 6, "#2e2e42"); }
-        every(9, lock ? 4 : (t * 12) % 9, (p) => { for (let k = -2; k <= 2; k++) R(ctx, p[0] - Math.abs(k), p[1] + k, 2, 1, lock ? "#5a5a70" : "#ffc82a"); }); // ベルトコンベア
+        for (const p of pts) R(ctx, p[0] - 1, p[1] - 7, 3, 14, O); for (const p of pts) { R(ctx, p[0] - 1, p[1] - 6, 3, 2, lock ? "#6a5a8a" : "#4ae0f0"); R(ctx, p[0] - 1, p[1] + 4, 3, 2, lock ? "#5a4a7a" : "#ff5ab0"); R(ctx, p[0] - 1, p[1] - 4, 3, 8, "#3a3478"); }
+        every(9, lock ? 4 : (t * 14) % 9, (p) => R(ctx, p[0] - 2, p[1], 5, 1, lock ? "#6a62a8" : "#ffffff")); // 光る ハイウェイ
       }
     }
     function drawNode(i, t) {
@@ -445,7 +505,12 @@
         [px, py] = townPoint(u); if (st.town !== 2) { hop = 0; frame = "walk_" + (st.town === 1 ? "left" : "right") + step; }
         if (st.enterTown) { frame = "jump"; hop = Math.sin(Math.min(1, st.enterTown / 0.5) * Math.PI) * 14; }
       }
-      ctx.drawImage(A.popoFrame(frame, "normal", null), Math.round(px - 16), Math.round(py - 30 - hop), 32, 32);
+      if (world === 8) { // ポポシティでは 車に のる
+        const left = frame.includes("left") || (st.walk && pos(st.walk.to)[0] < pos(st.walk.from)[0]), fast = st.go || st.walk, X = Math.round(px), Y = Math.round(py - (st.enterT >= 0 ? hop : fast ? Math.floor(t * 20) % 2 : 0));
+        ctx.drawImage(A.popoFrame("idle", "normal", null), X - 14 + (left ? 2 : -2), Y - 32, 28, 28);
+        ctx.save(); ctx.translate(X, Y); if (left) ctx.scale(-1, 1); ctx.scale(1.4, 1.4); ctx.imageSmoothingEnabled = false; ctx.drawImage(carImg(2), -15, -14); ctx.restore();
+        if (fast) for (let k = 0; k < 4; k++) R(ctx, X + (left ? 1 : -1) * (24 + ((t * 60 + k * 9) % 16)), Y - 12 + k * 3, 6, 1, k % 2 ? "#ffffff" : "#8af4ff");
+      } else ctx.drawImage(A.popoFrame(frame, "normal", null), Math.round(px - 16), Math.round(py - 30 - hop), 32, 32);
       PAINT[3](t);
       if (st.msg > 0) { // まだ ない ステージ
         const s = "ここは まだ ひみつ だポ！"; ctx.font = FONT; const w = Math.ceil(ctx.measureText(s).width) + 14, x = Math.max(4, Math.min(W - w - 4, Math.round(px - w / 2))), y = Math.max(22, Math.round(py - 54));

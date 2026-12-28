@@ -121,6 +121,7 @@
       world: w, ctx, W, H, A, Input, Snd, stages: Levels.worldInfo(w),
       popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
       wani: (open) => kawa.waniImg(true, open),
+      ship: (x, y, t) => metal.drawShip(x, y, t), // クレインぐんの かいしゅうき
       crane: (t) => window.PopoChars && PopoChars.img("crane", Math.floor(t * 2) % 2),
     });
   }

@@ -422,14 +422,14 @@
         "F2 . F3 F2 . F2 F3 . A#2 . A#3 A#2 . A#2 A#3 . G2 . G3 . A2 . A3 . D2 . D3 D2 D2 . . .",
       drums: "k . . k s . h . k k . h s . k h",
     },
-    // クレインの メカこうじょうの マップ: ガシャン ガシャン きかいの 曲
-    factoryMap: {
-      bpm: 132,
-      lead: "E5 . E5 . B4 . E5 . F5 . E5 . B4 - . . E5 . E5 . G5 . F#5 . D#5 . E5 . D#5 - . . " +
-        "A5 . A5 . E5 . A5 . A#5 . A5 . E5 - . . G5 . F#5 . D#5 . B4 . E5 - - - . . . .",
-      bass: "E2 E2 . E2 E3 . E2 . F2 F2 . F2 F3 . F2 . E2 E2 . E2 E3 . E2 . B2 B2 . B2 B3 . B2 . " +
-        "A2 A2 . A2 A3 . A2 . A#2 A#2 . A#2 A#3 . A2 . B2 B2 . B2 B3 . B2 . E2 E2 . E2 E3 . . .",
-      drums: "k h s h k h s s k h s h k s s h",
+    // のっとられた ポポシティの マップ: ネオンの 街を ビュンビュン 走る 曲
+    cityMap: {
+      bpm: 164,
+      lead: "D5 . D5 F5 . D5 G5 . A5 - . G5 F5 . D5 . C5 . C5 E5 . C5 G5 . E5 - . D5 C5 . A4 . " +
+        "A#4 . A#4 D5 . F5 A5 . G5 - . F5 G5 . A5 . C6 - A5 . G5 . E5 . D5 - - - . . A4 C5",
+      bass: "D2 D3 . D2 D3 . D2 D3 D2 D3 . D2 D3 . D2 D3 C2 C3 . C2 C3 . C2 C3 C2 C3 . C2 C3 . C2 C3 " +
+        "A#1 A#2 . A#1 A#2 . A#1 A#2 G2 G3 . G2 G3 . G2 G3 A2 A3 . A2 A3 . A2 A3 D2 D3 . D2 D3 . A2 C3",
+      drums: "k h s h k k s h k h s h k k s s",
     },
     // ポポくもむら: ふわふわ のんびり、空に うかぶ 曲
     kumomura: {
