@@ -110,7 +110,7 @@
     function moveBoss(S, dt) {
       const L = env.L, p = env.player, d = S.d.dj, x0 = d.x0 * TILE;
       let B = S.boss;
-      if (!B) B = S.boss = { x: (d.x1 + 1) * TILE, y: RAIL + 2 - DH, w: DW, h: DH, hp: 3, state: "drive", t: 0, face: 1, waves: [], i: 0, mouth: 0, lf: null, v: 0 };
+      if (!B) B = S.boss = { x: (d.x1 + 1) * TILE, y: RAIL + 2 - DH, w: DW, h: DH, hp: 3, state: "drive", t: 0, waves: [], i: 0, mouth: 0, lf: null, v: 0 };
       B.t += dt; B.mouth = Math.max(0, B.mouth - dt);
       if (L.shake > 0 && B.state !== "drive") L.shake -= dt;
       const go = (s) => { B.state = s; B.t = 0; };
@@ -122,14 +122,14 @@
         }
         return;
       }
-      if (B.state === "turn") { B.face = B.t < 0.3 ? 1 : -1; if (B.t > 0.8) { go("talk"); fn.bossTalk("dj", { x: B.x, w: 60, y: B.y, h: 10 }, () => { go("ready"); Snd.play("powerup"); }); } }
+      if (B.state === "turn") { if (B.t > 0.8) { go("talk"); fn.bossTalk("dj", { x: B.x + 44, w: 60, y: B.y, h: 10 }, () => { go("ready"); Snd.play("powerup"); }); } }
       else if (B.state === "ready") { if (B.t > 0.5) { B.i = 0; go("sing"); } }
       else if (B.state === "wait") { if (!B.waves.length) { go("tired"); Snd.play("wind"); } }
       else if (B.state === "tired") { if (B.t > TIRED) { B.i = 0; go("sing"); } }
       else if (B.state === "hit") {
         if (B.t > 1) {
           if (B.hp > 0) { B.i = 0; go("ready"); }
-          else { go("talk2"); fn.bossTalk("djEnd", { x: B.x, w: 60, y: B.y, h: 10 }, () => startRide(S, B)); }
+          else { go("talk2"); fn.bossTalk("djEnd", { x: B.x + 44, w: 60, y: B.y, h: 10 }, () => startRide(S, B)); }
         }
       } else if (B.state === "ride") rideDJ(S, B, dt);
       for (const w of B.waves) {
@@ -140,7 +140,7 @@
       B.waves = B.waves.filter((w) => w.x > x0 - 20);
       // ぶつかる: つかれている ときだけ ふめる
       if (!locked || env.game.mode !== "play") return;
-      const top = B.y + 16;
+      const top = B.y + (B.state === "tired" ? 16 : 9);
       if (p.x + p.w <= B.x + 8 || p.x >= B.x + B.w || p.y + p.h <= top) return;
       if (p.vy > 0 && p.y + p.h - top < 22) {
         p.y = top - p.h; p.onGround = false; p.jumping = false; p.vy = -330; p.vx = -150;
@@ -150,7 +150,7 @@
     }
     function startRide(S, B) {
       const L = env.L;
-      B.state = "ride"; B.t = 0; B.face = 1; L.bossLock = null; B.on = false;
+      B.state = "ride"; B.t = 0; L.bossLock = null; B.on = false;
       B.lf = { x: B.x + 6, y: B.y + 18, x0: B.x + 6, y0: B.y + 18, w: 92, h: 8, axis: "dj", range: 1, speed: 1, t: 0, dx: 0, dy: 0, art: null };
       L.lifts.push(B.lf); Snd.play("star"); fn.addScore(5000, B.x + 40, B.y - 10);
       S.say = { t: 3.2, lines: ["DJ", "せなかに のりな!"] };
@@ -245,7 +245,7 @@
         else { ctx.globalAlpha = 0.5; for (let k = 0; k < w; k += 8) { R(x + k, y, 4, 1, col[0]); R(x + k, y + 11, 4, 1, col[0]); } for (let k = 0; k < 12; k += 6) { R(x, y + k, 1, 3, col[0]); R(x + w - 1, y + k, 1, 3, col[0]); } ctx.globalAlpha = 1; }
       }
       if (S.boss) drawDJ(S, S.boss, cam);
-      else if (S.d.dj) drawDJ(S, { x: (S.d.dj.x1 + 1) * TILE, y: RAIL + 2 - DH, face: 1, state: "drive", t: 0, waves: [], hp: 3, mouth: 0 }, cam);
+      else if (S.d.dj) drawDJ(S, { x: (S.d.dj.x1 + 1) * TILE, y: RAIL + 2 - DH, state: "drive", t: 0, waves: [], hp: 3, mouth: 0 }, cam);
     }
     function drawDJ(S, B, cam) {
       const beat = S.beat % 1, bob = Math.round((1 - beat) * 3), tired = B.state === "tired" || B.state === "talk2", hit = B.state === "hit";
@@ -257,11 +257,18 @@
       }
       if (x > W + 10 || x < -DW - 20) return;
       const sy = tired ? 80 : hit ? 78 : DH - bob;
-      const n = Math.floor((S.dist + B.x) / 10.5) % 8, fr = B.face > 0 ? (8 - n) % 8 : n; // すすんだ ぶんだけ 車りんが まわる
-      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(window.PopoChars.img("dj", fr, B.face > 0), Math.round(x), Math.round(y + DH - sy), DW, sy); ctx.restore();
-      const sx = B.face > 0 ? x + DW - 36 : x + 36; // えんとつ
+      const fr = 7 - Math.floor((S.dist + B.x) / 10.5) % 8; // すすんだ ぶんだけ 車りんが まわる
+      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(window.PopoChars.img("dj", fr, true), Math.round(x), Math.round(y + DH - sy), DW, sy); ctx.restore();
+      { // 体は ずっと 前を 向いた まま、黒目だけ ポポの ほうを 見る (1 ドット = 2)
+        const p = env.player, X0 = Math.round(x), Y0 = Math.round(y + DH - sy), q = sy / 46;
+        const a = Math.atan2(p.y + p.h / 2 - (y + 36), p.x + p.w / 2 - (B.x + DW - 18));
+        const ex = 8 - Math.round(Math.cos(a) * 2), ey = Math.max(ex < 8 ? 17 : 15, Math.min(18, 17 + Math.round(Math.sin(a) * 2)));
+        const dot = (dx, dy, w, h, c) => R(X0 + (56 - dx - w) * 2, Y0 + dy * q, w * 2, h * q, c);
+        dot(6, 18, 3, 3, "#ffffff"); dot(ex, ey, 3, 3, "#ff3a3a"); dot(ex, ey, 1, 1, "#ffb0a0");
+      }
+      const sx = x + DW - 36; // えんとつ
       if (!tired) for (let k = 0; k < 4; k++) { const u = (S.t * 0.9 + k / 4) % 1; ctx.globalAlpha = 0.7 * (1 - u); ell(sx - u * (S.spd > 50 ? 70 : 10), y - 4 - u * 26, 5 + u * 8, 4 + u * 7, k % 2 ? "#ffffff" : "#d0d0dc"); ctx.globalAlpha = 1; }
-      if (tired) { for (let k = 0; k < 3; k++) { const a = S.t * 4 + k * 2.1; R(x + 40 + Math.cos(a) * 26, y + 2 + Math.sin(a) * 6, 4, 4, "#ffe14a"); } if (B.state === "tired" && Math.floor(S.t * 4) % 2) { const X = x + 40, Y = y - 18; R(X - 3, Y - 8, 7, 9, O); R(X - 2, Y - 7, 5, 8, "#ffe14a"); for (let k = 0; k < 6; k++) { R(X - 7 + k, Y + k, 15 - k * 2, 2, O); R(X - 6 + k, Y + k, Math.max(1, 13 - k * 2), 1, "#ffe14a"); } } }
+      if (tired) { for (let k = 0; k < 3; k++) { const a = S.t * 4 + k * 2.1; R(x + 72 + Math.cos(a) * 26, y + 2 + Math.sin(a) * 6, 4, 4, "#ffe14a"); } if (B.state === "tired" && Math.floor(S.t * 4) % 2) { const X = x + 46, Y = y - 18; R(X - 3, Y - 8, 7, 9, O); R(X - 2, Y - 7, 5, 8, "#ffe14a"); for (let k = 0; k < 6; k++) { R(X - 7 + k, Y + k, 15 - k * 2, 2, O); R(X - 6 + k, Y + k, Math.max(1, 13 - k * 2), 1, "#ffe14a"); } } }
       if (["ride", "end"].includes(B.state)) for (let k = 0; k < 3; k++) { const u = (S.t * 0.7 + k / 3) % 1; ctx.globalAlpha = 1 - u; noteIcon(x + 20 + k * 30 + Math.sin(u * 6) * 5, y - u * 30, ["#ff6ab4", "#4ae0f0", "#ffe14a"][k]); ctx.globalAlpha = 1; }
     }
     function drawFront() {
