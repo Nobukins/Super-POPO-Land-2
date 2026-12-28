@@ -248,6 +248,9 @@
     clear() { seq(["G5", "C6", "E6", "G6", null, "E6", "G6", null, null, "A6", "A6", "A6", "B6", "C7"], 0.1, "square", 0.22); },
     gameover() { seq(["C6", null, "G5", null, "E5", "A5", "B5", "A5", "G#5", "A#5", "G#5", "G5", "F5", "G5"], 0.13, "triangle", 0.4); },
     pause() { seq(["E6", "C6", "E6", "C6"], 0.07, "square", 0.2); },
+    taiko0() { tone("sine", 150, ac.currentTime, 0.22, 0.6, sfxGain, 70); noise(ac.currentTime, 0.04, 0.12, sfxGain, 700); }, // もりむらの たいこ
+    taiko1() { tone("sine", 260, ac.currentTime, 0.18, 0.55, sfxGain, 140); noise(ac.currentTime, 0.04, 0.12, sfxGain, 1200); },
+    taiko2() { tone("sine", 420, ac.currentTime, 0.14, 0.5, sfxGain, 240); noise(ac.currentTime, 0.04, 0.12, sfxGain, 2000); },
     select() { tone("square", 880, ac.currentTime, 0.08, 0.2, sfxGain, 1320); },
     check() { seq(["C6", "E6", "G6", "C7"], 0.07, "square", 0.2); },
     hurry() { seq(["C6", "G5", "C6", "G5", "C6", "G5"], 0.07, "square", 0.2); },
@@ -467,6 +470,15 @@
       bass: "C3 . . G3 E3 . . G3 A2 . . E3 C3 . . E3 F2 . . C3 A2 . . C3 G2 . . D3 B2 . . D3 " +
         "C3 . . G3 E3 . . G3 F2 . . C3 A2 . . C3 E3 . . B2 D3 . . G2 C3 . . G2 C3 . . .",
       drums: "k . . h s . . h k . h . s . h .",
+    },
+    // ポポもりむら: たいこが ぽこぽこ なる、森の 村の 曲
+    morimura: {
+      bpm: 116,
+      lead: "G5 . E5 G5 A5 . G5 . E5 . D5 E5 C5 - . . D5 . D5 E5 G5 . E5 . D5 - . G5 A5 . B5 . " +
+        "C6 . B5 A5 G5 . E5 . A5 . G5 E5 D5 - . . E5 . G5 E5 D5 . C5 D5 C5 - . G5 C5 - . .",
+      bass: "C3 . G2 . C3 . E3 G3 A2 . E2 . A2 . C3 E3 D3 . A2 . D3 . F3 A3 G2 . D3 . G2 . B2 D3 " +
+        "C3 . G2 . C3 . E3 G3 F2 . C3 . G2 . B2 D3 C3 . E3 . G2 . B2 . C3 . G2 . C3 . . .",
+      drums: "k . h k s . k h k . h k s h h .",
     },
     // ポポゆきむら: だんろの そばで ほっと する、きらきらの 曲
     yukimura: {

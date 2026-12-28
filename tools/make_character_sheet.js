@@ -130,6 +130,7 @@ const ROOT = path.join(__dirname, "..");
     G.sunamachi.open(); G.sunamachi.state.cam = 0; town("ポポすなまち", "#f0c878", "sunamachi", E.sunamachi("npcs").filter((n) => n.kind === "popo"), "drawNpc");
     G.shiro.open(); E.shiro("st").cam = 0; town("アラビアンな お城", "#d08aff", "shiro", E.shiro("npcs").filter((n) => !n.genie), "guy");
     G.kumomura.open(); G.kumomura.state.cam = 0; G.kumomura.state.clear = false; town("ポポくもむら", "#a8d0ff", "kumomura", E.kumomura("npcs").filter((n) => !n.kind), "drawNpc");
+    localStorage.setItem("popo2.w6done", "6"); G.morimura.open(); G.morimura.state.cam = 0; G.morimura.state.clear = false; town("ポポもりむら", "#8ae06a", "morimura", E.morimura("npcs").filter((n) => !n.kind || n.kind === "flower").map((n) => ({ ...n, y: 184 })), "drawNpc");
 
     // ================================================================ ならべる
     const COLS = 8, CW = 200, PAD = 40, BOX = 118, FONT = '"DotGothic16", "IPAGothic", sans-serif';

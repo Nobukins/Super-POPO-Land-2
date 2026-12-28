@@ -15,7 +15,7 @@
   const WORLDS = {
     5: { name: "ポポそらじま", title: "SKY ISLANDS", music: "skyMap", back: "水ばしらで さばくへ", next: "→: にじで ジャングルへ", label: [282, 184], TOWN: { x: 62, y: 62, from: 1, bend: -8 }, IN: [30, 226], DOCK: [30, 176], OUT: [400, 150],
       NODES: [[78, 144, -10], [128, 98, 12], [178, 150, -10], [232, 104, 14], [288, 146, -8], [338, 88, -14]] },
-    6: { name: "ポポジャングル", title: "JUNGLE", music: "jungleMap", back: "にじで そらじまへ", next: "→: けむりの 山へ", label: [284, 186], IN: [-16, 44], DOCK: [26, 88], OUT: [402, 128],
+    6: { name: "ポポジャングル", title: "JUNGLE", music: "jungleMap", back: "にじで そらじまへ", next: "→: けむりの 山へ", label: [284, 186], TOWN: { x: 62, y: 186, from: 1, bend: 6, hint: [136, 184] }, IN: [-16, 44], DOCK: [26, 88], OUT: [402, 128],
       NODES: [[70, 118, 10], [108, 170, -8], [184, 146, 12], [234, 178, -8], [280, 134, -8], [338, 112, 6]] },
     7: { name: "ポポかざん", title: "VOLCANO", music: "volcanoMap", back: "みちで ジャングルへ", next: "→: てつの はしで ポポシティへ", label: [10, 186], IN: [-16, 128], DOCK: [24, 128], OUT: [402, 104],
       NODES: [[70, 146, 8], [118, 178, -6], [168, 146, 8], [220, 178, -8], [276, 152, -14], [306, 106, -6]] },
@@ -248,10 +248,19 @@
         if (x > 270 && y > 178 && y < 206) continue;
         list.push({ x, y, f: i % 6 === 0 ? () => jPalm(ctx, x, y) : () => jTree(ctx, x, y, 0.85 + hash(i, 23) * 0.35, i) });
       }
+      if (TOWN) list.push({ x: 0, y: 999, f: () => { if (townOpen()) A.drawText(ctx, "MURA", 62, 192, "#ffffff", { align: "center", outline: O }); } });
       list.push({ x: 0, y: 108, f: (t) => temple(364, 108, t) }, { x: 0, y: 122, f: (t) => bigFlower(208, 120, t) });
-      list.push({ x: 0, y: 190, f: (t) => { // テントの ポポ
-        R(ctx, 50, 189, 22, 1, O); for (let k = 0; k < 13; k++) { R(ctx, 61 - k * 0.85 - 1, 176 + k, k * 1.7 + 3, 1, O); R(ctx, 61 - k * 0.85, 176 + k, k * 1.7 + 1, 1, k % 4 < 2 ? "#ff9a4a" : "#fff0d0"); } R(ctx, 58, 182, 6, 7, O);
-        ctx.drawImage(A.popoFrame(Math.floor(t * 2) % 2 ? "idle" : "jump", "jg1", (env.popoPals || [])[1] || null), 72, 174, 16, 16); } });
+      list.push({ x: 0, y: 190, f: (t) => { // ポポもりむら (木の 上の 家)
+        for (const [x, y, c] of [[48, 190, "#3a9a4a"], [76, 188, "#d8903a"]]) {
+          R(ctx, x - 4, y - 22, 8, 22, O); R(ctx, x - 3, y - 22, 6, 21, "#8a5a38"); R(ctx, x - 3, y - 22, 2, 21, "#b07c50");
+          ell(ctx, x, y - 38, 14, 8, O); ell(ctx, x, y - 38, 13, 7, "#2e9a4a"); ell(ctx, x - 2, y - 40, 9, 4, "#5ac858");
+          R(ctx, x - 9, y - 23, 19, 3, O); R(ctx, x - 6, y - 33, 13, 11, O); R(ctx, x - 5, y - 32, 11, 9, "#ffe0b0"); R(ctx, x - 1, y - 28, 4, 5, "#7a4a28");
+          for (let k = 0; k < 6; k++) { R(ctx, x - 2 - k * 1.4 - 1, y - 38 + k, 6 + k * 2.8, 1, O); R(ctx, x - 1 - k * 1.4, y - 38 + k, 4 + k * 2.8, 1, c); }
+        }
+        for (let x = 58; x < 67; x++) R(ctx, x, 167 + Math.sin((x - 58) / 9 * 3.14) * 2, 1, 2, "#e8c890");
+        if (!townOpen()) return;
+        const b = Math.floor(t * 2) % 2; ctx.drawImage(A.popoFrame(b ? "idle" : "jump", "jg1", (env.popoPals || [])[1] || null), 26, 176, 16, 16);
+ } });
       return list;
     }
     function frontJungle(t) {
@@ -497,7 +506,7 @@
       ctx.drawImage(ground, 0, 0);
       PAINT[1](t);
       for (const s of segs) drawRoad(s, t);
-      if (TOWN) for (let k = 1; k < 7; k++) { const [x, y] = townPoint(k / 7); if (townOpen()) cloud(ctx, x, y - 2 + Math.sin(t * 2 + k), 2.6); } // 村への 雲の 道
+      if (TOWN && townOpen()) for (let k = 1; k < 7; k++) { const [x, y] = townPoint(k / 7); if (world === 5) cloud(ctx, x, y - 2 + Math.sin(t * 2 + k), 2.6); else { ell(ctx, x, y, 4, 2, O); ell(ctx, x, y, 3, 1, "#e8c890"); } } // 村への 雲の 道
       if (world !== 5) { ell(ctx, K.DOCK[0], K.DOCK[1] + 1, 7, 3, O); ell(ctx, K.DOCK[0], K.DOCK[1], 6, 2, "#ffffff"); }
       const all = [...props, ...N.map((n, i) => ({ y: n[1], f: () => drawNode(i, t) }))];
       all.sort((a, b) => a.y - b.y).forEach((p) => p.f(t));
@@ -537,7 +546,7 @@
       A.drawText(ctx, st.town ? s.title : cur < 0 ? "TO WORLD " + (world - 1) : world + "-" + (cur + 1) + " " + (s ? s.title : "???"), 8, H - 14, "#ffffff", { outline: A.OUTLINE });
       ctx.font = FONT; ctx.textBaseline = "top"; ctx.fillStyle = "#ffd0e8"; ctx.fillText(cur < 0 ? K.back : s ? s.jp : HOLD, 150, H - 17);
       if (still && K.OUT && cur === LAST && passed(LAST)) label(K.next, W - 6, H - 52, "#ffe08a", "right");
-      if (still && !st.town && townOpen() && cur === TOWN.from) label(env.town.hint, 100, 186, "#ffe08a");
+      if (still && !st.town && townOpen() && cur === TOWN.from) label(env.town.hint, ...(TOWN.hint || [100, 186]), "#ffe08a");
       if (still && Math.floor(t * 2) % 2 === 0 && (cur < 0 || s)) A.drawText(ctx, st.town ? "A: ENTER" : cur < 0 ? "A: GO" : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
       const white = st.enterTown ? st.enterTown / 0.6 : st.enterT >= 0 ? st.enterT / 0.7 : st.go && !(st.go.seg === -2 && st.go.dir > 0) ? (st.go.t - 0.6) / 0.5 : st.go ? 1 - st.go.t * 3 : 0;
       if (white > 0) R(ctx, 0, 0, W, H, `rgba(255,255,255,${Math.min(1, white)})`);
