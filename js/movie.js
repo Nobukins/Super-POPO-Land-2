@@ -193,9 +193,9 @@
         const man = (n, x, i, flip, up) => { const m = window.PopoChars.img(n, (F + i) % 2, flip); ctx.drawImage(m, x, Math.round(177 - m.height - (up ? Math.abs(Math.sin(t * 10 + i)) * 8 : 0))); };
         const cheer = go && bt > 1;
         man("bomb", 28, 0, true, cheer); man("zeroone", 60, 1, false, cheer); man("bomb", 102, 2, true, cheer); man("zeroone", 134, 3, false, cheer);
-        ctx.save(); ctx.translate(192, 177); ctx.scale(1.5, 1.5); const d = window.PopoChars.img("dokurobom", F % 2, false); ctx.drawImage(d, -16, -26 - (go ? Math.abs(Math.sin(t * 9)) * 5 : 0)); ctx.restore();
+        const d = window.PopoChars.img("dokurobom", F % 2, false); ctx.drawImage(d, 178, Math.round(151 - (go ? Math.abs(Math.sin(t * 9)) * 7 : 0)));
         for (let i = 0; i < 4; i++) { const scared = talking("para"); fn.yusou().drawParagumi(242 + i * 32 + (scared ? Math.sin(t * 45 + i) * 1.5 : 0), 177 - (cheer && i ? Math.abs(Math.sin(t * 10 + i)) * 6 : 0), false, 0, (F >> 1) + i & 1); }
-        return { crane: [192, 110, true], dokuro: [192, 100, false], para: [306, 126, false] };
+        return { crane: [192, 110, true], dokuro: [194, 112, false], para: [306, 126, false] };
       },
       // 5-5 の 3: ハッチが ひらいて、とびおりる
       jump() {
