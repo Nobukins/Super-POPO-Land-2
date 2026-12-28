@@ -1458,6 +1458,31 @@
     b.goal(250);
   }
 
+  // 大きな くきを のぼって、てっぺんの おばけフラワーへ (js/obake.js)
+  function levelObake(b) {
+    b.goalRows = 14;
+    b.start = { x: 3, y: 31 };
+    b.ground(0, 22, 33); b.ground(26, 53, 33);
+    b.tip(7, 31, ["なんだか でっかい", "いびきが きこえるポ…"]);
+    b.row(12, 28, "?P?"); b.enemy("gumi", 18, 32); b.coins(23, 28, 3);
+    b.enemy("gumi", 31, 32); b.checkpoint(36, 31);
+    b.tip(38, 31, ["この くき、てっぺんに", "なにか いるポ! のぼるポ!"]);
+    // くきの はっぱ: 左、右、左、右…
+    const leaves = [];
+    for (let i = 0; i < 8; i++) leaves.push([i % 2 ? 46.5 : 40, 30.6 - i * 2.4, 5]);
+    leaves.forEach(([x, y]) => b.coins(Math.ceil(x) + 1, Math.floor(y) - 2, 2));
+    b.fill(33, 20, 35, 20, T.HARD); b.row(33, 16, "?S?"); // より道
+    b.enemy("gumi", 79, 11);
+    // 上の 森
+    b.fill(54, 12, 131, 34, T.GROUND);
+    b.checkpoint(56, 10); b.enemy("jetkara", 62, 11);
+    b.fill(68, 12, 75, 34, T.EMPTY); b.vine(70, 7.3); b.coins(74, 5, 1); b.coins(75, 4, 2);
+    b.checkpoint(80, 10); b.row(83, 8, "P");
+    b.tip(86, 10, ["しーっ! 大きな 花が", "ねているポ…"]);
+    b.goal(120); b.coins(113, 9, 3);
+    b.obake = { stem: 45.5, leaves, cols: [45.25], top: 13, bottom: 33, boss: { x0: 88, gx: 106 } };
+  }
+
   function levelReef(b) {
     b.map([
       "..............................................................................................................",
@@ -1538,6 +1563,7 @@
     { name: "6-3", title: "ZUDON RUINS", jp: "ズドン! いせきの とう", theme: "iseki", width: 184, rows: 32, time: 500, music: "iseki", world: 6, build: levelIseki },
     { name: "6-4", title: "DJ JUNGLE TRAIN", jp: "DJの ジャングル トレイン", theme: "jungle", width: 316, time: 400, music: "dj", world: 6, build: levelTrain },
     { name: "6-5", title: "TANKER BASE", jp: "しのびこめ! タンカーの きち", theme: "kichi", width: 266, time: 500, music: "kichi", world: 6, build: levelKichi },
+    { name: "6-6", title: "OBAKE FLOWER", jp: "おきちゃった! おばけフラワー", theme: "jungle", width: 132, rows: 35, time: 500, music: "obake", world: 6, build: levelObake },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1595,6 +1621,7 @@
       goalRows: b.goalRows || 0,
       train: b.train || null, // 6-4 の 電車
       kichi: b.kichi || null, // 6-5 の きち
+      obake: b.obake || null, // 6-6 の おばけフラワー
       sunMagic: !!def.sunMagic,
       blizzard: !!def.blizzard,
       gate: b.gate || null,

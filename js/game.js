@@ -120,6 +120,7 @@
       town: w === 5 ? { title: "POPO KUMOMURA", jp: "雲の 上の 村", hint: "↑: ポポくもむら" } : null, // js/kumomura.js
       world: w, ctx, W, H, A, Input, Snd, stages: Levels.worldInfo(w),
       popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
+      obake: (x, y, t) => { ctx.fillStyle = "#1e6a36"; ctx.fillRect(x - 1, y - 14, 3, 13); obake.flower(x, y - 24, { t, s: 0.42, mouth: Math.max(0, Math.sin(t * 2)) }); },
       wani: (open) => kawa.waniImg(true, open),
       ship: (x, y, t) => metal.drawShip(x, y, t), // クレインぐんの かいしゅうき
       crane: (t) => window.PopoChars && PopoChars.img("crane", Math.floor(t * 2) % 2),
@@ -251,6 +252,9 @@
   // ---- 6-5 タンカーの きち (js/kichi.js)
   const kichi = window.PopoKichi.create({ ctx, W, H, A, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, setTile, tileAt, puff, addScore, stompBounce, isSolid: (t) => isSolid(t), overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), krain: (...a) => dog.krain(...a) } });
+  // ---- 6-6 おばけフラワー (js/obake.js)
+  const obake = window.PopoObake.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, puff, addScore, stompBounce, overlapsSolid, overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a) } });
   // ---- 5-3 の かみなり雲と ゴロゴロ大王 (js/goro.js)
   const goro = window.PopoGoro.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { puff, addCoin, hurt, tileAt, isSolid: (t) => isSolid(t), overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), shake: (s) => { L.shake = s; } } });
@@ -460,6 +464,7 @@
     iseki.init(lv); // ズドンブロック (js/iseki.js)
     train.init(lv); // 6-4 の 電車 (js/train.js)
     kichi.init(lv); // 6-5 の きち (js/kichi.js)
+    obake.init(lv); // 6-6 の おばけフラワー (js/obake.js)
     yusou.init(lv); // 5-5 の 大ゆそうき (js/yusouki.js)
     dog.init(lv); // 5-4 の 飛行機たち (js/dogfight.js)
     L.gira = lv.gira ? gira.init(lv) : null;
@@ -1461,6 +1466,8 @@
     metalEnd: { name: "メタルポポ", col: "#5a6484", up: 66, pages: [["ビリ… ビリビリ… ジブンノ", "カミナリデ… デンチギレ…"]] },
     dj: { name: "DJ", col: "#d83a3a", up: 20, pages: [["オレさまは 暴走トレイン DJ!", "かってに のるんじゃ ないゼ〜!"], ["オレさまの リズムに", "ついて こられるかな? ドゥンドゥン♪"]] },
     tanker: { name: "タンカー", col: "#4a6a2a", up: 24, pages: [["あやしい やつ 発見!", "ここは とおさないで あります!"], ["クレインさまの めいれいで", "うって うって うちまくるで あります!!"]] },
+    obake: { name: "おばけフラワー", col: "#c81a4a", up: 50, pages: [["だれだ〜!! せっかくの", "おひるねを じゃまするのは〜!!"], ["おまえも タネも まとめて", "たべちゃうぞ〜!!"]] },
+    obakeEnd: { name: "おばけフラワー", col: "#c81a4a", up: 50, pages: [["げふっ… タネで", "おなか いっぱい…"], ["おなか いっぱいに なったら", "また ねむく… ふわぁ〜…"]] },
     tankerEnd: { name: "タンカー", col: "#4a6a2a", up: 40, pages: [["じ、じぶんの たまに", "やられたで あります〜…"], ["こうさん! こうさんで あります!", "門を あけるで あります…"]] },
     djEnd: { name: "DJ", col: "#d83a3a", up: 20, pages: [["ま、まいったゼ…", "おまえ、いい リズム してるゼ!"], ["きに いった! 駅まで", "オレさまが のせてやるゼ!"]] },
     metalShip: { name: "クレインぐんの かいしゅうき", col: "#c85a1a", up: 0, above: true, pages: [["メタルポポを かいしゅう する!"], ["クレインさまの きちで なおすのだ。", "おぼえていろ、ポポ!!"]] },
@@ -3508,6 +3515,7 @@
     if (L.rows <= 14) { L.camY = 0; return; }
     let want = clampCamY(player.y + player.h / 2 - H * 0.55);
     if (L.kawa && player.x < L.kawa.falls.x * TILE) want = 0; // 滝の 上の 川では 下を 見せない
+    if (L.obake && player.x > 54 * TILE) want = 0; // 6-6 の 上の 森は ふつうの 高さで 見せる
     L.camY += (want - L.camY) * 0.12;
     L.camY = clampCamY(L.camY);
   }
@@ -3795,6 +3803,7 @@
           if (L.zudons.length) iseki.update(dt);
           if (L.train) train.update(dt);
           if (L.kichi) kichi.update(dt);
+          if (L.obake) obake.update(dt);
           if (L.sun) updateSun(dt);
           if (L.ride) updateRide(dt);
           if (L.dog) dog.update(dt);
@@ -4815,6 +4824,7 @@
     if (L.metal) metal.drawHud();
     if (L.train) train.drawHud();
     if (L.kichi) kichi.drawHud();
+    if (L.obake) obake.drawHud();
     if (L.ride) goro.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
@@ -4854,6 +4864,7 @@
     if (L.kawa) kawa.drawFar();
     if (L.train) train.drawFar();
     if (L.kichi) kichi.drawFar();
+    if (L.obake) obake.drawFar();
     if (L.iseki) iseki.drawFar();
     drawDeco();
     drawTiles();
@@ -4864,6 +4875,7 @@
     if (L.kawa) kawa.draw();
     if (L.train) train.draw();
     if (L.kichi) kichi.draw();
+    if (L.obake) obake.draw();
     if (L.zudons.length) iseki.draw();
     if (L.world === 6) jungle.drawBack();
     if (L.senya) senya.drawBack();

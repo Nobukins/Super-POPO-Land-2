@@ -482,6 +482,7 @@
         R(ctx, x - 20, y - 30, 3, 28, O); R(ctx, x - 16, y - 30, 3, 28, O); ell(ctx, x - 17, y - 33, 5, 4, O); ell(ctx, x - 17, y - 33, 4, 3, "#c8d0e0");
         ctx.drawImage(window.PopoChars.img("tanker", 0), Math.round(x - 11), Math.round(y - 25 + Math.floor(t * 6) % 2), 36, 25);
       }
+      else if (world === 6 && i === 5) env.obake(x, y, t); // 6-6: おばけフラワー
       A.drawText(ctx, world + "-" + (i + 1), x, y + 6, "#ffffff", { align: "center", outline: O });
     }
     function label(s, x, y, c, align = "left") {
