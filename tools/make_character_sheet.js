@@ -109,7 +109,7 @@ const ROOT = path.join(__dirname, "..");
     lev("3-6"); D("アイスキング", () => g("drawIceKing")({ maxHp: 3, hp: 3, t: 0, state: "fly", facing: -1, flash: 0, vx: 0, vy: 0, x: 160, y: 80, w: 48, h: 48 }, 190, 110));
     lev("4-6"); D("ギラミッド", () => { Object.assign(G.level.gira, { state: "rest", x: 160, y: 120, t: 0 }); E.gira("draw")(); });
     lev("5-3"); D("ゴロゴロ大王", () => E.goro("drawFoe")({ type: "G", hp: 95, max: 95, t: 1, st: "hover", s: 1, x: 150, y: 80, hitT: 0 }, 150, 80));
-    lev("5-6"); D("メタルポポ", () => { Object.assign(G.level.metal, { state: "rest", x: 160, y: 120, t: 0, face: 1 }); G.level.metal.d.traps = []; E.metal("draw")(); });
+    lev("5-6"); D("メタルポポ", () => { Object.assign(G.level.metal, { state: "rest", x: 160, y: 120, t: 0, face: 1 }); G.level.metal.d.traps = []; E.metal("draw")(); }); D("クレインぐんの\nかいしゅうき", () => { ctx.save(); ctx.translate(100, 60); ctx.scale(2, 2); E.metal("drawShip")(66, 4, 0.05); ctx.restore(); });
     C("クレイン", "crane");
     S("これから ゲームに 出てくる キャラ", "#ffd23a");
     C("トゲキング", "togeking"); C("キングメテオ2", "meteo2"); C("DJ", "dj"); C("ゼロツー", "zerotwo"); C("タンカー", "tanker");

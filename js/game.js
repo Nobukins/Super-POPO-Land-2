@@ -215,7 +215,7 @@
   // ---- 5-6 の かみなりと ボス メタルポポ (js/metal.js)
   const metal = window.PopoMetal.create({
     ctx, W, H, A, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
-    fn: { setTile, sparkle, puff, addCoin, addScore, hurt, overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a) },
+    fn: { setTile, sparkle, puff, addCoin, addScore, hurt, overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), krain: (...a) => dog.krain(...a) },
   });
   // ギラミッドを たおした: まちに 水が もどる ムービー → さばくの マップ
   function startGiraEnd(k) {
@@ -1450,6 +1450,7 @@
       ["ポポ ヲ ロックオン!!", "ドリルデ コナゴナ ダ!"],
     ] },
     metalEnd: { name: "メタルポポ", col: "#5a6484", up: 66, pages: [["ビリ… ビリビリ… ジブンノ", "カミナリデ… デンチギレ…"]] },
+    metalShip: { name: "クレインぐんの かいしゅうき", col: "#c85a1a", up: 0, above: true, pages: [["メタルポポを かいしゅう する!"], ["クレインさまの きちで なおすのだ。", "おぼえていろ、ポポ!!"]] },
     giraEnd: { name: "ギラミッド", col: "#a87810", up: 56, pages: [["グオオ… オナカガ…", "ミズガ アフレルウウ〜!!"]] },
   });
   function bossTalk(id, body, onEnd) { L.bossTalk = { ...BOSS_TALK[id], body, onEnd, i: 0, t: 0 }; }
@@ -1470,7 +1471,7 @@
   }
   function drawBossTalk() {
     const B = L.bossTalk, b = B.body, x = b.x + b.w / 2 - L.cam;
-    drawSayBubble([B.name, ...B.pages[B.i]], x, b.y - B.up, B.col, false, x);
+    drawSayBubble([B.name, ...B.pages[B.i]], x, b.y - B.up, B.col, !!B.above, x);
     if (B.t > 0.6 && Math.floor(B.t * 3) % 2 === 0) A.drawText(ctx, "A", x + 26, b.y - B.up + 38, "#ffd23a", { align: "center", outline: A.OUTLINE });
   }
 
@@ -3706,6 +3707,7 @@
       Snd.play("pause");
       if (game.paused) Snd.stopMusic();
       else if (L.gira && !["wait", "done", "defeat"].includes(L.gira.state)) Snd.playMusic("gira");
+      else if (L.metal && L.metal.ship) { /* かいしゅうきが 来ている 間は しずか */ }
       else if (L.metal && !["wait", "done", "defeat"].includes(L.metal.state)) Snd.playMusic("metal");
       else if (L.ride && L.ride.bossOn) Snd.playMusic("boss");
       else if ((L.boss && L.boss.state !== "dying") || (L.king && L.king.state !== "wait" && L.king.state !== "defeat")) Snd.playMusic("boss");

@@ -1,6 +1,6 @@
 // ポポくもむら (ワールド 5 ポポそらじまの 村)
 // 5-1 を クリアすると、マップの 5-2 から ↑ で 行ける。雲の 上に うかぶ 村。
-// 5-3 の あと: 白い 雲に もどった ゴロゴロ大王が すんでいる。5-6 の あと: かみなりが やんで にじが 出る。メタルポポも 村で はたらく
+// 5-3 の あと: 白い 雲に もどった ゴロゴロ大王が すんでいる。5-6 の あと: かみなりが やんで にじが 出る
 // あそび: ぽよんぽよん はずむ 雲で ほしのかけらを 5 こ あつめる (はじめの 1 回は 3UP)。ふうせんを もらうと ふわふわ とべる
 // 左はしか 右はしまで 歩くと マップへ もどる。
 // 使い方 (game.js から): const s = PopoKumomura.create({ ctx, W, H, A, Input, Snd, gift })
@@ -29,11 +29,9 @@
     { x: 1086, range: 0, kind: "pata", name: "パタの カップル", // むらさきの パタと、ピンクの パタ (メス)
       talk: [{ n: "パタ (メス)", s: "パタパタ〜♪\nわたしたち、\nラブラブなの！" }, { n: "パタ", s: "て、てれるパタ…\nでも だいすきパタ！" }, { n: "パタ (メス)", s: "かみなりが やんだら、\nふたりで にじを\n見に いきたいな〜。" }],
       clear: [{ n: "パタ (メス)", s: "見て、にじよ！\nとっても きれい〜！" }, { n: "パタ", s: "き、きみの ほうが\nきれいパタ…！" }, { n: "パタ (メス)", s: "きゃー！\nてれちゃうわ！" }] },
-    { x: 1150, range: 0, kind: "metal", from: 6, name: "メタルポポ",
-      talk: ["ガガガ… デンチ ヲ\nカエテ モラッタ。", "イマハ 村ノ デンキ ヲ\nツクッテ イル。", "ポポ… アリガトウ。\nガガガ。"] },
     { x: 1212, range: 0, pal: { 0: "#d0d8e8", 2: "#8090b0" }, gear: "lincoln", name: "村の 長",
       talk: ["わしが 村の 長じゃ。", "5-6の おしろには\nメタルポポが おる。\nふんでも カキーンじゃ。", "じゃが 金ぞくは\nかみなりを ひきよせる。\nよーく かんがえるのじゃ！"],
-      clear: ["ポポよ、よくぞ\nかみなりを とめてくれた！", "あの メタルポポも\nなおして やったら、\nいい やつ じゃったわい。"] },
+      clear: ["ポポよ、よくぞ\nかみなりを とめてくれた！", "メタルポポは\nクレインぐんの ひこうきに\nつれて いかれた そうじゃ。", "また どこかで\nあうかも しれんのう…"] },
   ];
 
   const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -72,7 +70,7 @@
         else if (get("popo2.kumogift") !== "1") { set("popo2.kumogift", "1"); st.given = true; env.gift(); Snd.play("oneup"); lines = ["わあ、5こ ぜんぶ！\nポポ、すごーい！", "おれいに これ あげる！\nポポが 3人 ふえたポ！"]; }
         else lines = ["ほしのかけら キラキラ〜！\nありがとうポ！"];
       }
-      st.talk = { who: n, name: n.name, lines, i: 0, x: n.cx, up: n.kind === "metal" ? 26 : n.kind ? 16 : 0 };
+      st.talk = { who: n, name: n.name, lines, i: 0, x: n.cx, up: n.kind ? 16 : 0 };
     }
 
     function update(dt, tap) {
@@ -234,15 +232,6 @@
         ctx.drawImage(he, Math.round(sx + 19 - near * 5 - 16), Math.round(GROUND - 26 - b * (1 - near) - 16), 32, 32);
         for (let k = 0; k < 3; k++) { const u = (st.t * 0.4 + k / 3) % 1; ctx.globalAlpha = 1 - u; heart(sx - 2 + Math.sin(u * 6 + k * 2) * 7, GROUND - 46 - u * 26, 2); ctx.globalAlpha = 1; }
         if (near > 0.5) heart(sx - 2, GROUND - 52, 4);
-        return;
-      }
-      if (n.kind) {
-        const im = window.PopoChars.img("metalpopo", Math.floor(st.t * 6) % 2, n.face < 0);
-        const y = GROUND - im.height + 3;
-        if (n.kind === "metal") { // でんきの まち灯り に つながっている
-          line(sx + 12, GROUND - 30, sx + 34, GROUND - 44, 1, O); ell(sx + 34, GROUND - 50, 14, 14, "rgba(255,240,140,0.3)"); R(sx + 33, GROUND - 44, 3, 48, O); ell(sx + 34, GROUND - 50, 6, 6, O); ell(sx + 34, GROUND - 50, 5, 5, Math.floor(st.t * 9) % 12 ? "#fff29a" : "#ffffff");
-        }
-        ctx.drawImage(im, Math.round(sx - im.width / 2), Math.round(y));
         return;
       }
       const walk = n.range && !(st.talk && st.talk.who === n), name = walk ? (n.face > 0 ? "walk_right" : "walk_left") + (Math.floor(st.t * 6) % 2 ? 1 : 2) : "idle";
