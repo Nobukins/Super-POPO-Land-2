@@ -1391,6 +1391,37 @@
     b.goal(171); b.set(171, 29, G); b.set(171, 11, T.HARD);
   }
 
+  // 走る 電車の 上 (js/train.js)。車両は 地面の タイルで、絵は 電車が 上から かく
+  function levelTrain(b) {
+    const cars = [];
+    const car = (x0, x1, top, kind, falls) => { b.fill(x0, top, x1, 11, T.GROUND); cars.push({ x0, x1, top, kind, falls }); };
+    b.start = { x: 3, y: 10 };
+    b.ground(0, 13);
+    b.tip(6, 10, ["走る 電車の やねを わたるポ!", "線路に おちたら アウトだポ!"]);
+    car(14, 30, 10, "pass"); b.coins(19, 8, 3); b.enemy("gumi", 23, 9); b.enemy("kara", 28, 9);
+    car(33, 46, 9, "box"); b.row(37, 5, "?P?");
+    b.tip(35, 7, ["みどりの えだが とんでくるポ!", "しゃがんで よけるポ!"]);
+    car(49, 67, 10, "green"); b.coins(53, 9, 3); b.coins(60, 9, 3);
+    // 音ぷの 足ば: ピンクと 水いろが 4 拍ごとに 入れかわる
+    b.coins(70, 7, 2); b.coins(75, 7, 2); b.coins(80, 7, 2);
+    car(84, 97, 10, "pass"); b.checkpoint(85, 8);
+    b.tip(88, 8, ["スピーカーに のると", "ドン! で 高く とべるポ!"]);
+    car(98, 111, 5, "cont"); b.coins(101, 3, 4); b.enemy("toge", 107, 4);
+    // トンネル
+    car(114, 137, 10, "tank"); b.checkpoint(115, 8); b.enemy("gumi", 121, 9); b.coins(125, 9, 3); b.coins(132, 9, 3);
+    b.coins(140, 6, 2); b.coins(145, 5, 2); b.coins(150, 6, 2);
+    // くずれる 橋: 後ろの 車両から おちていく
+    car(158, 170, 10, "pass", true); b.checkpoint(159, 8); b.coins(165, 9, 3);
+    car(173, 183, 9, "box", true); b.enemy("gumi", 180, 8); car(186, 196, 10, "green", true); b.coins(190, 9, 3); car(199, 208, 8, "cont", true); b.coins(202, 6, 3);
+    // DJ と リズム たいけつ
+    car(212, 228, 11, "flat"); cars[cars.length - 1].last = true; b.checkpoint(212, 9);
+    b.row(214, 7, "P");
+    for (let k = 0; k < 11; k++) b.coins(244 + k * 4, k > 3 && k < 8 ? 3 : 6, 2);
+    b.ground(292, 315); b.coins(296, 9, 3); b.goal(303);
+    b.train = { cars, speakers: [{ x: 96, y: 10 }], gates: [{ x0: 49, x1: 64, top: 10 }, { x0: 116, x1: 134, top: 10 }], tunnel: [113, 139], bridge: [157, 210], gap: [258, 274], dj: { x0: 212, x1: 228 }, end: 292,
+      notes: [{ x: 69, y: 10, w: 4, c: 0 }, { x: 74, y: 10, w: 4, c: 1 }, { x: 79, y: 10, w: 4, c: 0 }, { x: 139, y: 9, w: 4, c: 1 }, { x: 144, y: 8, w: 4, c: 0 }, { x: 149, y: 9, w: 4, c: 1 }, { x: 154, y: 10, w: 3, c: 0 }] };
+  }
+
   function levelReef(b) {
     b.map([
       "..............................................................................................................",
@@ -1469,6 +1500,7 @@
     { name: "6-1", title: "TSUTA JUNGLE", jp: "ツタで ビューン!", theme: "jungle", width: 230, time: 400, music: "jungle", world: 6, build: levelTsuta },
     { name: "6-2", title: "WANICAR RIVER", jp: "ワニカーの 川くだり", theme: "jungle", width: 246, rows: 48, time: 400, music: "kawa", world: 6, build: levelKawa },
     { name: "6-3", title: "ZUDON RUINS", jp: "ズドン! いせきの とう", theme: "iseki", width: 184, rows: 32, time: 500, music: "iseki", world: 6, build: levelIseki },
+    { name: "6-4", title: "DJ JUNGLE TRAIN", jp: "DJの ジャングル トレイン", theme: "jungle", width: 316, time: 400, music: "dj", world: 6, build: levelTrain },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1524,6 +1556,7 @@
       zudons: b.zudons,
       iseki: b.iseki || null, // 6-3 の いせき
       goalRows: b.goalRows || 0,
+      train: b.train || null, // 6-4 の 電車
       sunMagic: !!def.sunMagic,
       blizzard: !!def.blizzard,
       gate: b.gate || null,

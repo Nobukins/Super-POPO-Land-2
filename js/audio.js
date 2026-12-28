@@ -404,6 +404,15 @@
         "C3 . . C3 . . G2 . D3 . . D3 . . A2 . F2 . . F2 G2 . G2 . E2 . E2 . A2 . A2 .",
       drums: "k . h . s . h k k . h . s . k h",
     },
+    // 6-4 DJの トレイン: ドン・ドンと ビートの きいた ファンキーな 曲
+    dj: {
+      bpm: 150,
+      lead: "A4 . A4 C5 . A4 D5 . E5 . D5 C5 . A4 G4 . A4 . A4 C5 . A4 E5 . G5 - E5 . D5 C5 . . " +
+        "F5 . F5 E5 . D5 C5 . D5 . E5 G5 . E5 D5 . C5 . D5 E5 . A4 . C5 A4 - - . A5 G5 E5 .",
+      bass: "A2 . A3 . A2 A2 . A3 A2 . A3 . G2 . G3 . A2 . A3 . A2 A2 . A3 C3 . C4 . G2 . G3 . " +
+        "F2 . F3 . F2 F2 . F3 G2 . G3 . G2 G2 . G3 A2 . A3 . A2 A2 . A3 A2 . A3 . E2 . E3 .",
+      drums: "k h s h k h s h k h s h k k s h",
+    },
     // ポポジャングルの マップ: ポコポコ たいこの たんけんの 曲
     jungleMap: {
       bpm: 124,
@@ -773,5 +782,7 @@
     toggleMute() { setMuted(!muted); return muted; },
     get muted() { return muted; },
     get music() { return current ? current.name : null; },
+    // いま なっている 曲の なん拍目か (なっていなければ null)。6-4 の DJ トレインが つかう
+    beat(name) { return current && current.name === name && ac && ac.state === "running" ? (current.step - (current.nextTime - ac.currentTime) * current.song.bpm / 30) / 2 : null; },
   };
 })();

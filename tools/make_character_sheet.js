@@ -98,7 +98,7 @@ const ROOT = path.join(__dirname, "..");
 
     S("ワールド6 ポポジャングル", "#6ad870");
     C("ジェットカラ", "jetkara");
-    C("ズドンブロック", "zudon");
+    C("ズドンブロック", "zudon"); C("DJ", "dj");
     D("はらぺこワニカー", im(E.kawa("waniImg")(true, 0)));
     D("おおワニカー", () => { const m = E.kawa("waniImg")(true, 8); ctx.drawImage(m, 60, 40, m.width * 3, m.height * 3); });
 
@@ -112,7 +112,7 @@ const ROOT = path.join(__dirname, "..");
     lev("5-6"); D("メタルポポ", () => { Object.assign(G.level.metal, { state: "rest", x: 160, y: 120, t: 0, face: 1 }); G.level.metal.d.traps = []; E.metal("draw")(); }); D("クレインぐんの\nかいしゅうき", () => { ctx.save(); ctx.translate(100, 60); ctx.scale(2, 2); E.metal("drawShip")(66, 4, 0.05); ctx.restore(); });
     C("クレイン", "crane");
     S("これから ゲームに 出てくる キャラ", "#ffd23a");
-    C("トゲキング", "togeking"); C("キングメテオ2", "meteo2"); C("DJ", "dj"); C("ゼロツー", "zerotwo"); C("タンカー", "tanker");
+    C("トゲキング", "togeking"); C("キングメテオ2", "meteo2"); C("ゼロツー", "zerotwo"); C("タンカー", "tanker");
 
     // ---------------------------------------------------------------- 村の みんな
     const still = (n) => ({ ...n, cx: 190, range: 0, face: -1, lying: false });

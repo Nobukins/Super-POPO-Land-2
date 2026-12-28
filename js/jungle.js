@@ -197,7 +197,7 @@
     function drawFront() { // ツタを にぎる 手、上の はっぱの かげ
       const L = env.L, p = env.player;
       if (p.vine && !p.hidden) { const [x, y] = at(p.vine, p.vineS); for (const d of [-2, 3]) { R(x - L.cam - 4, y + d - 3, 9, 4, O); R(x - L.cam - 3, y + d - 2, 7, 2, "#ff9ad0"); } }
-      const cam = L.cam * 1.15, t = fn.frame() / 60;
+      const cam = (L.cam + (L.train ? L.train.dist : 0)) * 1.15, t = fn.frame() / 60;
       for (let k = Math.floor(cam / 34) - 1; k < (cam + W) / 34 + 1; k++) { const x = k * 34 - cam, h = ((k * 37) % 11 + 11) % 11, s = Math.sin(t + k); ell(x + 10, 11, 22, 6 + h * 0.35, "#0e3a24"); ell(x + 8 + s, 8, 18, 5 + h * 0.3, "#17512f"); }
     }
     return { init, hang, update, moveFoe, stomped, drawFoe, drawBack, drawFront };
