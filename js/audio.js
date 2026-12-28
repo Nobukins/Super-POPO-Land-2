@@ -386,6 +386,15 @@
         "F2 . F2 . C3 . F2 . C3 . C3 . G3 . C3 . D3 . D3 . A3 . D3 . E3 . E3 . A2 . A2 .",
       drums: "k h k s k k s h",
     },
+    // 6-2 ワニカーの 川くだり: ザブザブ ながれる、いそがしい 曲
+    kawa: {
+      bpm: 168,
+      lead: "D5 . F5 G5 A5 - G5 F5 G5 . A5 . D5 - - . F5 . A5 Bb5 C6 - Bb5 A5 G5 . F5 . G5 - - . " +
+        "A5 . A5 D6 . C6 A5 . Bb5 . Bb5 A5 . G5 F5 . E5 . G5 . Bb5 A5 G5 E5 F5 . E5 . D5 - - .",
+      bass: "D2 D3 A2 D3 D2 D3 A2 D3 G2 G3 D3 G3 D2 D3 A2 D3 F2 F3 C3 F3 F2 F3 C3 F3 C2 C3 G2 C3 C2 C3 G2 C3 " +
+        "D2 D3 A2 D3 F2 F3 A2 F3 Bb2 Bb3 F3 Bb3 G2 G3 D3 G3 C2 C3 G2 C3 E2 E3 G2 E3 A2 A3 E3 A3 D2 A2 D3 .",
+      drums: "k h s h k h s s",
+    },
     // ポポジャングルの マップ: ポコポコ たいこの たんけんの 曲
     jungleMap: {
       bpm: 124,

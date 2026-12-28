@@ -120,6 +120,7 @@
       town: w === 5 ? { title: "POPO KUMOMURA", jp: "雲の 上の 村", hint: "↑: ポポくもむら" } : null, // js/kumomura.js
       world: w, ctx, W, H, A, Input, Snd, stages: Levels.worldInfo(w),
       popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
+      wani: (open) => kawa.waniImg(true, open),
       crane: (t) => window.PopoChars && PopoChars.img("crane", Math.floor(t * 2) % 2),
     });
   }
@@ -237,6 +238,9 @@
   // ---- ジャングルの ツタ・はっぱ・ジェットカラ (js/jungle.js)
   const jungle = window.PopoJungle.create({ ctx, W, H, A, Input, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { puff, debris, tileAt, setTile, overlapsSolid, collectCoins, isSolid: (t) => isSolid(t), frame: () => game.frame } });
+  // ---- 6-2 ワニカーの 川くだり (js/kawa.js)
+  const kawa = window.PopoKawa.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { puff, addScore, hurt, stompBounce, overlapsSolid, sayBubble: (lines, x, y) => drawSayBubble(lines, x, y, "#7a3ac8", false, x) } });
   // ---- 5-3 の かみなり雲と ゴロゴロ大王 (js/goro.js)
   const goro = window.PopoGoro.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { puff, addCoin, hurt, tileAt, isSolid: (t) => isSolid(t), overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), shake: (s) => { L.shake = s; } } });
@@ -441,6 +445,7 @@
     L.senya = lv.senya ? senya.init(lv, fromCheckpoint && game.checkpoint !== null ? game.checkpoint : 0) : null;
     L.winds = lv.winds || []; L.vanes = lv.vanes || []; // 風 (js/sora.js)
     jungle.init(lv); // ツタ (js/jungle.js)
+    kawa.init(lv); // 6-2 の 川 (js/kawa.js)
     yusou.init(lv); // 5-5 の 大ゆそうき (js/yusouki.js)
     dog.init(lv); // 5-4 の 飛行機たち (js/dogfight.js)
     L.gira = lv.gira ? gira.init(lv) : null;
@@ -3482,7 +3487,8 @@
   function clampCamY(y) { return Math.max(0, Math.min(y, L.rows * TILE - H)); }
   function updateCameraY() {
     if (L.rows <= 14) { L.camY = 0; return; }
-    const want = clampCamY(player.y + player.h / 2 - H * 0.55);
+    let want = clampCamY(player.y + player.h / 2 - H * 0.55);
+    if (L.kawa && player.x < L.kawa.falls.x * TILE) want = 0; // 滝の 上の 川では 下を 見せない
     L.camY += (want - L.camY) * 0.12;
     L.camY = clampCamY(L.camY);
   }
@@ -3495,7 +3501,8 @@
       if (Math.abs(L.bossLock - L.cam) < 0.5) L.cam = L.bossLock;
       return;
     }
-    const target = player.x + player.w / 2 - W * 0.42 + player.facing * 12;
+    let target = player.x + player.w / 2 - W * 0.42 + player.facing * 12;
+    if (L.kawa && L.kawa.big && L.kawa.big.state !== "stop") target -= 72; // おおワニカーが 見える ように
     // 前方向はすぐ追従、戻りはゆっくり
     const want = clampCam(target);
     L.cam += (want - L.cam) * (want > L.cam ? 0.2 : 0.06);
@@ -3764,6 +3771,7 @@
           if (L.senya) senya.update(dt);
           if (L.world >= 5) sora.update(dt);
           if (L.world === 6) jungle.update(dt);
+          if (L.kawa) kawa.update(dt);
           if (L.sun) updateSun(dt);
           if (L.ride) updateRide(dt);
           if (L.dog) dog.update(dt);
@@ -4015,7 +4023,7 @@
       ctx.fillStyle = c;
       ctx.fillRect(0, i * bandH, W, bandH);
     });
-    const pY = L.rows > 14 ? Math.round((L.rows * TILE - H - L.camY) * 0.15) : 0; // 高い ところでは 山が 下に 見える
+    const pY = L.rows > 14 && !L.kawa ? Math.round((L.rows * TILE - H - L.camY) * 0.15) : 0; // 高い ところでは 山が 下に 見える
     for (const layer of bg.layers) {
       const off = Math.floor(L.cam * layer.par) % layer.c.width;
       for (let x = -off; x < W; x += layer.c.width) ctx.drawImage(layer.c, x, layer.y + pY);
@@ -4074,7 +4082,7 @@
         switch (t) {
           case T.GROUND: {
             const above = cy > 0 ? L.tiles[(cy - 1) * L.cols + cx] : T.GROUND;
-            img = above !== T.GROUND && !(above >= T.SLOPE_U && above <= T.SLOPE_D2L) ? ts.groundTop : ts.ground;
+            img = above !== T.GROUND && above !== T.LAVA && !(above >= T.SLOPE_U && above <= T.SLOPE_D2L) ? ts.groundTop : ts.ground;
             break;
           }
           case T.BRICK: case T.MULTI: img = ts.brick; break;
@@ -4817,12 +4825,14 @@
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
     if (L.camY) ctx.translate(0, -Math.round(L.camY));
     if (L.gira) gira.drawBack();
+    if (L.kawa) kawa.drawFar();
     drawDeco();
     drawTiles();
     for (const w of L.warps) if (w.side) drawSidePipe(w);
     drawNises();
     drawSwitches();
     drawLifts();
+    if (L.kawa) kawa.draw();
     if (L.world === 6) jungle.drawBack();
     if (L.senya) senya.drawBack();
     drawItems();
@@ -4843,6 +4853,7 @@
     for (const a of L.awas) if (!a.ride) drawAwa(a);
     if (L.bake) drawBake();
     drawPlayer();
+    if (L.kawa) kawa.drawFront();
     if (L.world === 6) jungle.drawFront();
     if (L.senya) senya.drawFront();
     if (L.bossTalk) drawBossTalk();

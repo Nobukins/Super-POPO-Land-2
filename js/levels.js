@@ -1306,6 +1306,42 @@
     b.goal(221);
   }
 
+  function levelKawa(b) {
+    // 上の 川は 12〜13 だん目。滝の 下は 46 だん目から
+    const river = (x0, x1) => { b.fill(x0, 12, x1, 13, T.LAVA); b.fill(x0, 14, x1, 47, T.GROUND); };
+    const beam = (x) => { b.fill(x, 9, x + 1, 9, T.HARD); b.kawa.beams.push({ x, y: 9 }); }; // ひくい えだ: しゃがむ か とびこえる
+    b.kawa = { falls: { x: 206, y1: 46 }, beams: [], logs: [
+      { x0: 17, x1: 70, speed: 62, wani: [{ at: 36, slot: 0.8 }, { at: 46, slot: 0.2 }, { at: 60, slot: 0.8 }] },
+      { x0: 85, x1: 141, speed: 70, wani: [{ at: 99, slot: 0.2 }, { at: 107, slot: 0.8 }, { at: 122, slot: 0.2 }, { at: 131, slot: 0.8 }] },
+      { x0: 156, x1: 221, speed: 78, chase: true, fall: true },
+    ] };
+    b.start = { x: 3, y: 10 };
+    b.ground(0, 16);
+    b.tip(7, 10, ["丸太に のって 川くだりだポ!", "ブクブクが 見えたら よけるポ!"]);
+    b.row(11, 8, "?P?");
+    river(17, 69);
+    b.coins(27, 8, 3); b.coins(31, 7, 3); b.coins(41, 8, 3); beam(53); b.coins(53, 7, 2); b.coins(64, 8, 3);
+    b.ground(70, 84);
+    b.checkpoint(72);
+    b.tip(76, 10, ["ひくい えだは しゃがむか", "ジャンプで とびこえるポ!"]);
+    b.enemy("jetkara", 81);
+    river(85, 140);
+    beam(94); b.coins(94, 7, 2); b.coins(103, 8, 3); beam(114); b.coins(114, 7, 2); b.coins(117, 8, 2); b.coins(129, 8, 3);
+    b.enemy("pata", 119, 4);
+    b.ground(141, 155);
+    b.checkpoint(143);
+    b.tip(147, 10, ["この 先に おおワニカーが いるポ!", "目が 光ったら 前へ にげるポ!"]);
+    b.row(150, 8, "?P?");
+    river(156, 205);
+    b.coins(166, 8, 3); beam(176); b.coins(176, 7, 2); b.coins(182, 8, 3); beam(191); b.coins(191, 7, 2); b.coins(198, 8, 4);
+    // 滝! コインを ひろいながら まっさかさま
+    for (let k = 0; k < 9; k++) b.coins(208 + [0, 1, 2, 3, 4, 3, 2, 1, 0][k], 18 + k * 3, 1);
+    b.fill(206, 46, 220, 47, T.LAVA);
+    b.ground(221, 245, 46);
+    b.coins(224, 43, 4);
+    b.goal(234);
+  }
+
   function levelReef(b) {
     b.map([
       "..............................................................................................................",
@@ -1382,6 +1418,7 @@
     { name: "5-5", title: "KRAIN AIR FORCE", jp: "クレインぐんの 大ゆそうき", theme: "sora", width: 236, time: 400, music: "yusou", world: 5, build: levelYusou },
     { name: "5-6", title: "THUNDER CASTLE", jp: "かみなりの お城", theme: "raijo", width: 168, time: 400, music: "raijo", world: 5, build: levelRaijo },
     { name: "6-1", title: "TSUTA JUNGLE", jp: "ツタで ビューン!", theme: "jungle", width: 230, time: 400, music: "jungle", world: 6, build: levelTsuta },
+    { name: "6-2", title: "WANICAR RIVER", jp: "ワニカーの 川くだり", theme: "jungle", width: 246, rows: 48, time: 400, music: "kawa", world: 6, build: levelKawa },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1427,6 +1464,7 @@
       forest: !!def.forest,
       dark: !!def.dark,
       senya: b.senya || null,
+      kawa: b.kawa || null, // 6-2 の 川くだり (js/kawa.js)
       gira: b.gira || null,
       metal: b.metal || null, // 5-6 の かみなりと メタルポポ (js/metal.js)
       winds: b.winds,

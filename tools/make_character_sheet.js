@@ -98,6 +98,8 @@ const ROOT = path.join(__dirname, "..");
 
     S("ワールド6 ポポジャングル", "#6ad870");
     C("ジェットカラ", "jetkara");
+    D("はらぺこワニカー", im(E.kawa("waniImg")(true, 0)));
+    D("おおワニカー", () => { const m = E.kawa("waniImg")(true, 8); ctx.drawImage(m, 60, 40, m.width * 3, m.height * 3); });
 
     // ---------------------------------------------------------------- ボス
     S("ポポランドIIの ボス", "#ff5a5a");
