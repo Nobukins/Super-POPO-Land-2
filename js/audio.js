@@ -251,6 +251,10 @@
     taiko0() { tone("sine", 150, ac.currentTime, 0.22, 0.6, sfxGain, 70); noise(ac.currentTime, 0.04, 0.12, sfxGain, 700); }, // もりむらの たいこ
     taiko1() { tone("sine", 260, ac.currentTime, 0.18, 0.55, sfxGain, 140); noise(ac.currentTime, 0.04, 0.12, sfxGain, 1200); },
     taiko2() { tone("sine", 420, ac.currentTime, 0.14, 0.5, sfxGain, 240); noise(ac.currentTime, 0.04, 0.12, sfxGain, 2000); },
+    bukubuku() { for (let i = 0; i < 6; i++) tone("sine", 240 + (i * 97) % 160, ac.currentTime + i * 0.12, 0.08, 0.16, sfxGain, 520); }, // 7-2
+    yu() { const t = ac.currentTime; noise(t, 0.5, 0.22, sfxGain, 2600); tone("sine", 260, t, 0.35, 0.22, sfxGain, 1100); },
+    achichi() { tone("square", 700, ac.currentTime, 0.07, 0.2, sfxGain, 1300); tone("square", 900, ac.currentTime + 0.08, 0.16, 0.2, sfxGain, 1900); noise(ac.currentTime, 0.12, 0.1, sfxGain, 4000); },
+    hone() { for (let i = 0; i < 4; i++) tone("square", 1100 - i * 160, ac.currentTime + i * 0.05, 0.04, 0.16, sfxGain); },
     gogogo() { for (let i = 0; i < 6; i++) { const t = ac.currentTime + i * 0.2; tone("sawtooth", 52 + (i % 2) * 9, t, 0.19, 0.3, sfxGain, 44); noise(t, 0.16, 0.12, sfxGain, 220); } }, // 7-1 の ふんか
     dokkan() { const t = ac.currentTime; noise(t, 0.9, 0.5, sfxGain, 420); tone("sine", 130, t, 0.6, 0.6, sfxGain, 34); tone("sawtooth", 90, t, 0.4, 0.25, sfxGain, 30); },
     iwa() { const t = ac.currentTime; noise(t, 0.16, 0.24, sfxGain, 500); tone("sine", 120, t, 0.16, 0.4, sfxGain, 50); },
@@ -399,6 +403,13 @@
       lead: "A4 . A4 C5 . A4 D5 - . C5 . A4 G4 . E4 . A4 . A4 C5 . E5 D#5 - . D5 . C5 A4 - . . F5 . F5 E5 . C5 F5 - . E5 . C5 A4 . C5 . E5 . D#5 E5 . B4 G#4 - . B4 . D5 C5 B4 A4 .",
       bass: "A2 A2 . A2 C3 . A2 . A2 A2 . A2 G2 . E2 . A2 A2 . A2 C3 . D3 . D#3 D3 . C3 A2 . G2 . F2 F2 . F2 A2 . F2 . F2 F2 . F2 G2 . A2 . E2 E2 . E2 G#2 . B2 . E3 D3 . B2 G#2 . E2 .",
       drums: "k h k k s h k h",
+    },
+    // 7-2 間けつせんの 谷: ポカポカ、はずむ 曲
+    onsen: {
+      bpm: 138,
+      lead: "C5 . E5 . G5 - A5 G5 . E5 . C5 D5 - . . E5 . G5 . A5 - C6 A5 . G5 . E5 G5 - . . F5 . A5 . C6 - A5 F5 . E5 . G5 C5 - . . D5 . F5 E5 . D5 . G4 A4 . B4 . C5 - . .",
+      bass: "C3 . G3 . C3 . G3 . A2 . E3 . A2 . E3 . C3 . G3 . C3 . G3 . E3 . B3 . G2 . D3 . F2 . C3 . F2 . C3 . C3 . G3 . A2 . E3 . D3 . A3 . G2 . D3 . G2 . B2 . C3 . G2 .",
+      drums: "k . h . s . h k",
     },
     // 6-2 ワニカーの 川くだり: ザブザブ ながれる、いそがしい 曲
     kawa: {

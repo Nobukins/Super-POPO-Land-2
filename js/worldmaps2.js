@@ -472,6 +472,12 @@
         R(ctx, x - 4 + sh, y - 20, 9, 2, "#ffd040"); for (let k = 0; k < 9; k++) R(ctx, x - 1 + Math.sin(k) * 1.5 + sh, y - 18 + k, 3, 1, k % 3 ? "#ff6a20" : "#ffd040");
         if (u < 0.55) for (let k = 0; k < 5; k++) { const v = Math.min(1, u / 0.5), d = (k - 2) * 9; R(ctx, x + d * v - 2, y - 21 - Math.sin(v * 2.6) * 17 + v * v * 8, 4, 4, O); R(ctx, x + d * v - 1, y - 20 - Math.sin(v * 2.6) * 17 + v * v * 8, 2, 2, k % 2 ? "#ffd040" : "#ff7a20"); }
       }
+      else if (world === 7 && i === 1) { // 7-2: ブシャー! お湯の 上に グミ
+        const u = (t * 0.4) % 1, h = u < 0.35 ? 0 : u < 0.45 ? (u - 0.35) * 200 : u < 0.88 ? 20 + Math.sin(t * 9) : (1 - u) / 0.12 * 20;
+        ell(ctx, x, y - 3, 8, 3, O); ell(ctx, x, y - 4, 7, 2, "#e8dcd0"); ell(ctx, x, y - 4, 4, 1, "#2a8aa8");
+        if (h > 1) { R(ctx, x - 4, y - 4 - h, 9, h, "#4ac0d8"); R(ctx, x - 2, y - 4 - h, 4, h, "#b8f4f8"); for (let k = -1; k < 2; k++) ell(ctx, x + k * 5, y - 4 - h, 4, 3, "#ffffff"); }
+        else for (let k = 0; k < 3; k++) ell(ctx, x - 4 + k * 4, y - 6 - ((t * 14 + k * 3) % 7), 1, 1, "#c8f8f8");
+      }
       else if (world === 6 && i === 0) { // 6-1: ツタに ぶらさがる ターザンポポ
         const a = Math.sin(t * 2.2) * 0.6, ex = x + Math.sin(a) * 24, ey = y - 34 + Math.cos(a) * 24;
         R(ctx, x - 10, y - 37, 21, 4, O); R(ctx, x - 9, y - 36, 19, 2, "#a87040"); ell(ctx, x - 7, y - 37, 6, 3, "#2e8a42"); ell(ctx, x + 7, y - 37, 6, 3, "#3a9a4a"); line(ctx, x, y - 34, ex, ey, 3, O); line(ctx, x, y - 34, ex, ey, 1, "#6ad860");

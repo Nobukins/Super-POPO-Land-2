@@ -103,6 +103,11 @@ const ROOT = path.join(__dirname, "..");
     D("はらぺこワニカー", im(E.kawa("waniImg")(true, 0)));
     D("おおワニカー", () => { const m = E.kawa("waniImg")(true, 8); ctx.drawImage(m, 60, 40, m.width * 3, m.height * 3); });
 
+    S("ワールド7 ポポかざん", "#ff8a4a");
+    D("ホネウオ", () => { lev("7-2"); G.level.cam = 0; E.onsen("drawFish")({ x: 190, y: 100, row: 90, dir: -1, t: 0.1, a: 0, st: "jump" }); });
+    { const yu = (pal, n) => () => { ctx.drawImage(A.popoFrame("idle", "yu" + n, pal), 174, 84, 32, 32); E.onsen("towel")(190, 84); }; D("おんせんの ポポ", yu({ 0: "#7ac8ff", 2: "#3a7ac8" }, "blue")); D("おんせんの ポポ", yu({ 0: "#ffe06a", 2: "#d09a20" }, "yellow")); }
+    D("おんせんの グミ", () => { ctx.drawImage(A.buildEnemies(undefined).gumi[0].l, 182, 92); E.onsen("towel")(190, 91); });
+
     // ---------------------------------------------------------------- ボス
     S("ポポランドIIの ボス", "#ff5a5a");
     { const k = A.gumiKingFrames(); D("グミキング", () => { ctx.drawImage(k[0].walk1.l, 160, 90, 64, 64); }); }

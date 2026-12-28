@@ -46,7 +46,7 @@
 
   // ------------------------------------------------------------ 共通アセット
   // ステージのテーマで敵の見た目が変わる (毒沼 / 溶岩城)
-  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", obake: "obake", icecave: "snow", yama: "snow", volcano: "lava" };
+  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", obake: "obake", icecave: "snow", yama: "snow", volcano: "lava", onsen: "lava" };
   const enemyArtSets = {};
   const enemyArtFor = (theme) => {
     const v = ENEMY_VARIANT[theme] || "normal";
@@ -274,6 +274,9 @@
   // ---- 7-1 ふんかの 山みち (js/funka.js)
   const funka = window.PopoFunka.create({ ctx, W, H, A, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, killEnemy, debris, tileAt, setTile, isSolid: (t) => isSolid(t) } });
+  // ---- 7-2 間けつせんの 谷 (js/onsen.js)
+  const onsen = window.PopoOnsen.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, killEnemy, addScore, stompBounce, oneUp, gumi: () => enemyArtFor("normal").gumi[0].l } });
   // ---- 5-3 の かみなり雲と ゴロゴロ大王 (js/goro.js)
   const goro = window.PopoGoro.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { puff, addCoin, hurt, tileAt, isSolid: (t) => isSolid(t), overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), shake: (s) => { L.shake = s; } } });
@@ -483,6 +486,7 @@
     iseki.init(lv); // ズドンブロック (js/iseki.js)
     train.init(lv); // 6-4 の 電車 (js/train.js)
     funka.init(lv); // 7-1 の ふんか (js/funka.js)
+    onsen.init(lv); // 7-2 の 間けつせん (js/onsen.js)
     kichi.init(lv); // 6-5 の きち (js/kichi.js)
     obake.init(lv); // 6-6 の おばけフラワー (js/obake.js)
     yusou.init(lv); // 5-5 の 大ゆそうき (js/yusouki.js)
@@ -3827,6 +3831,7 @@
           if (L.zudons.length) iseki.update(dt);
           if (L.train) train.update(dt);
           if (L.funka) funka.update(dt);
+          if (L.onsen) onsen.update(dt);
           if (L.kichi) kichi.update(dt);
           if (L.obake) obake.update(dt);
           if (L.sun) updateSun(dt);
@@ -4192,7 +4197,7 @@
   ];
   function drawTip(tp, cam, bubble) {
     ctx.font = PRO_FONT;
-    const name = "ぼうけんしゃの ポポ";
+    const name = tp.bath ? "おんせんの ポポ" : "ぼうけんしゃの ポポ";
     const lines = [name, ...tp.lines];
     const tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
     const w = Math.ceil(tw) + 12, h = lines.length * 13 + 6;
@@ -4207,6 +4212,7 @@
     const k = tp.x % TIP_POPOS.length;
     const flip = player.x + player.w / 2 < tp.x * TILE + 8;
     const bob = Math.floor(game.frame / 30) % 2;
+    if (!bubble && tp.bath) return; // おんせんの ポポは js/onsen.js が かく
     if (!bubble) { ctx.drawImage(A.popoFrame("idle", "tip" + k, TIP_POPOS[k], flip), px - 16, gy - 32 + bob, 32, 32); return; }
     if (bubble === "dots") { // とおい ときは 小さな「…」
       const bx = px - 8, by = gy - 46;
@@ -4905,6 +4911,7 @@
     if (L.train) train.draw();
     if (L.kichi) kichi.draw();
     if (L.funka) funka.draw();
+    if (L.onsen) onsen.draw();
     if (L.obake) obake.draw();
     if (L.zudons.length) iseki.draw();
     if (L.world === 6) jungle.drawBack();
@@ -4930,12 +4937,13 @@
     if (L.kawa) kawa.drawFront();
     if (L.train) train.drawFront();
     if (L.kichi) kichi.drawFront();
+    if (L.onsen) onsen.front();
     if (L.world === 6) jungle.drawFront();
     if (L.senya) senya.drawFront();
     if (L.bossTalk) drawBossTalk();
     { // お話ちゅうは ふきだし、となりに いると「A」、ほかは「…」
       const near = nearTip();
-      for (const tp of L.tips) drawTip(tp, L.cam, tp === L.talk ? true : tp === near ? "a" : "dots");
+      for (const tp of L.tips) if (tp === L.talk || !(tp.bath && player.crouch)) drawTip(tp, L.cam, tp === L.talk ? true : tp === near ? "a" : "dots");
     }
     if (player.ski && !player.hidden) drawSkis();
     if (L.skis.length) drawSkiSigns();

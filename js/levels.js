@@ -1518,6 +1518,44 @@
       spots: [[37.5, 0], [62, 0], [95, 0], [99.6, 0.35], [104.2, 0.7], [122.5, 0]] };
   }
 
+  // 7-2: お湯の はしらに のって、谷を のぼる (js/onsen.js)
+  function levelOnsen(b) {
+    const G = (x0, x1, top) => b.fill(x0, top, x1, 43, T.GROUND), lake = (x0, x1, top) => b.fill(x0, top, x1, 43, T.LAVA);
+    const geysers = [], gey = (x, row, h, opt = {}) => geysers.push({ x, row, h, ...opt });
+    b.start = { x: 3, y: 38 }; b.goalRows = 14;
+    // 1. はじめての お湯エレベーター
+    G(0, 24, 40); b.tip(6, 38, ["ブクブク したら…", "ブシャー! お湯に のれば", "高く 上がれるポ!"]);
+    b.enemy("gumi", 13, 39); gey(17, 40, 6); b.coins(17, 32, 2); b.coins(17, 31, 2); gey(22, 40, 8.6, { off: 1.6 }); b.checkpoint(12, 38);
+    // 2. ホネウオの 池
+    G(25, 34, 33); b.checkpoint(26, 31); b.enemy("kara", 32, 32); b.row(28, 29, "?P?");
+    b.tip(33, 31, ["ようがんの 中を", "ほねの 魚が", "およいで いるポ!"]);
+    lake(35, 54, 36); G(35, 54, 42);
+    for (const x of [38, 44, 50]) b.fill(x, 35, x + 2, 41, T.HARD);
+    gey(44.5, 35, 5, { off: 1 }); b.coins(44, 28, 3); gey(50.5, 35, 7.6);
+    // 3. あちち地面と おんせん
+    G(55, 81, 29); b.checkpoint(56, 27);
+    b.tip(59, 27, ["赤い 地面は あちち!", "でも じっと してると", "高く とべるポ!"]);
+    b.fill(65, 24, 68, 24, T.HARD); b.row(66, 20, "S?"); b.coins(65, 23, 4); b.enemy("pata", 70, 24);
+    b.fill(72, 29, 80, 29, T.EMPTY);
+    b.deco.push({ kind: "tip", x: 73, y: 27, bath: true, lines: ["あ〜 いい湯だポ〜。", "↓で いっしょに", "あったまって いくポ〜。"] });
+    // 4. お湯から お湯へ とびうつる
+    G(81, 84, 29); b.checkpoint(83, 27); lake(85, 104, 33); G(85, 104, 42);
+    [87, 92, 97, 101.7].forEach((x, i) => { if (i < 3) b.fill(x, 32, x + 2, 41, T.HARD); gey(x, i < 3 ? 32 : 33, i < 3 ? 3.6 : 4.6, { w: 3, off: i % 2 ? 2.4 : 0, q: 0.5, hold: 2.6 }); b.coins(Math.floor(x), 25, 3); });
+    // 5. 大間けつせん!
+    G(105, 121, 29); b.checkpoint(106, 27); b.enemy("gumi", 112, 28);
+    b.tip(111, 27, ["この 下に でっかいのが", "いるポ! 上に のって", "まつんだポ!"]);
+    gey(116, 29, 18, { w: 4, big: true, q: 1.6, hold: 2.6 }); for (const y of [25, 22, 19, 16]) b.coins(117, y, 2);
+    b.fill(122, 12, 169, 43, T.GROUND);
+    // 6. 谷の 上
+    b.checkpoint(124, 10); b.enemy("kara", 134, 11); b.row(128, 8, "B?B");
+    b.fill(136, 7, 139, 7, T.HARD); b.row(137, 3, "??"); b.coins(136, 6, 4);
+    gey(144, 12, 5, { off: 1 }); b.coins(144, 5, 2); b.enemy("toge", 149, 11); b.coins(150, 9, 3);
+    b.goal(156);
+    b.onsen = { geysers, hot: [[62, 69, 29], [134, 141, 12]],
+      baths: [{ x0: 72, x1: 80, row: 29, folk: [[73, "popo", "blue"], [74.7, "popo", "yellow"], [79, "gumi"]] }],
+      fish: [{ x0: 35, x1: 38, row: 36, off: 1 }, { x0: 41, x1: 44, row: 36 }, { x0: 47, x1: 50, row: 36, off: 1.4 }, { x0: 100, x1: 105, row: 33, off: 1.5, still: true }] };
+  }
+
   function levelReef(b) {
     b.map([
       "..............................................................................................................",
@@ -1600,6 +1638,7 @@
     { name: "6-5", title: "TANKER BASE", jp: "しのびこめ! タンカーの きち", theme: "kichi", width: 266, time: 500, music: "kichi", world: 6, build: levelKichi },
     { name: "6-6", title: "OBAKE FLOWER", jp: "おきちゃった! おばけフラワー", theme: "jungle", width: 132, rows: 35, time: 500, music: "obake", world: 6, build: levelObake },
     { name: "7-1", title: "ERUPTION ROAD", jp: "ふんか! ようがんの 山みち", theme: "volcano", width: 186, rows: 30, time: 500, music: "funka", world: 7, build: levelFunka },
+    { name: "7-2", title: "GEYSER VALLEY", jp: "あちち! 間けつせんの 谷", theme: "onsen", width: 170, rows: 44, time: 500, music: "onsen", world: 7, build: levelOnsen },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1656,6 +1695,7 @@
       iseki: b.iseki || null, // 6-3 の いせき
       goalRows: b.goalRows || 0,
       train: b.train || null, // 6-4 の 電車
+      onsen: b.onsen || null, // 7-2 の 間けつせん
       funka: b.funka || null, // 7-1 の ふんか
       kichi: b.kichi || null, // 6-5 の きち
       obake: b.obake || null, // 6-6 の おばけフラワー

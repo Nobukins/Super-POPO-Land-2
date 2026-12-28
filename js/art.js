@@ -133,6 +133,16 @@
       pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
       lift: "#c88a4a", liftDark: "#6a3f1f",
     },
+    // 間けつせんの 谷 (7-2): むらさきの 夕やけと、白っぽい 岩
+    onsen: {
+      bands: ["#4a3a78", "#74509a", "#a86aa0", "#dc8a98", "#f8b898"],
+      ground: "#c8a890", groundDark: "#86685e", groundLight: "#ecd8c0",
+      top: "#5cc0b4", topDark: "#2a7a80", topLight: "#c0f4e0",
+      brick: "#d87a5a", brickDark: "#7a3428", brickLight: "#ffb898",
+      hard: "#b0a8b8", hardDark: "#625a70", hardLight: "#e4dcec",
+      pipe: "#5ac8f0", pipeDark: "#1a6a9a", pipeLight: "#c0f0ff",
+      lift: "#c0c0c8", liftDark: "#5a5a68",
+    },
     // ポポかざん (7-1〜): 夕やけより 赤い 空と、くろい 岩。あなは ようがん
     volcano: {
       bands: ["#4a1c3e", "#6e2844", "#96384a", "#c0504a", "#e87a4e"],
@@ -684,6 +694,19 @@
   }
 
   // 溶岩城: 奥を流れ落ちる溶岩の滝
+  function valleyLayer(k) { // 間けつせんの 谷: だんだんの 白い 岩と ゆげ
+    return paint(512, 224, (g, p, r) => {
+      const C = k ? ["#5a4478", "#8a6a9a", "#4a3868"] : ["#8a5a88", "#c08a9c", "#7a4e7c"];
+      for (let x = 0; x < 512; x++) {
+        const a = x / 512 * Math.PI * 2, raw = k ? 40 + Math.sin(a * 2) * 18 + Math.sin(a * 5 + 1) * 13 : 80 + Math.sin(a * 3 + 2) * 20 + Math.sin(a * 7) * 11, h = Math.round(raw / 9) * 9, y = 224 - h;
+        r(x, y, 1, h, C[0]); r(x, y, 1, 3, C[1]); for (let q = y + 9; q < 224; q += 9) r(x, q, 1, 2, hash(x >> 3, q) > 0.45 ? C[1] : C[2]);
+      }
+      for (let i = 0; i < (k ? 4 : 5); i++) { // とおくの ゆげ
+        const x = 40 + i * 104 + k * 38, b = 224 - (k ? 46 : 84); for (const lit of [0, 1]) for (let q = 0; q < 7; q++) { const rr = 3 + q * 1.5 - lit * 2, cx = x + Math.sin(q * 1.7 + i) * (2 + q) - lit, cy = b - q * 8 - lit * 2; for (let d = -Math.floor(rr); d <= rr; d++) { const w = Math.round(Math.sqrt(rr * rr - d * d)); r(Math.round(cx - w), Math.round(cy + d), w * 2 + 1, 1, lit ? (k ? "#b8a0c8" : "#f0ccc8") : (k ? "#9880b0" : "#dcacb8")); } }
+      }
+    });
+  }
+
   function volcanoLayer(k) { // かざんの とおくの 岩山 (0: とおい / 1: ちかい)
     return paint(512, 224, (g, p, r) => {
       for (let x = 0; x < 512; x++) {
@@ -1090,6 +1113,10 @@
       layers.push({ c: jungleLayer(2), par: 0.36, y: 0 });
     } else if (themeName === "kichi") {
       [0.08, 0.2, 0.36].forEach((par, k) => layers.push({ c: nightJungleLayer(k), par, y: 0 }));
+    } else if (themeName === "onsen") {
+      layers.push({ c: cloudsLayer("#f0a8a8", "#c87890", 5, 7, 60), par: 0.05, y: 0 });
+      layers.push({ c: valleyLayer(0), par: 0.12, y: 0 });
+      layers.push({ c: valleyLayer(1), par: 0.26, y: 0 });
     } else if (themeName === "volcano") {
       layers.push({ c: volcanoLayer(0), par: 0.12, y: 0 });
       layers.push({ c: volcanoLayer(1), par: 0.26, y: 0 });
