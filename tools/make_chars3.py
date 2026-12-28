@@ -267,68 +267,89 @@ def meteo2(frame=0):  # キングメテオ2: もとの キングメテオの ほ
     return p
 
 
-def dj():  # DJ: 銀の ボイラータンクが 体に なった きかんしゃ (ななめ前から)。ボイラーの 前が 黒い 顔
+def dj(f=0):  # DJ: 銀の ボイラーが 体の きかんしゃ。まよこ (左むき)。ボイラーの 前が 黒い 顔。f = 車りんの まわりぐあい (0〜7)
     p = Pic(56, 46)
     R, RD, RL = "#e83a2a", "#a8201a", "#ff7a5a"
     K, KL = "#2a2a34", "#4a4a5a"
     S, SD, SL, SM = "#c8ccd8", "#7a7e8a", "#ffffff", "#a4a8b6"
     W, G, GD = "#ffffff", "#f0c840", "#b08820"
-
-    def wheel(cx, cy, rx, ry):
-        p.ell(cx, cy, rx, ry, K)
-        p.ring(cx, cy, rx - 1.5, ry - 1.5, "#ff3a3a", 1)
-        for a in range(0, 360, 72):
-            p.line(cx, cy, cx + math.cos(math.radians(a)) * (rx - 2.5), cy + math.sin(math.radians(a)) * (ry - 2.5), KL)
-        p.ell(cx, cy, 1.2, 1.4, S)
-
-    # むこうがわの 前輪
-    p.ell(5, 38, 3.2, 6.5, K)
-    p.ring(5, 38, 2, 5, RD, 1)
-    # 赤い 台 (シャーシ) と しろい ぎざぎざ
-    p.poly([(9, 28), (51, 21), (51, 30), (9, 38)], R)
-    for i in range(9, 52):
-        y = 37 - (i - 9) * 8 / 42
-        p.px(i, int(y) - (0 if i % 3 else 1), W)
-    # うしろの うんてんしつ
-    p.poly([(38, 18), (39, 8), (43, 3), (53, 2), (54, 5), (51, 7), (51, 22), (38, 24)], R)
-    p.poly([(41, 9), (44, 5), (50, 4), (49, 10), (41, 12)], RD)
-    p.poly([(42, 9), (44, 6), (47, 6), (46, 9)], RL)
-    p.poly([(38, 24), (39, 8), (41, 6), (41, 24)], RL)
-    p.poly([(50, 19), (55, 18), (55, 30), (50, 31)], K)  # バンパー
-    # 銀の ボイラー (おくへ のびる つつ)
-    p.poly([(13, 10), (40, 7), (40, 22), (13, 30)], S)
-    p.poly([(13, 24), (40, 18), (40, 22), (13, 30)], SM)
-    p.poly([(13, 28), (40, 21), (40, 22), (13, 30)], SD)
-    p.line(14, 13, 39, 9, SL)
-    p.line(14, 14, 39, 10, SL)
-    # 赤い わっか (つつに まきついた 帯)
-    for cx, ry, cy in ((24, 9.5, 19), (33, 8.5, 16)):
-        p.ell(cx, cy, 1.6, ry, R)
-        p.ell(cx + 1, cy + 2, 0.7, ry - 3, RD)
-        p.ell(cx - 0.6, cy - 4, 0.7, 2, RL)
-    # 金の ドーム と えんとつ
-    p.ell(30, 9, 3, 2.5, G)
-    p.ell(30, 10, 3, 1.2, GD)
-    p.px(29, 8, "#fff4b0")
-    p.rect(17, 2, 22, 11, R)
-    p.rect(16, 0, 23, 2, RD)
-    p.rect(18, 3, 18, 10, RL)
-    # ボイラーの 前 = 黒い 顔
-    p.ell(13, 21, 10, 7.5, R)
-    p.ell(13, 21, 8.5, 6, K)
-    p.ring(13, 21, 10, 7.5, RD, 1)
-    p.poly([(6, 17), (12, 20), (12, 23), (6, 22)], W)  # おこった 目
-    p.poly([(14, 20), (20, 17), (20, 22), (14, 23)], W)
-    p.rect(9, 21, 10, 22, "#ff3a3a")
-    p.rect(16, 21, 17, 22, "#ff3a3a")
-    p.line(9, 25, 17, 25, KL)
-    # はいじょき (下の くろい さく)
-    p.poly([(7, 31), (21, 29), (21, 40), (9, 42)], K)
-    for x in (10, 13, 16, 19):
-        p.line(x, 32, x + 1, 40, KL)
-    # 手前の 車りん
-    wheel(26, 36, 5.5, 8)
-    wheel(46, 32, 4.2, 6.8)
+    a0 = f * math.pi / 4
+    # うしろの バンパー と 車体の 下
+    p.rect(50, 24, 54, 32, K)
+    p.rect(14, 30, 49, 38, K)
+    # はいじょき (前の 黒い さく)
+    p.poly([(1, 44), (3, 40), (10, 31), (17, 31), (17, 44)], K)
+    for x in (5, 8, 11, 14):
+        p.line(x + 2, 34 if x > 7 else 38, x, 42, KL)
+    p.rect(2, 43, 15, 43, RD)
+    # 銀の ボイラー (よこむきの つつ)
+    p.rect(13, 10, 37, 28, S)
+    p.rect(13, 12, 37, 13, SL)
+    p.rect(13, 22, 37, 25, SM)
+    p.rect(13, 26, 37, 28, SD)
+    for x in (22, 30):  # 赤い 帯
+        p.rect(x, 10, x + 2, 28, R)
+        p.rect(x + 2, 14, x + 2, 28, RD)
+        p.rect(x, 11, x, 14, RL)
+    # えんとつ と 金の ドーム
+    p.rect(15, 3, 20, 10, R)
+    p.rect(16, 3, 16, 9, RL)
+    p.rect(20, 3, 20, 10, RD)
+    p.rect(14, 1, 21, 3, RD)
+    p.ell(27.5, 9.5, 3.5, 3, G)
+    p.rect(24, 9, 30, 9, GD)
+    p.rect(25, 10, 29, 11, S)
+    p.rect(25, 12, 29, 13, SL)
+    p.px(26, 7, "#fff4b0")
+    # うんてんしつ (やねは うしろへ ピンと はねる)
+    p.rect(37, 7, 50, 30, R)
+    p.rect(37, 7, 37, 30, RL)
+    p.rect(49, 9, 50, 30, RD)
+    p.rect(40, 10, 47, 18, O)
+    p.rect(41, 11, 46, 17, K)
+    p.line(42, 15, 45, 12, KL)
+    p.line(42, 16, 46, 12, "#7a7e8a")
+    p.poly([(34, 7), (36, 4), (48, 4), (54, 1), (55, 2), (52, 8), (34, 8)], R)
+    p.rect(35, 7, 51, 7, RD)
+    p.rect(37, 4, 46, 4, RL)
+    # 赤い 台 と しろい ぎざぎざ
+    p.rect(11, 28, 50, 32, R)
+    p.rect(11, 28, 50, 28, RD)
+    for x in range(13, 50):
+        p.px(x, 31 if x % 4 < 2 else 30, W)
+    # 黒い 顔 (ボイラーの 前。まよこなので 目は 1つ)
+    p.ell(13, 19, 10.5, 10, RD)
+    p.ell(12.5, 19, 9, 8.6, K)
+    # 顔より うしろは ボイラーに もどす
+    for y in range(8, 30):
+        for x in range(16, 25):
+            c = p.get(x, y)
+            if c in (K, RD) and x < 22 and 11 <= y <= 27:
+                p.px(x, y, SL if y in (12, 13) else SM if 22 <= y <= 25 else SD if y > 25 else S)
+    p.rect(14, 9, 15, 28, R)  # 顔の ふちの わっか
+    p.rect(15, 9, 15, 28, RD)
+    p.poly([(5, 17.5), (12.5, 13.5), (12.5, 21), (5, 21)], W)  # おこった 目
+    p.rect(6, 18, 8, 20, "#ff3a3a")
+    p.px(6, 18, "#ffb0a0")
+    p.line(5, 24, 12, 24, KL)  # 口
+    p.px(12, 23, KL)
+    # 車りん (まんまる) と つなぐ ぼう
+    wheels = ((23, 38.5), (42, 38.5))
+    for cx, cy in wheels:
+        p.ell(cx, cy, 7.2, 7.2, O)
+        p.ell(cx, cy, 6.4, 6.4, K)
+        p.ring(cx, cy, 5.3, 5.3, "#ff3a3a", 1.1)
+        for k in range(4):
+            a = a0 + k * math.pi / 2 + math.pi / 4
+            p.line(cx - 0.5, cy - 0.5, cx - 0.5 + math.cos(a) * 3.4, cy - 0.5 + math.sin(a) * 3.4, KL)
+        p.ell(cx, cy, 1.3, 1.3, S)
+    ox, oy = math.cos(a0) * 3, math.sin(a0) * 3
+    y = int(round(38 + oy))
+    x0, x1 = int(round(22.5 + ox)), int(round(41.5 + ox))
+    p.rect(x0 - 1, y - 1, x1 + 1, y + 1, O)
+    p.rect(x0, y, x1, y, S)
+    p.px(x0, y, G)
+    p.px(x1, y, G)
     p.outline()
     return p
 
@@ -592,16 +613,19 @@ CHARS = [
 KEYS = "123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
-def to_js(name, p):
+def to_js(name, *pics):  # 2 まい目からは アニメの コマ
     pal = []
-    for row in p.p:
-        for c in row:
-            if c is not None and c not in pal:
-                pal.append(c)
+    for p in pics:
+        for row in p.p:
+            for c in row:
+                if c is not None and c not in pal:
+                    pal.append(c)
     assert len(pal) <= len(KEYS), name
-    rows = ["".join("." if c is None else KEYS[pal.index(c)] for c in row) for row in p.p]
-    body = ",\n".join('        "%s"' % r for r in rows)
-    return '    %s: {\n      pal: [%s],\n      frames: [\n      [\n%s,\n      ],\n      ],\n    },' % (
+    body = ""
+    for p in pics:
+        rows = ["".join("." if c is None else KEYS[pal.index(c)] for c in row) for row in p.p]
+        body += "      [\n" + "".join('        "%s",\n' % r for r in rows) + "      ],\n"
+    return '    %s: {\n      pal: [%s],\n      frames: [\n%s      ],\n    },' % (
         name, ", ".join('"%s"' % c for c in pal), body)
 
 
@@ -610,7 +634,7 @@ def main():
     js = ["// 湊が 12/20 の夜に かいた キャラの ドット絵 (tools/make_chars3.py で 自動で 作る。手で 直さない)",
           "// PopoChars (js/chars2.js) に たす。使い方は chars2 と おなじ: PopoChars.img(\"cookie\", 0)",
           "(() => {", '  "use strict";', "  const DATA = {"]
-    js += [to_js(k, p) for k, jp, p in pics]
+    js += [to_js(k, *([dj(f) for f in range(8)] if k == "dj" else [p])) for k, jp, p in pics]
     js += ["  };", "  if (window.PopoChars) window.PopoChars.add(DATA);", "})();", ""]
     with open(os.path.join(ROOT, "js", "chars3.js"), "w") as f:
         f.write("\n".join(js))

@@ -473,7 +473,7 @@
         ctx.drawImage(im, Math.round(x - 7), Math.round(y - 30 + d * 13), 16, 16);
       }
       else if (world === 6 && i === 3) { // 6-4: シュッシュッと はしる DJ
-        const im = window.PopoChars.img("dj", 0, true), q = Math.floor(t * 5) % 2; R(ctx, x - 22, y - 5, 45, 3, O); for (let k = 0; k < 5; k++) R(ctx, x - 20 + k * 10, y - 3, 4, 3, "#8a5428");
+        const im = window.PopoChars.img("dj", 7 - Math.floor(t * 12) % 8, true), q = Math.floor(t * 5) % 2; R(ctx, x - 22, y - 5, 45, 3, O); for (let k = 0; k < 5; k++) R(ctx, x - 20 + k * 10, y - 3, 4, 3, "#8a5428");
         for (let k = 0; k < 3; k++) { const u = (t * 0.8 + k / 3) % 1; ctx.globalAlpha = 0.8 * (1 - u); ell(ctx, x + 6 - u * 24, y - 31 - u * 12, 3 + u * 4, 3 + u * 3, "#ffffff"); ctx.globalAlpha = 1; }
         ctx.drawImage(im, Math.round(x - 19), Math.round(y - 33 - q), 38, 31);
       }

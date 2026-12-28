@@ -257,7 +257,8 @@
       }
       if (x > W + 10 || x < -DW - 20) return;
       const sy = tired ? 80 : hit ? 78 : DH - bob;
-      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(window.PopoChars.img("dj", 0, B.face > 0), Math.round(x), Math.round(y + DH - sy), DW, sy); ctx.restore();
+      const n = Math.floor((S.dist + B.x) / 10.5) % 8, fr = B.face > 0 ? (8 - n) % 8 : n; // すすんだ ぶんだけ 車りんが まわる
+      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(window.PopoChars.img("dj", fr, B.face > 0), Math.round(x), Math.round(y + DH - sy), DW, sy); ctx.restore();
       const sx = B.face > 0 ? x + DW - 36 : x + 36; // えんとつ
       if (!tired) for (let k = 0; k < 4; k++) { const u = (S.t * 0.9 + k / 4) % 1; ctx.globalAlpha = 0.7 * (1 - u); ell(sx - u * (S.spd > 50 ? 70 : 10), y - 4 - u * 26, 5 + u * 8, 4 + u * 7, k % 2 ? "#ffffff" : "#d0d0dc"); ctx.globalAlpha = 1; }
       if (tired) { for (let k = 0; k < 3; k++) { const a = S.t * 4 + k * 2.1; R(x + 40 + Math.cos(a) * 26, y + 2 + Math.sin(a) * 6, 4, 4, "#ffe14a"); } if (B.state === "tired" && Math.floor(S.t * 4) % 2) { const X = x + 40, Y = y - 18; R(X - 3, Y - 8, 7, 9, O); R(X - 2, Y - 7, 5, 8, "#ffe14a"); for (let k = 0; k < 6; k++) { R(X - 7 + k, Y + k, 15 - k * 2, 2, O); R(X - 6 + k, Y + k, Math.max(1, 13 - k * 2), 1, "#ffe14a"); } } }
