@@ -1459,7 +1459,7 @@
   }
 
   // 大きな くきを のぼって、てっぺんの おばけフラワーへ (js/obake.js)
-  function levelObake(b) {
+  function levelObakeFlower(b) {
     b.goalRows = 14;
     b.start = { x: 3, y: 31 };
     b.ground(0, 22, 33); b.ground(26, 53, 33);
@@ -1636,7 +1636,7 @@
     { name: "6-3", title: "ZUDON RUINS", jp: "ズドン! いせきの とう", theme: "iseki", width: 184, rows: 32, time: 500, music: "iseki", world: 6, build: levelIseki },
     { name: "6-4", title: "DJ JUNGLE TRAIN", jp: "DJの ジャングル トレイン", theme: "jungle", width: 316, time: 400, music: "dj", world: 6, build: levelTrain },
     { name: "6-5", title: "TANKER BASE", jp: "しのびこめ! タンカーの きち", theme: "kichi", width: 266, time: 500, music: "kichi", world: 6, build: levelKichi },
-    { name: "6-6", title: "OBAKE FLOWER", jp: "おきちゃった! おばけフラワー", theme: "jungle", width: 132, rows: 35, time: 500, music: "obake", world: 6, build: levelObake },
+    { name: "6-6", title: "OBAKE FLOWER", jp: "おきちゃった! おばけフラワー", theme: "jungle", width: 132, rows: 35, time: 500, music: "obakeFlower", world: 6, build: levelObakeFlower },
     { name: "7-1", title: "ERUPTION ROAD", jp: "ふんか! ようがんの 山みち", theme: "volcano", width: 186, rows: 30, time: 500, music: "funka", world: 7, build: levelFunka },
     { name: "7-2", title: "GEYSER VALLEY", jp: "あちち! 間けつせんの 谷", theme: "onsen", width: 170, rows: 44, time: 500, music: "onsen", world: 7, build: levelOnsen },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
