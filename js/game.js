@@ -186,7 +186,7 @@
   const movie = window.PopoMovie.create({
     ctx, W, H, A, Input, Snd,
     fn: {
-      town: (cam, t) => sunamachi.scene(cam, t),
+      town: (cam, t) => sunamachi.scene(cam, t), yusou: () => yusou, // yusou: 5-5 の ムービー
       drawMajirobo: (...a) => drawMajirobo(...a), sayBubble: (...a) => drawSayBubble(...a),
       drawSun: (o) => { const keep = L.sun; L.sun = { fire: [], wiz: null, say: null, flash: 0, heat: 0, ...o }; drawSun(); L.sun = keep; },
       background: (theme, scroll) => {
@@ -3952,7 +3952,7 @@
         else if (pick >= 0) {
           game.levelIndex = pick;
           game.checkpoint = null;
-          startIntro();
+          if (movie.has(Levels.build(pick).name)) startMovie(); else startIntro();
         }
         break;
       }

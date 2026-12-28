@@ -503,10 +503,10 @@
     b.dog = { rockets: [{ x0: 102, x1: 116, every: 5.5, ys: [5, 7] }, { x0: 142, x1: 154, every: 4, ys: [11] }, { x0: 180, x1: 198, every: 3.6, ys: [11, 8] }], planes: [], blimps: [],
       longs: { x0: 76, x1: 137, up: 90, y: 8.5, n: 8 } };
     b.yusou = { waves: [
-      { at: 13, to: 42, every: 2.1, max: 3, drops: "bbz", say: ["クレインぐん", "とうちゃくボム!"] },
-      { at: 53, to: 76, every: 2.2, max: 3, drops: "zbz" },
-      { at: 131, to: 158, every: 1.9, max: 4, drops: "dbzb", say: ["ドクロボムたち", "ゆけー!!"] },
-      { at: 168, to: 203, every: 1.15, max: 5, drops: "zbzdb", say: ["ぜんいん", "とつげきボムー!!"] },
+      { at: 13, to: 42, every: 2.1, max: 3, drops: "ppb", say: ["パラグミたち", "おりるグミ〜!"] },
+      { at: 53, to: 76, every: 2.2, max: 3, drops: "zpbz" },
+      { at: 131, to: 158, every: 1.9, max: 4, drops: "dpbz", say: ["ドクロボムたち", "ゆけー!!"] },
+      { at: 168, to: 203, every: 1.15, max: 5, drops: "pzbpzd", say: ["ぜんいん", "とつげきボムー!!"] },
     ] };
   }
 

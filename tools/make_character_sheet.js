@@ -75,7 +75,7 @@ const ROOT = path.join(__dirname, "..");
     // ---------------------------------------------------------------- ポポランド II
     S("ワールド1 ポポむらの まわり", "#8ae06a");
     lev("1-2"); D("ニセブロック", () => { const n = G.level.nises[0] || {}; const all = G.level.nises; G.level.nises = [{ ...n, x: 190, y: 100, state: "run", t: 0, dir: -1 }]; g("drawNises")(); G.level.nises = all; });
-    C("パラグミ", "paragumi"); C("グミウィール", "gumiwheel");
+    C("グミウィール", "gumiwheel");
     lev("1-4"); { const ride = (type) => () => { const R = G.level.ride, k = { f: R.foes, m: R.mode, p: R.powers, s: R.shots, t: R.tanes, y: R.ufo.y }; Object.assign(R, { mode: "leave", powers: [], shots: [], tanes: [], foes: [{ type, x: 190, y: 100, w: 14, h: 14, t: 0, vx: -1, alive: true, active: true, hitT: 0 }] }); R.ufo.y = -90; g("drawRide")(); Object.assign(R, { foes: k.f, mode: k.m, powers: k.p, shots: k.s, tanes: k.t }); R.ufo.y = k.y; }; D("そらグミ", ride("s")); D("タネはきグミ", ride("h")); }
     S("ワールド2 ポポ諸島", "#5ac8f0");
     D("カモメパタ", im(A.buildEnemies("beach").pata[0].l));
@@ -94,7 +94,7 @@ const ROOT = path.join(__dirname, "..");
     lev("5-3"); D("ゴロゴロ雲", () => E.goro("drawFoe")({ type: "g", hp: 6, max: 6, t: 1, x: 190, y: 90, hitT: 0 }, 190, 90));
     C("ロケットン", "rocketon"); D("ロケッター", im(E.dogfight("longImg")(0)));
     D("ドッグファイター", im(E.dogfight("planeImg")(0, -1))); D("ブリンプ", im(E.dogfight("blimpImg")(-1, false, 0)));
-    C("ゼロワン", "zeroone"); C("ドクロボム", "dokurobom"); D("クレインぐんの\n大ゆそうき", im(E.yusouki("planeImg")()));
+    C("パラグミ", "paragumi"); C("ゼロワン", "zeroone"); C("ドクロボム", "dokurobom"); D("クレインぐんの\n大ゆそうき", im(E.yusouki("planeImg")()));
 
     S("ワールド6 ポポジャングル", "#6ad870");
     C("ジェットカラ", "jetkara");

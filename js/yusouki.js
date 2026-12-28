@@ -2,26 +2,28 @@
 //   あやしい くもり空を とぶ 大きな 輸送機から、クレインぐんが たくさん おちてくる。前からは ロケットン (js/dogfight.js)
 //   ボム (b): おりると すこし 歩いて、ピカピカ → ドカン! ばくはつは なかまも まきこむ
 //   ゼロワン (z): パラシュートで ふわふわ おりて、ポポの ほうへ 歩く
+//   パラグミ (p): 赤白の パラシュートで ゆらゆら おりてくる。パラシュートを ふむと やぶけて 落ちる。おりたら ふつうの グミ
 //   ドクロボム (d): ドスンと おちて、ぴょんぴょん はねて くる。2 回 ふむ
-// levels.js で b.yusou = { waves: [{ at, to, every, max, drops: "bzd", say: ["…"] }] }
+// levels.js で b.yusou = { waves: [{ at, to, every, max, drops: "bzdp", say: ["…"] }] }
 (() => {
   "use strict";
   function create(env) {
     const { ctx, W, H, A, Snd, TILE, fn } = env;
     const O = A.OUTLINE, PW = 236, PY = 26; // 輸送機の よこはば・高さ
     const HATCH = [66, 112, 158];
-    const KIND = { b: { img: "bomb", w: 18, h: 24, hp: 1, score: 200 }, z: { img: "zeroone", w: 22, h: 25, hp: 1, score: 200 }, d: { img: "dokurobom", w: 22, h: 23, hp: 2, score: 500 } };
+    const KIND = { b: { img: "bomb", w: 18, h: 24, hp: 1, score: 200 }, z: { img: "zeroone", w: 22, h: 25, hp: 1, score: 200 }, d: { img: "dokurobom", w: 22, h: 23, hp: 2, score: 500 }, p: { img: "paragumi", w: 20, h: 18, hp: 1, score: 100 } };
     const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
     const ell = (g, x, y, rx, ry, c) => { g.fillStyle = c; for (let d = -Math.floor(ry); d <= ry; d++) { const q = Math.round(rx * Math.sqrt(Math.max(0, 1 - (d / (ry + 0.5)) ** 2))); g.fillRect(Math.round(x) - q, Math.round(y) + d, q * 2 + 1, 1); } };
 
     function init(lv) {
-      env.L.yusou = lv.yusou ? { t: 0, waves: lv.yusou.waves.map((w) => ({ ...w, state: "wait", n: 0, cd: 0 })), cur: null, sx: -PW - 20, y: PY, open: 0, men: [], blasts: [], say: null } : null;
+      env.L.yusou = lv.yusou ? { t: 0, waves: lv.yusou.waves.map((w) => ({ ...w, state: "wait", n: 0, cd: 0 })), cur: null, sx: -PW - 20, y: PY, open: 0, men: [], chutes: [], blasts: [], say: null } : null;
     }
     const floorAt = (x, y) => { const t = fn.tileAt(Math.floor(x / TILE), Math.floor(y / TILE)); return fn.isSolid(t) || t === A.T.CLOUD; };
     const solidAt = (x, y) => fn.isSolid(fn.tileAt(Math.floor(x / TILE), Math.floor(y / TILE)));
     function boom(D, m) { m.dead = true; D.blasts.push({ x: m.x + m.w / 2, y: m.y + m.h - 8, t: 0 }); Snd.play("explode"); }
     function poof(m) { m.dead = true; fn.addScore(KIND[m.k].score, m.x, m.y - 8); fn.puff(m.x + m.w / 2, m.y + m.h / 2, 7, "#ffffff"); fn.puff(m.x + m.w / 2, m.y + m.h / 2, 4, "#ffd23a"); Snd.play("kick"); }
 
+    function loseChute(D, m, torn) { m.chute = false; D.chutes.push({ x: m.x + m.w / 2, y: m.y - 22, t: 0, torn, dir: m.sway < 0 ? -1 : 1 }); }
     function update(dt) {
       const L = env.L, D = L.yusou, p = env.player, cam = L.cam, px = p.x + p.w / 2, play = env.game.mode === "play";
       D.t += dt;
@@ -42,8 +44,8 @@
           if (D.men.length >= w.max) w.cd = 0.2;
           else {
             w.cd = w.every;
-            const k = w.drops[w.n % w.drops.length], q = KIND[k], hs = HATCH.map((_, i) => cam + D.sx + HATCH[(w.n * 2 + 1 + i) % 3]), x = hs.find((h) => Math.abs(h - px - p.vx * (k === "z" ? 1.4 : 0.5)) > 44 && Math.abs(h - px) > 30) || hs[0]; w.n++; // ポポの ま上や、走っていく 先には おとさない
-            D.men.push({ k, x: x - q.w / 2, y: D.y + 50, w: q.w, h: q.h, hp: q.hp, vx: 0, vy: 20, t: 0, air: true, st: "drop", inv: 0, dir: -1 });
+            const k = w.drops[w.n % w.drops.length], q = KIND[k], hs = HATCH.map((_, i) => cam + D.sx + HATCH[(w.n * 2 + 1 + i) % 3]), x = hs.find((h) => Math.abs(h - px - p.vx * ("zp".includes(k) ? 1.4 : 0.5)) > 44 && Math.abs(h - px) > 30) || hs[0]; w.n++; // ポポの ま上や、走っていく 先には おとさない
+            D.men.push({ k, x: x - q.w / 2, y: D.y + 50, w: q.w, h: q.h, hp: q.hp, vx: 0, vy: 20, t: 0, air: true, st: "drop", inv: 0, dir: -1, sway: 0, x0: x - q.w / 2, chute: k === "p", away: x > px ? 1 : -1 });
             Snd.play("tane");
           }
         }
@@ -53,22 +55,28 @@
         m.t += dt; m.inv = Math.max(0, m.inv - dt);
         const to = px < m.x + m.w / 2 ? -1 : 1;
         // おちる
-        const chute = m.st === "drop" && m.k === "z";
-        m.vy = Math.min(chute ? 62 : m.k === "d" ? 330 : 210, m.vy + (chute ? 200 : 700) * dt);
+        const chute = m.st === "drop" && (m.k === "z" || m.chute);
+        if (m.chute) { m.sway = Math.sin(m.t * 2.4); m.x = m.x0 + (1 - Math.cos(m.t * 2.4)) * 14 * m.away; } // ゆらゆら
+        m.vy = Math.min(m.chute ? 50 : chute ? 62 : m.k === "d" ? 330 : 210, m.vy + (chute ? 200 : 700) * dt);
         const by = m.y + m.h, ny = by + m.vy * dt; m.air = true;
         if (m.vy >= 0 && (floorAt(m.x + 4, ny) || floorAt(m.x + m.w - 4, ny)) && by <= Math.floor(ny / TILE) * TILE + 1) {
           m.y = Math.floor(ny / TILE) * TILE - m.h; m.vy = 0; m.air = false;
+          if (m.chute) loseChute(D, m, false);
           if (m.st === "drop") { m.st = "walk"; m.t = 0; m.dir = to; m.vx = 0; fn.puff(m.x + m.w / 2, m.y + m.h, 3, "#ffffff"); if (m.k === "d") { L.shake = 0.15; Snd.play("kingLand"); } }
         } else m.y = ny - m.h;
         // 歩く
         if (m.st === "walk" && m.t > 0.35) {
           if (m.k === "z") m.vx = m.dir * 30;
+          else if (m.k === "p") m.vx = m.dir * 32;
           else if (m.k === "b") { m.vx = m.dir * 24; if (m.t > 2) { m.st = "fuse"; m.t = 0; } }
           else if (!m.air) { m.vx = 0; if (m.t > 1) { m.t = 0.35; m.dir = to; m.vy = -250; m.vx = to * 62; } }
         } else if (m.st === "fuse") { m.vx = 0; if (m.t > 1.1) { boom(D, m); continue; } }
         const nx = m.x + m.vx * dt, side = m.vx > 0 ? nx + m.w : nx;
         if (m.vx && solidAt(side, m.y + m.h - 6)) { m.dir = -m.dir; m.vx = -m.vx; } else m.x = nx;
         if (m.x < cam - 70 || m.x > cam + W + 90 || m.y > H + 20) { m.dead = true; continue; }
+        if (play && m.chute && p.vy > 0 && fn.overlap(p, { x: m.x - 4, y: m.y - 22, w: m.w + 8, h: 12 }) && p.y + p.h - (m.y - 22) < 17) { // パラシュートを ふむ → ビリッ!
+          fn.stompBounce(); Snd.play("stomp"); loseChute(D, m, true); m.inv = 0.3; fn.addScore(100, m.x, m.y - 26); continue;
+        }
         if (!play || !fn.overlap(p, { x: m.x + 3, y: m.y + 3, w: m.w - 6, h: m.h - 3 })) continue; // あたりは すこし 小さめ
         if (p.star > 0) poof(m);
         else if (p.vy > 0 && p.y + p.h - m.y < 17) {
@@ -76,6 +84,8 @@
           if (--m.hp <= 0) poof(m); else { m.inv = 0.5; m.t = 0; m.vx = 0; if (m.vy < 0) m.vy = 0; }
         } else if (m.inv <= 0) fn.hurt();
       }
+      for (const c of D.chutes) { c.t += dt; c.x += c.dir * 30 * dt; c.y += (c.torn ? 50 : -34) * dt; }
+      D.chutes = D.chutes.filter((c) => c.t < 1.5);
       for (const b of D.blasts) {
         b.t += dt;
         if (b.t > 0.2) continue;
@@ -117,8 +127,24 @@
       for (let k = 0; k < 9; k++) { R(ctx, x + 74 + k * 3, y + 50 - k, 86 - k * 5, 1, O); if (k < 8) R(ctx, x + 76 + k * 3, y + 50 - k, 82 - k * 5, 1, "#9a94b8"); }
       for (const e of [92, 134]) { ell(ctx, x + e, y + 50, 13, 6, O); ell(ctx, x + e, y + 50, 12, 5, "#6a6488"); R(ctx, x + e + 12, y + 47, 4, 6, O); const q = [13, 8, 3, 9][Math.floor(f / 2) % 4]; ctx.globalAlpha = 0.8; R(ctx, x + e + 15, y + 50 - q, 2, q * 2, "#e0e4f0"); ctx.globalAlpha = 1; }
     }
+    // パラグミの 絵: 上 (0〜12) が パラシュート、下 (19〜) が グミ
+    function drawChute(x, y, a, torn) {
+      const im = window.PopoChars.img("paragumi", 0);
+      ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(a); ctx.imageSmoothingEnabled = false;
+      if (torn) { ctx.drawImage(im, 0, 0, 14, 12, -18, 0, 14, 12); ctx.drawImage(im, 15, 0, 14, 12, 4, 0, 14, 12); } else ctx.drawImage(im, 0, 0, 29, 12, -15, 0, 29, 12);
+      ctx.restore();
+    }
+    function drawParagumi(x, foot, chute, a, step) {
+      const im = window.PopoChars.img("paragumi", 0), X = Math.round(x), Y = Math.round(foot);
+      if (chute) {
+        ctx.save(); ctx.translate(X, Y - 40); ctx.rotate(a * 0.16); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, -15, 0);
+        for (let d = 0; d < 9; d++) { R(ctx, -12 + d, 12 + d, 1, 1, O); R(ctx, 11 - d, 12 + d, 1, 1, O); }
+        ctx.restore();
+      } else { const q = step ? 2 : 0; ctx.drawImage(im, 0, 19, 29, 21, X - 15 - q / 2, Y - 21 + q, 29 + q, 21 - q); }
+    }
     function draw() {
       const D = env.L.yusou, cam = env.L.cam, f = env.game.frame;
+      for (const c of D.chutes) if (c.t < 1 || f % 4 < 2) drawChute(c.x - cam, c.y, c.dir * c.t * 0.5, c.torn);
       for (const m of D.men) {
         const x = Math.round(m.x + m.w / 2 - cam);
         if (m.st === "drop") { // おちる ところの かげ
@@ -128,6 +154,7 @@
             for (let d = 0; d < 11; d++) { R(ctx, x - 17 + d, yy + 13 + d, 1, 1, O); R(ctx, x + 17 - d, yy + 13 + d, 1, 1, O); }
           }
         }
+        if (m.k === "p") { if (m.inv <= 0 || f % 4 < 2) drawParagumi(x, m.y + m.h, m.chute, m.sway, !m.air && Math.floor(m.t * 6) % 2); continue; }
         const im = window.PopoChars.img(KIND[m.k].img, m.vx && !m.air ? Math.floor(m.t * 7) % 2 : 0, m.dir > 0 && m.st !== "drop");
         const y = Math.round(m.y + m.h - im.height);
         if (m.inv > 0 && f % 4 < 2) continue;
@@ -139,8 +166,8 @@
       if (D.say && D.say.t > 0.9) fn.sayBubble(D.say.lines, Math.min(W - 80, D.sx + 190), 98);
     }
     // あやしい くもり空
-    function back() {
-      const D = env.L.yusou, cam = env.L.cam, t = D.t, g = ctx.createLinearGradient(0, 0, 0, H);
+    function back(cam = env.L.cam, t = env.L.yusou.t) { // ムービーでも つかう
+      const g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, "#2a2440"); g.addColorStop(0.5, "#5a5270"); g.addColorStop(1, "#8a8a80");
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       const glow = Math.max(0, Math.sin(t * 0.9) * Math.sin(t * 2.3) - 0.45); // 雲の むこうが ぼんやり 光る
@@ -150,7 +177,7 @@
         for (let i = 0; i < n; i++) { const x = ((i * gap - cam * sp - t * 6 * (1 + sp)) % len + len) % len - 50, y = y0 + (i * 37 % 17) - 8; ell(ctx, x, y, r * 1.5, r * 0.6, c); ell(ctx, x - 8, y - 7, r, r * 0.4, c2); }
       }
     }
-    return { init, update, draw, back, planeImg };
+    return { init, update, draw, back, planeImg, drawPlane, drawParagumi };
   }
   window.PopoYusou = { create };
 })();

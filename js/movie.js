@@ -25,6 +25,29 @@
         { dur: 1.8, away: true },
       ] },
     ],
+    // 5-5: クレインぐんが 大ゆそうきから おりてくる
+    "5-5": [
+      { scene: "cloudy", music: "yusou", beats: [
+        { dur: 2.4 },
+        { dur: 3, say: ["popo", "ポポ", "きゅうに くもってきたポ…", "なんだか あやしいポ"] },
+        { dur: 2.6, rumble: true, say: ["popo", "ポポ", "ポ!? なんの 音だポ!?"] },
+      ] },
+      { scene: "cargo", beats: [
+        { dur: 1.2 },
+        { dur: 3.4, say: ["crane", "クレイン", "クレインぐんよ!", "下に いる ポポを つかまえろ!!"] },
+        { dur: 2.8, say: ["dokuro", "ドクロボム", "りょうかいボム!", "ぜんいん、とびおりるボム!!"] },
+        { dur: 3.4, say: ["para", "パラグミ", "ひ、ひえ〜…", "た、たかいグミ〜…"] },
+      ] },
+      { scene: "jump", beats: [
+        { dur: 1.4 },
+        { dur: 2.4, go: true, say: ["para", "パラグミ", "わああ〜〜〜!!"] },
+        { dur: 3.2, open: true, say: ["para", "パラグミ", "あれ? ふわふわ して", "たのしいグミ〜♪"] },
+      ] },
+      { scene: "landing", beats: [
+        { dur: 1.2 },
+        { dur: 3, say: ["popo", "ポポ", "て、てきが いっぱい", "おりてきたポ〜!!"] },
+      ] },
+    ],
     // 4-6 の あと: ピラミッドから 水が ふき出して、すなまちに 水が もどる
     giraEnd: [
       { scene: "gush", music: "beachMap", beats: [
@@ -41,7 +64,7 @@
       ] },
     ],
   };
-  const COL = { kid: "#4a9a3a", ohana: "#d0a000", chief: "#7a4ac8",  sun: "#e8501a", popo: "#d8408a", crane: "#a87810", wiz: "#8a3ad8" };
+  const COL = { kid: "#4a9a3a", ohana: "#d0a000", chief: "#7a4ac8",  sun: "#e8501a", popo: "#d8408a", crane: "#a87810", wiz: "#8a3ad8", dokuro: "#4a4a5a", para: "#1a8a7a" };
 
   function create(env) {
     const { ctx, W, H, A, Input, Snd, fn } = env;
@@ -63,6 +86,9 @@
         si++; bi = 0; st = 0; music();
       }
       if (beat().fly || beat().away) Snd.play("ufo");
+      if (beat().rumble) Snd.play("kingRoar");
+      if (beat().go) Snd.play("tane");
+      if (beat().open) Snd.play("appear");
       if (beat().gush) { Snd.play("explode"); Snd.play("splash"); }
     }
     function update(dt, tap) {
@@ -136,6 +162,67 @@
         fn.drawMajirobo(Math.round(wx), Math.round(wy), false, talking("wiz"));
         if (a > 0) R(0, 0, W, H, `rgba(60,10,70,${Math.min(0.5, a * 0.3)})`);
         return { wiz: [wx, 50, false] };
+      },
+      // 5-5 の 1: 雲が あやしくなって、大きな かげが とおる
+      cloudy() {
+        fn.yusou().back(st * 14, t);
+        const r = beat().rumble ? bt : 0;
+        if (r) fn.yusou().drawPlane({ sx: r * 270 - 240, y: 30, t, open: 0 });
+        fn.ground("sora", 176, 0);
+        if (r) { ctx.globalAlpha = 0.35; R(r * 270 - 240, 178, 236, 10, "#1a1030"); ctx.globalAlpha = 1; }
+        const walk = Math.min(1, st / 2.4), px = -30 + 160 * walk, hop = r && r < 0.4 ? Math.sin(r / 0.4 * Math.PI) * 14 : 0;
+        popo(walk < 1 ? "walk_right" + (Math.floor(t * 8) % 2 ? 1 : 2) : hop > 2 ? "jump" : "idle", px + (r ? Math.round(Math.sin(t * 50)) : 0), 144 - hop);
+        return { popo: [px + 16, 108, false] };
+      },
+      // 5-5 の 2: ゆそうきの 中。モニターの クレインと、ならんだ クレインぐん
+      cargo() {
+        const j = Math.round(Math.sin(t * 13)); // ゆれる
+        R(0, 0, W, H, "#2c2840");
+        for (let k = 0; k < 9; k++) { const x = k * 48 + 4; R(x, 0, 8, 176, "#48425e"); R(x, 0, 2, 176, "#6a6484"); for (let y = 24; y < 170; y += 22) R(x + 4, y, 2, 2, "#1c1830"); }
+        for (const x of [22, 70, 310, 358]) { R(x - 1, 63, 24, 24, O); R(x, 64, 22, 22, "#7a7498"); R(x + 2, 66, 18, 18, "#8a8a98"); for (let q = 0; q < 2; q++) { const o = (t * 40 + q * 14 + x) % 30; R(x + 2 + Math.max(0, 18 - o), 70 + q * 7, Math.min(6, Math.max(0, o - 2)), 2, "#c8c8d4"); } }
+        const talk = talking("crane"); // モニター
+        R(130, 22 + j, 124, 78, O); R(132, 24 + j, 120, 74, "#7a8098"); R(138, 30 + j, 108, 62, "#4a1a3a"); 
+        for (let k = 0; k < 6; k++) R(138, 30 + j + k * 11, 108, 5, "#5a2446");
+        const im = window.PopoChars.img("crane", Math.floor(t * (talk ? 5 : 1.5)) % 2, true);
+        ctx.drawImage(im, 164, 32 + j + (talk ? Math.round(Math.sin(t * 24)) : 0));
+        for (let y = 30; y < 92; y += 3) R(138, y + j, 108, 1, "rgba(20,10,40,0.2)");
+        if (Math.floor(t * 3) % 2) R(142, 34 + j, 5, 5, "#ff3a3a");
+        R(0, 176, W, H - 176, "#3a3450"); R(0, 176, W, 3, "#9a94b8");
+        for (let k = 0; k < 14; k++) R(k * 32 - 6, 182, 16, 5, k % 2 ? "#d8a020" : "#1a1428"); // しましま
+        const go = talking("dokuro"), F = Math.floor(t * 6);
+        const man = (n, x, i, flip, up) => { const m = window.PopoChars.img(n, (F + i) % 2, flip); ctx.drawImage(m, x, Math.round(177 - m.height - (up ? Math.abs(Math.sin(t * 10 + i)) * 8 : 0))); };
+        const cheer = go && bt > 1;
+        man("bomb", 28, 0, true, cheer); man("zeroone", 60, 1, true, cheer); man("bomb", 102, 2, true, cheer); man("zeroone", 134, 3, true, cheer);
+        ctx.save(); ctx.translate(192, 177); ctx.scale(1.5, 1.5); const d = window.PopoChars.img("dokurobom", F % 2, false); ctx.drawImage(d, -16, -26 - (go ? Math.abs(Math.sin(t * 9)) * 5 : 0)); ctx.restore();
+        for (let i = 0; i < 4; i++) { const scared = talking("para"); fn.yusou().drawParagumi(242 + i * 32 + (scared ? Math.sin(t * 45 + i) * 1.5 : 0), 177 - (cheer && i ? Math.abs(Math.sin(t * 10 + i)) * 6 : 0), false, 0, (F >> 1) + i & 1); }
+        return { crane: [192, 110, true], dokuro: [192, 100, false], para: [306, 126, false] };
+      },
+      // 5-5 の 3: ハッチが ひらいて、とびおりる
+      jump() {
+        fn.yusou().back(st * 60, t);
+        const go = bi >= 1 ? st - 1.4 : -1, op = bi >= 2 ? bt : -1;
+        // 雲が 下から 上へ (おちている かんじ)
+        const men = [["bomb", 60, 0.5], ["para", 192, 0], ["zeroone", 280, 0.35], ["para", 116, 0.7], ["dokurobom", 330, 0.8], ["para", 246, 1.0]];
+        const lift = go > 0 ? go * go * 34 : 0;
+        fn.yusou().drawPlane({ sx: 74, y: 40 - lift, t, open: Math.min(1, st) });
+        for (let k = 0; k < 12 && go > 0; k++) R((k * 61) % W, H - ((t * 260 + k * 47) % (H + 30)), 1, op >= 0 ? 8 : 22, "rgba(255,255,255,0.5)");
+        for (const [n, x, d] of men) {
+          const u = go - d; if (u < 0) continue;
+          const sx = 192 + (x - 192) * Math.min(1, u * 1.2), y0 = Math.min(150 - d * 30, 96 + u * 90);
+          if (n === "para") { const sw = Math.sin(t * 2.4 + x); fn.yusou().drawParagumi(sx + (op >= 0 ? sw * 10 : 0), y0 + 8 - (op >= 0 ? Math.min(1, op * 3) * 14 : 0), op >= 0, sw, Math.floor(t * 14) % 2); }
+          else { const m = window.PopoChars.img(n, Math.floor(t * 10) % 2, x > 192); ctx.drawImage(m, Math.round(sx - m.width / 2), Math.round(y0 - m.height + (op >= 0 ? op * op * 60 : 0))); }
+        }
+        return { para: [192, op >= 0 ? 76 : 104, false] };
+      },
+      // 5-5 の 4: ポポの 上に どんどん おりてくる
+      landing() {
+        fn.yusou().back(40, t);
+        fn.yusou().drawPlane({ sx: -40 + st * 34, y: 24, t, open: 1 });
+        fn.ground("sora", 176, 0);
+        for (let i = 0; i < 4; i++) { const sw = Math.sin(t * 2.4 + i * 1.7); fn.yusou().drawParagumi(190 + i * 52 + sw * 10, Math.min(176, 70 + (i * 37) % 50 + st * 24), 70 + (i * 37) % 50 + st * 24 < 176, sw, Math.floor(t * 6) % 2); }
+        const hop = talking("popo") ? Math.abs(Math.sin(t * 9)) * 12 : 0;
+        popo(hop > 3 ? "jump" : "idle", 84, 144 - hop);
+        return { popo: [100, 104, false] };
       },
       // 4. ピラミッドの てっぺんから 水が ドバーッ!
       gush() {
