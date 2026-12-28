@@ -327,12 +327,7 @@
         const w = 66, bx = Math.max(4, Math.min(W - w - 4, sx - w / 2)); R(bx - 1, y - 24, w + 2, 17, O); R(bx, y - 23, w, 15, "#fff6a0"); text("ア〜アア〜!", bx + w / 2, y - 22, "#c04a1a");
       }
       ctx.drawImage(A.popoFrame(n.tarzan && n.swing ? "jump" : name, "mm" + n.name + (n.swing ? "jump" : name), n.pal), x, y, 32, 32);
-      if (n.tarzan) { // ぼさぼさの かみと、ヒョウがらの ふく
-        const HB = "#6a3a1e", HL = "#9a5c30";
-        for (const [dx, dy, w, h] of [[9, 3, 15, 5], [6, 6, 4, 12], [23, 6, 4, 12]]) R(x + dx - 1, y + dy - 1, w + 2, h + 2, O);
-        for (const [dx, dy, w, h] of [[9, 3, 15, 5], [6, 6, 4, 12], [23, 6, 4, 12]]) R(x + dx, y + dy, w, h, HB);
-        for (const [dx, dy, w, h] of [[11, 4, 4, 1], [17, 4, 4, 1], [7, 8, 1, 7], [24, 8, 1, 7]]) R(x + dx, y + dy, w, h, HL);
-        for (let k = 0; k < 4; k++) R(x + 10 + k * 4, y + 8, 2, 1, HB); // まえがみ
+      if (n.tarzan) { // ヒョウがらの こしまき
         R(x + 8, y + 23, 17, 6, O); R(x + 9, y + 23, 15, 5, "#ffc84a"); for (let k = 0; k < 4; k++) R(x + 9 + k * 4, y + 28, 3, 2, "#ffc84a"); // ヒョウがらの こしまき
         for (const [dx, dy] of [[10, 24], [14, 26], [17, 24], [21, 26], [22, 23]]) R(x + dx, y + dy, 2, 2, "#8a4a1a");
         return;
