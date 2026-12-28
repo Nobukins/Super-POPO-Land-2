@@ -13,9 +13,9 @@
 
   // IN: 入ってくる 道の はし、DOCK: 入り口、NODES: [x, y, 道の まがり]、OUT: 出ていく 道の はし
   const WORLDS = {
-    5: { name: "ポポそらじま", title: "SKY ISLANDS", music: "skyMap", back: "水ばしらで さばくへ", next: "→: にじで ジャングルへ", label: [282, 184], TOWN: { x: 62, y: 62, from: 1, bend: -8 }, IN: [30, 226], DOCK: [30, 176], OUT: [400, 150],
+    5: { name: "ポポそらじま", title: "SKY ISLANDS", music: "skyMap", back: "水ばしらで さばくへ", next: "→: にじで ポポ諸島へ", label: [282, 184], TOWN: { x: 62, y: 62, from: 1, bend: -8 }, IN: [30, 226], DOCK: [30, 176], OUT: [400, 150],
       NODES: [[78, 144, -10], [128, 98, 12], [178, 150, -10], [232, 104, 14], [288, 146, -8], [338, 88, -14]] },
-    6: { name: "ポポジャングル", title: "JUNGLE", music: "jungleMap", back: "にじで そらじまへ", next: "→: けむりの 山へ", label: [284, 186], TOWN: { x: 62, y: 186, from: 1, bend: 6, hint: [136, 184] }, IN: [-16, 44], DOCK: [26, 88], OUT: [402, 128],
+    6: { name: "ポポジャングル", title: "JUNGLE", music: "jungleMap", back: "ふねで ポポ諸島へ", next: "→: けむりの 山へ", label: [284, 186], TOWN: { x: 62, y: 186, from: 1, bend: 6, hint: [136, 184] }, IN: [-20, 98], DOCK: [26, 88], OUT: [402, 128],
       NODES: [[70, 118, 10], [108, 170, -8], [184, 146, 12], [234, 178, -8], [280, 134, -8], [338, 112, 6]] },
     7: { name: "ポポかざん", title: "VOLCANO", music: "volcanoMap", back: "みちで ジャングルへ", next: "→: てつの はしで ポポシティへ", label: [10, 186], IN: [-16, 128], DOCK: [24, 128], OUT: [402, 104],
       NODES: [[70, 146, 8], [118, 178, -6], [168, 146, 8], [220, 178, -8], [276, 152, -14], [306, 106, -6]] },
@@ -62,7 +62,7 @@
     const segs = [];
     for (let s = -2; s <= LAST; s++) if (s < LAST || K.OUT) segs.push(s);
     function point(s, u) {
-      if (s === -2) return curve(K.IN, K.DOCK, world === 6 ? -14 : 0, u);
+      if (s === -2) return curve(K.IN, K.DOCK, world === 6 ? 4 : 0, u);
       if (s === LAST) return curve(N[LAST], K.OUT, world === 5 ? -46 : 0, u);
       return curve(pos(s), N[s + 1], s < 0 ? 6 : N[s][2], u);
     }
@@ -213,7 +213,10 @@
       for (let x = 112; x < 176; x++) { const y = 46 + Math.abs(x - 144) * 0.35 + hash(x >> 1, 3) * 4; R(g, x, y, 1, 80 - y, x % 7 < 2 ? "#6a5a48" : "#8a7860"); R(g, x, y, 1, 4, "#4ab04a"); }
       for (let y = 66; y < H; y++) { const x = Math.round(river(y)), w = Math.round(9 + (y - 66) * 0.05); R(g, x - w - 3, y, w * 2 + 7, 1, "#c8a868"); R(g, x - w - 1, y, w * 2 + 3, 1, "#2a78a8"); R(g, x - w, y, w * 2 + 1, 1, "#3aa8c8"); }
     }
+    function seaBoat(x, y) { const b = Math.sin(st.t * 6); R(ctx, x - 15, y - 5 + b, 31, 4, O); R(ctx, x - 14, y - 4 + b, 29, 2, "#ffffff"); for (let q = 0; q < 7; q++) R(ctx, x - 13 + q, y - 2 + b + q, 27 - q * 2, 1, q > 5 ? O : "#ff5a8a"); }
     function backJungle(t) {
+      for (const [m, c] of [[4, "#c8a868"], [2, "#fff0c8"], [0, "#2a88c0"]]) ell(ctx, -4, 96, 26 + m, 26 + m, c); for (let k = 0; k < 5; k++) R(ctx, (k * 7 + t * 3) % 16, 78 + k * 9, 5, 1, "#a8ecf4"); // ひがしの はまから つく 海
+      if (!(st.go && st.go.seg === -2)) seaBoat(6, 100);
       const fx = Math.round(river(66));
       R(ctx, fx - 9, 48, 19, 24, "#2a88b8"); R(ctx, fx - 8, 48, 17, 24, "#7ad8f0"); for (let k = 0; k < 7; k++) R(ctx, fx - 7 + k * 2.3, 48 + (t * 40 + k * 9) % 20, 1, 5, "#ffffff");
       for (let k = 0; k < 6; k++) ell(ctx, fx - 9 + k * 4, 72 + Math.sin(t * 5 + k) * 1.5, 3, 2, "#ffffff");
@@ -441,7 +444,7 @@
         if (s === LAST) { ["#ff6a7a", "#ffb05a", "#fff07a", "#7ae08a", "#6ab8ff", "#b08af0"].forEach((c, k) => { for (const p of pts) R(ctx, p[0], p[1] - 5 + k * 2, 3, 2, c); }); return; } // にじの すべりだい
         every(9, 4, (p, n) => { if (onIsle(p[0], p[1])) { R(ctx, p[0] - 2, p[1] - 1, 5, 3, "#a87848"); R(ctx, p[0] - 1, p[1] - 1, 3, 2, lock ? "#c8b8a0" : "#fff0c8"); } else { const y = p[1] + Math.sin(t * 2 + n) * 1.2; ell(ctx, p[0], y + 1, 5, 2, "#a8c8ec"); ell(ctx, p[0], y, 5, 2, lock ? "#dce4f0" : "#ffffff"); } });
       } else if (world === 6) {
-        if (s === -2) { ["#ff6a7a", "#ffb05a", "#fff07a", "#7ae08a", "#6ab8ff", "#b08af0"].forEach((c, k) => { for (const p of pts) R(ctx, p[0], p[1] - 5 + k * 2, 3, 2, c); }); return; }
+        if (s === -2) return; // 海 (ふねで つく)
         for (const p of pts) ell(ctx, p[0], p[1], 5, 3, "#8a6a3a"); for (const p of pts) ell(ctx, p[0], p[1], 4, 2, lock ? "#b09a70" : "#d8b878");
         every(4, 0, (p) => { if (inRiver(p[0], p[1], 5)) { R(ctx, p[0] - 1, p[1] - 6, 4, 12, "#4a2a18"); R(ctx, p[0] - 1, p[1] - 5, 3, 10, "#c88a4a"); } }); // つりばし
         const br = pts.filter((p) => inRiver(p[0], p[1], 6)); for (const p of br) { R(ctx, p[0], p[1] - 9, 1, 1, "#e8d0a0"); R(ctx, p[0], p[1] + 5, 1, 1, "#e8d0a0"); }
@@ -527,7 +530,8 @@
       const step = Math.floor(t * 8) % 2 ? 1 : 2;
       if (st.go) {
         const u = Math.min(1, st.go.t); [px, py] = point(st.go.seg, st.go.dir > 0 ? u : 1 - u); hop = 0;
-        frame = world === 5 || (world === 6 && st.go.seg === -2) ? "jump" : "walk_" + (st.go.dir > 0 ? "right" : "left") + step;
+        if (world === 6 && st.go.seg === -2) seaBoat(px - 4, py + 2);
+        frame = world === 6 && st.go.seg === -2 ? "idle" : world === 5 ? "jump" : "walk_" + (st.go.dir > 0 ? "right" : "left") + step;
       } else if (st.walk) {
         const f = st.walk.to > st.walk.from; [px, py] = point(Math.min(st.walk.from, st.walk.to), f ? Math.max(0, st.walk.t) : 1 - st.walk.t); hop = 0;
         const a = pos(st.walk.from)[0], b = pos(st.walk.to)[0]; frame = "walk_" + (b >= a ? "right" : "left") + step;
@@ -555,7 +559,7 @@
       ctx.font = FONT; ctx.textBaseline = "top"; ctx.fillStyle = "#ffffff"; ctx.fillText(K.name, 70, 3);
       R(ctx, 0, H - 20, W, 20, "rgba(26,16,48,0.85)");
       const s = st.town ? env.town : cur < 0 ? null : stages[cur];
-      A.drawText(ctx, st.town ? s.title : cur < 0 ? "TO WORLD " + (world - 1) : world + "-" + (cur + 1) + " " + (s ? s.title : "???"), 8, H - 14, "#ffffff", { outline: A.OUTLINE });
+      A.drawText(ctx, st.town ? s.title : cur < 0 ? "TO WORLD " + (world === 6 ? 2 : world - 1) : world + "-" + (cur + 1) + " " + (s ? s.title : "???"), 8, H - 14, "#ffffff", { outline: A.OUTLINE });
       ctx.font = FONT; ctx.textBaseline = "top"; ctx.fillStyle = "#ffd0e8"; ctx.fillText(cur < 0 ? K.back : s ? s.jp : HOLD, 150, H - 17);
       if (still && K.OUT && cur === LAST && passed(LAST)) label(K.next, W - 6, H - 52, "#ffe08a", "right");
       if (still && !st.town && townOpen() && cur === TOWN.from) label(env.town.hint, ...(TOWN.hint || [100, 186]), "#ffe08a");

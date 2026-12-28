@@ -88,6 +88,7 @@
       index: Levels.byName("2-B"), name: "2-B", title: "SEKISHO BOSS", jp: "せきしょの ドクロボム たいちょう",
       open: () => w2Cleared || snowMap.isOpen, beaten: () => gateBeaten,
     },
+    east: { open: () => eastOpen(), title: "EAST BEACH", jp: "ひがしの はま" }, // くもの にじが おりる はま (ジャングルへの ふねが ある)
     // ひみつの うみの そこ (2-2 の ひみつの はたで 道が ひらく)
     secret: { index: Levels.byName("2-?"), name: "2-?", title: "SECRET REEF", jp: "ひみつの うみの そこ" },
   });
@@ -127,6 +128,22 @@
       crane: (t) => window.PopoChars && PopoChars.img("crane", Math.floor(t * 2) % 2),
     });
   }
+  // ---- せかいの ちず (js/travel.js)。ワールドの あいだを うつる とき ポポが すすむ
+  const travel = window.PopoTravel.create({ ctx, W, H, A, Input, Snd,
+    isOpen: (w) => (w === 1 ? true : w === 2 ? beachMap.isOpen : w === 3 ? snowMap.isOpen : w === 4 ? desertMap.isOpen : maps2[w].isOpen) });
+  let travelThen = null, travelBack = null;
+  function travelTo(from, to, then) { game.mode = "travel"; game.modeTime = 0; travelThen = then; travel.go(from, to); }
+  const MAP_WORLD = { map: 1, beach: 2, snow: 3, desert: 4, world5: 5, world6: 6, world7: 7 };
+  function openTravel() { travelBack = game.mode; travel.openFree(MAP_WORLD[game.mode]); game.mode = "travel"; game.modeTime = 0; travelThen = null; }
+  function enterWorld(w) { // せかいの ちずで えらんだ ワールドへ
+    if (w === 1) openMap(worldMap.unlocked);
+    else if (w === 2) openBeach(beachMap.unlocked);
+    else if (w === 3) openSnow(snowMap.unlocked);
+    else if (w === 4) openDesert(desertMap.unlocked);
+    else openWorld(w, 99);
+  }
+  // 5-6 を クリアした あと: そらじまから にじで ポポ諸島の ひがしの はまに おりて、ふねで ジャングルへ
+  const eastOpen = () => { try { return maps2[6].isOpen || Number(localStorage.getItem("popo2.w5done")) >= 6; } catch (e) { return false; } };
   function openWorld(w, at, arrive) {
     game.mode = "world" + w;
     game.modeTime = 0;
@@ -3763,6 +3780,7 @@
       else Snd.playMusic(player.star > 0 ? "star" : L.music);
     }
     if (game.paused) return;
+    if (MAP_WORLD[game.mode] && game.modeTime > 0.6 && beachMap.isOpen && Input.pressed("run")) { openTravel(); return; } // B: せかいの ちず
 
     switch (game.mode) {
       case "title":
@@ -3931,6 +3949,13 @@
           else openMap(game.levelIndex === Levels.SECRET_POND ? 2 : game.levelIndex);
         }
         break;
+      case "travel": {
+        const r = travel.update(dt, tap);
+        if (r === "done") travelThen();
+        else if (r === "back" || (r && r === MAP_WORLD[travelBack])) { game.mode = travelBack; game.modeTime = 0; } // もとの マップへ
+        else if (r) enterWorld(r);
+        break;
+      }
       case "map": {
         const pick = worldMap.update(dt, tap);
         if (pick === -3) { // 池に とびこんだ → ひみつの池
@@ -3954,8 +3979,10 @@
       }
       case "beach": {
         const pick = beachMap.update(dt, tap);
-        if (pick === -2) openMap(Levels.count, undefined, true); // ふねで はらっぱの みなとへ
-        else if (pick === -4) openSnow(-1, undefined, true); // せきしょの 先の 道を とおって ゆきやまへ
+        if (pick === -2) travelTo(2, 1, () => openMap(Levels.count, undefined, true)); // ふねで はらっぱの みなとへ
+        else if (pick === -8) travelTo(2, 6, () => openWorld(6, -1, true)); // ひがしの はまから ふねで ジャングルへ
+        else if (pick === -9) travelTo(2, 5, () => openWorld(5, maps2[5].LAST)); // にじを のぼって そらじまへ
+        else if (pick === -4) travelTo(2, 3, () => openSnow(-1, undefined, true)); // せきしょの 先の 道を とおって ゆきやまへ
         else if (pick === -5) openSekisho(false); // せきしょの 中へ
         else if (pick >= 0) {
           game.levelIndex = pick;
@@ -3966,8 +3993,8 @@
       }
       case "snow": {
         const pick = snowMap.update(dt, tap);
-        if (pick === -2) openBeach(beachMap.GATE); // 道を もどって せきしょへ
-        else if (pick === -4) openDesert(-1, undefined, true); // 道を とおって さばくへ
+        if (pick === -2) travelTo(3, 2, () => openBeach(beachMap.GATE)); // 道を もどって せきしょへ
+        else if (pick === -4) travelTo(3, 4, () => openDesert(-1, undefined, true)); // 道を とおって さばくへ
         else if (pick === -6) openYukimura(); // ポポゆきむらへ
         else if (pick >= 0) {
           game.bakeCarry = false;
@@ -3979,8 +4006,8 @@
       }
       case "desert": {
         const pick = desertMap.update(dt, tap);
-        if (pick === -2) openSnow(Levels.WORLD3.length - 1); // 道を もどって ゆきやまへ
-        else if (pick === -4) openWorld(5, -1, true); // 水ばしらに のって そらじまへ
+        if (pick === -2) travelTo(4, 3, () => openSnow(Levels.WORLD3.length - 1)); // 道を もどって ゆきやまへ
+        else if (pick === -4) travelTo(4, 5, () => openWorld(5, -1, true)); // 水ばしらに のって そらじまへ
         else if (pick === -6) openSunamachi(); // ポポすなまちへ
         else if (pick === -7) openShiro(); // アラビアンな お城へ
         else if (pick >= 0) {
@@ -3992,8 +4019,16 @@
       }
       case "world5": case "world6": case "world7": case "world8": {
         const w = Number(game.mode.slice(5)), pick = maps2[w].update(dt, tap);
-        if (pick === -2) { if (w === 5) openDesert(Levels.WORLD4.length - 1); else openWorld(w - 1, maps2[w - 1].LAST); } // まえの ワールドへ
-        else if (pick === -4) openWorld(w + 1, -1, true); // つぎの ワールドへ
+        if (pick === -2) { // まえの ワールドへ
+          if (w === 5) travelTo(5, 4, () => openDesert(Levels.WORLD4.length - 1));
+          else if (w === 6) travelTo(6, 2, () => openBeach(beachMap.EAST, undefined, "sea"));
+          else if (w === 7) travelTo(7, 6, () => openWorld(6, maps2[6].LAST));
+          else openWorld(w - 1, maps2[w - 1].LAST);
+        } else if (pick === -4) { // つぎの ワールドへ
+          if (w === 5) travelTo(5, 2, () => openBeach(beachMap.EAST, undefined, "sky")); // にじを すべって ポポ諸島へ
+          else if (w === 6) travelTo(6, 7, () => openWorld(7, -1, true));
+          else openWorld(w + 1, -1, true);
+        }
         else if (pick === -6) { if (w === 6) openMorimura(); else openKumomura(); } // 村へ
         else if (pick >= 0) {
           game.levelIndex = pick;
@@ -4024,12 +4059,12 @@
       case "sekisho": {
         const r = sekisho.update(dt, tap);
         if (r === "left") openBeach(beachMap.GATE);
-        else if (r === "right") openSnow(-1, undefined, true); // せきしょを ぬけて ゆきやまへ
+        else if (r === "right") travelTo(2, 3, () => openSnow(-1, undefined, true)); // せきしょを ぬけて ゆきやまへ
         break;
       }
       case "harbor":
         const hr = harbor.update(dt, tap);
-        if (hr === "sail") openBeach(-1, undefined, true); // 船長の ふねで ポポ諸島へ
+        if (hr === "sail") travelTo(1, 2, () => openBeach(-1, undefined, true)); // 船長の ふねで ポポ諸島へ
         else if (hr === true) openMap(Levels.count); // みなとの 点に もどる
         break;
       case "village":
@@ -4045,7 +4080,7 @@
         if (game.modeTime > 3 && (tap || Input.pressed("jump") || Input.pressed("start"))) {
           // つづきは ワールド 2 ポポ諸島へ (ふねで つく)
           game.checkpoint = null;
-          openBeach(-1, undefined, true);
+          travelTo(1, 2, () => openBeach(-1, undefined, true));
         }
         break;
     }
@@ -5943,11 +5978,12 @@
       case "intro": drawIntro(); return;
       case "gameover": drawGameOver(); return;
       case "ending": drawEnding(); return;
-      case "map": worldMap.draw(); return;
-      case "beach": beachMap.draw(); return;
-      case "snow": snowMap.draw(); return;
-      case "desert": desertMap.draw(); return;
-      case "world5": case "world6": case "world7": case "world8": maps2[Number(game.mode.slice(5))].draw(); return;
+      case "map": worldMap.draw(); travel.hint(); return;
+      case "beach": beachMap.draw(); travel.hint(); return;
+      case "snow": snowMap.draw(); travel.hint(); return;
+      case "desert": desertMap.draw(); travel.hint(); return;
+      case "travel": travel.draw(); return;
+      case "world5": case "world6": case "world7": case "world8": maps2[Number(game.mode.slice(5))].draw(); if (game.mode !== "world8") travel.hint(); return;
       case "village": village.draw(); return;
       case "harbor": harbor.draw(); return;
       case "sekisho": sekisho.draw(); return;
@@ -6053,7 +6089,7 @@
   }
 
   // デバッグ・テスト用
-  window.PopoGame = { game, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, sunamachi, openSunamachi, yukimura, openYukimura, kumomura, openKumomura, morimura, openMorimura, shiro, openShiro, senya, movie, beachMap, snowMap, desertMap, maps2, openWorld, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
+  window.PopoGame = { game, travel, travelTo, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, sunamachi, openSunamachi, yukimura, openYukimura, kumomura, openKumomura, morimura, openMorimura, shiro, openShiro, senya, movie, beachMap, snowMap, desertMap, maps2, openWorld, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
 
   requestAnimationFrame(frame);
 })();
