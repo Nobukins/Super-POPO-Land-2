@@ -18,13 +18,19 @@
     { x: 140, range: 0, leaf: true, pal: { 0: "#8ae06a", 2: "#3a9a4a" }, name: "もんばんの ポポ",
       talk: ["ようこそ ポポもりむらへ！\n木の 上の 村だポ。", "ツタの はしごは\n↑ で のぼれるポ！", "夜に なると、ピカーッと\nライトが 光って ねむれないポ。\nなにが あるんだポ…？"],
       clear: ["ようこそ ポポもりむらへ！\nこんやは おまつりだポ！", "森が しずかに なったのは\nポポの おかげだポ〜！"] },
-    { x: 318, y: DECK, range: 0, scope: true, pal: { 0: "#ffb060", 2: "#d06a2a" }, name: "たんけんかの ポポ",
+    { x: 304, y: DECK, range: 0, scope: true, pal: { 0: "#ffb060", 2: "#d06a2a" }, name: "たんけんかの ポポ",
       talk: ["ここからは 森が\nぜーんぶ 見えるポ！", "あっちに でっかい 花が\nねているポ。いびきが\nここまで 聞こえるポ〜。", "つり橋の さきの ロープで\nビューンと すべれるポ！"],
       clear: ["森の むこうに、けむりの\n出ている 山が 見えるポ。", "あつそうな 山だポ…。\nポポ、つぎは あそこへ\n行くのかポ？"] },
+    { x: 348, range: 0, plain: true, tent: true, pal: { 0: "#ffe06a", 2: "#d09a20" }, name: "テントの ポポ",
+      talk: ["やっほー！ ここで\nキャンプしてるんだポ。\nぼくは ふつうの ポポだポ！", "みんなは 木の 上に\nすんでるけど、ぼくは\nテントが すきなんだポ〜。", "だって、高い 所は\nちょっと こわいポ…"],
+      clear: ["見て 見て！ テントから\n花火が 見えるポ！", "ここが いちばんの\nとくとうせき だポ〜！"] },
+    { x: 350, y: DECK, range: 0, tarzan: true, pal: { 0: "#f08a62", 2: "#b04e30" }, name: "ターザンポポ",
+      talk: ["おれは ターザンポポ！\nこの ツリーハウスに\nすんでいるポ！", "ツタに つかまって\nア〜アア〜〜！！\nきもちいいポ〜！", "ツタから とぶ ときは、\n前に ゆれた ときに\nA を おすポ！"],
+      clear: ["おまつりだ！ おれも\nいっぱい とぶポ！\nア〜アア〜〜！！"] },
     { x: 440, range: 0, fruit: true, pal: { 0: "#ffc0dc", 2: "#d87aa8" }, name: "くだものやさん",
       talk: ["いらっしゃ〜い！ 森の\nくだもの、あまいわよ〜。", "はらぺこワニカーが 来てね、\nバナナを 100本も\nたべちゃったの！"],
       clear: ["おまつりだから、きょうは\nぜんぶ タダよ〜！", "はらぺこワニカーも\nよんで あげたわ。\nもう 200本 たべたけど…"] },
-    { x: 520, y: DECK, range: 12, speed: 24, pal: { 0: "#fff07a", 2: "#d8a82a" }, name: "森の 子ども",
+    { x: 542, y: DECK, range: 12, speed: 24, pal: { 0: "#8ad8ff", 2: "#3a8ac8" }, name: "森の 子ども",
       talk: ["つり橋、ゆらゆら するの！\nこわくないもん！", "…ちょっとだけ こわいポ。"],
       clear: ["ロープで 10回も\nすべっちゃった！", "ポポも やってみて！\nビューンって するポ！"] },
     { x: 646, range: 0, taiko: true, beard: true, pal: { 0: "#c8a8f0", 2: "#7a5ab8" }, name: "たいこの 長老", talk: [] },
@@ -63,7 +69,7 @@
     const onLadder = () => Math.abs(p.x - LADDER) < 13;
     function nearby() {
       let best = null, bd = 30;
-      for (const n of npcs) { const d = Math.abs(n.cx - p.x); if (Math.abs(n.y - p.y) < 12 && d < bd && d < (n.kind === "dj" || n.kind === "tanker" ? 30 : 22)) { bd = d; best = n; } }
+      for (const n of npcs) { const d = Math.abs(n.cx - p.x); if (Math.abs(n.y - p.y) < 12 && !n.swing && d < bd && d < (n.kind === "dj" || n.kind === "tanker" ? 30 : 22)) { bd = d; best = n; } }
       return best;
     }
     const say = (n, lines, end) => { st.talk = { who: n, name: n.name, lines, i: 0, x: n.cx, y: n.y, up: { dj: 30, tanker: 18, flower: 16 }[n.kind] || 0, end }; };
@@ -111,7 +117,14 @@
       if (st.clear && Math.floor(st.t / 1.7) !== Math.floor((st.t - dt) / 1.7)) burst(st.cam + 40 + Math.random() * (W - 80), 34 + Math.random() * 40);
       if (st.leaveT >= 0) { st.leaveT += dt; return st.leaveT > 0.6; }
       for (const n of npcs) {
-        if (!n.range || (st.talk && st.talk.who === n)) continue;
+        if (st.talk && st.talk.who === n) continue;
+        if (n.tarzan) { // つり橋の 上を ツタで 行ったり 来たり
+          n.wt = (n.wt || 0) + dt; const L = 350, X = 482;
+          if (!n.swing) { n.face = n.right ? -1 : 1; if (n.wt > 3.2 && !(st.drum) && Math.abs(p.x - n.cx) > 34) { n.swing = true; n.wt = 0; if (seen(n.cx)) Snd.play("wind"); } }
+          else { const u = Math.min(1, n.wt / 1.5), e = 0.5 - Math.cos(u * Math.PI) / 2; n.cx = n.right ? X - (X - L) * e : L + (X - L) * e; n.y = DECK - Math.sin(u * Math.PI) * 9; if (u >= 1) { n.swing = false; n.wt = 0; n.y = DECK; n.right = !n.right; } }
+          continue;
+        }
+        if (!n.range) continue;
         n.cx += n.dir * n.speed * dt;
         if (Math.abs(n.cx - n.x) > n.range) { n.cx = n.x + Math.sign(n.cx - n.x) * n.range; n.dir = -n.dir; }
         n.face = n.dir;
@@ -272,6 +285,13 @@
       for (const d of [-34, 31]) { R(x + d, GROUND - 50, 5, 50, O); R(x + d + 1, GROUND - 50, 3, 50, N("#c08a50", 0.3)); }
       for (let k = 0; k < 8; k++) { R(x - 40 + k * 10, GROUND - 60, 10, 13, O); R(x - 40 + k * 10, GROUND - 59, 10, 9, k % 2 ? "#ffffff" : "#ff6a5a"); ell(x - 35 + k * 10, GROUND - 50, 4, 4, k % 2 ? "#ffffff" : "#ff6a5a"); }
     }
+    function tent() { // ふつうの ポポの テント
+      if (!seen(348)) return; const x = SX(348), y0 = GROUND - 50;
+      for (let k = 0; k < 51; k++) { const w = 3 + k * 0.62; R(x - w - 1, y0 + k, w * 2 + 3, 1, O); R(x - w, y0 + k, w * 2 + 1, 1, N(Math.floor((k + 2) / 8) % 2 ? "#fff0d0" : "#ff9a4a", 0.3)); }
+      for (let k = 12; k < 51; k++) { const w = (k - 12) * 0.46; R(x - w - 1, y0 + k, w * 2 + 3, 1, O); R(x - w, y0 + k, w * 2 + 1, 1, st.clear ? "#ffd88a" : "#5a3a2a"); }
+      R(x - 1, y0 - 9, 2, 11, O); const s = Math.sin(st.t * 4) * 1; R(x + 1, y0 - 9 + s, 9, 6, O); R(x + 1, y0 - 8 + s, 8, 4, "#ff69b4");
+      for (const d of [-1, 1]) { line(x + d * 33, GROUND - 1, x + d * 26, GROUND - 14, 1, N("#e8c890", 0.2)); R(x + d * 33 - 1, GROUND - 4, 3, 5, O); }
+    }
     function counter() {
       if (!seen(440)) return; const x = SX(440);
       for (const s of [-1, 1]) { const X = x + s * 27; R(X - 12, GROUND - 14, 25, 15, O); R(X - 11, GROUND - 13, 23, 13, N("#b07c50", 0.3)); R(X - 11, GROUND - 13, 23, 3, N("#e8b878", 0.3)); for (let k = 0; k < 3; k++) { const fx = X - 7 + k * 7, fy = GROUND - 17; if (s < 0) { for (let q = 0; q < 8; q++) R(fx - 3 + q * 0.7, fy + 2 - Math.abs(q - 7) * 0.5, 3, 4, q === 0 ? O : "#ffe14a"); } else { ell(fx, fy, 4, 4, O); ell(fx, fy, 3, 3, ["#ff5a4a", "#c86ae0", "#ff9a3a"][k]); R(fx, fy - 5, 1, 2, "#3a9a4a"); } } }
@@ -301,7 +321,23 @@
       if (n.kind) { const im = window.PopoChars.img(n.kind, 0, n.kind === "dj" ? false : n.face > 0); ctx.drawImage(im, Math.round(sx - im.width / 2), Math.round(base - im.height + 1 - (talk || (st.clear && n.kind === "dj") ? Math.floor(st.t * 8) % 2 : 0))); if (n.kind === "dj") for (let k = 0; k < 3; k++) { const u = (st.t * 0.5 + k / 3) % 1; ctx.globalAlpha = 1 - u; ell(sx - 14 - u * 12, base - 50 - u * 30, 3 + u * 5, 3 + u * 4, "#f0f0f8"); ctx.globalAlpha = 1; } return; }
       const walk = n.range && !talk, name = walk ? (n.face > 0 ? "walk_right" : "walk_left") + (Math.floor(st.t * 6) % 2 ? 1 : 2) : "idle";
       const x = Math.round(sx - 16), y = base - 32 - (st.clear && !walk ? Math.round(Math.abs(Math.sin(st.t * 4 + n.x)) * 5) : 0);
-      ctx.drawImage(A.popoFrame(name, "mm" + n.name + name, n.pal), x, y, 32, 32);
+      if (n.tarzan && n.swing) { // ツタに つかまって ア〜アア〜!
+        const d = n.right ? -1 : 1, hx = sx + d * 9, hy = y + 4;
+        line(SX(416), 18, hx, hy, 4, O); line(SX(416), 18, hx, hy, 2, "#4ec04a"); line(hx, hy, hx - d * 3, hy + 22, 4, O); line(hx, hy, hx - d * 3, hy + 22, 2, "#4ec04a");
+        const w = 66, bx = Math.max(4, Math.min(W - w - 4, sx - w / 2)); R(bx - 1, y - 24, w + 2, 17, O); R(bx, y - 23, w, 15, "#fff6a0"); text("ア〜アア〜!", bx + w / 2, y - 22, "#c04a1a");
+      }
+      ctx.drawImage(A.popoFrame(n.tarzan && n.swing ? "jump" : name, "mm" + n.name + (n.swing ? "jump" : name), n.pal), x, y, 32, 32);
+      if (n.tarzan) { // ぼさぼさの かみと、ヒョウがらの ふく
+        const HB = "#6a3a1e", HL = "#9a5c30";
+        for (const [dx, dy, w, h] of [[9, 3, 15, 5], [6, 6, 4, 12], [23, 6, 4, 12]]) R(x + dx - 1, y + dy - 1, w + 2, h + 2, O);
+        for (const [dx, dy, w, h] of [[9, 3, 15, 5], [6, 6, 4, 12], [23, 6, 4, 12]]) R(x + dx, y + dy, w, h, HB);
+        for (const [dx, dy, w, h] of [[11, 4, 4, 1], [17, 4, 4, 1], [7, 8, 1, 7], [24, 8, 1, 7]]) R(x + dx, y + dy, w, h, HL);
+        for (let k = 0; k < 4; k++) R(x + 10 + k * 4, y + 8, 2, 1, HB); // まえがみ
+        R(x + 8, y + 23, 17, 6, O); R(x + 9, y + 23, 15, 5, "#ffc84a"); for (let k = 0; k < 4; k++) R(x + 9 + k * 4, y + 28, 3, 2, "#ffc84a"); // ヒョウがらの こしまき
+        for (const [dx, dy] of [[10, 24], [14, 26], [17, 24], [21, 26], [22, 23]]) R(x + dx, y + dy, 2, 2, "#8a4a1a");
+        return;
+      }
+      if (n.plain) return;
       for (let k = 0; k < 6; k++) { R(x + 6 + k * 3.6, y + 24, 4, 5 + k % 2, O); R(x + 7 + k * 3.6, y + 24, 2, 4 + k % 2, k % 2 ? "#3aa84a" : "#8ae06a"); } // 葉っぱの こしみの
       if (n.leaf) { R(x + 28, y - 4, 3, 36, O); R(x + 29, y - 3, 1, 35, "#e8b878"); for (let k = 0; k < 6; k++) R(x + 29 - k / 2, y - 10 + k, k + 1, 1, k < 5 ? "#e8ecf8" : O); }
       if (n.scope) { R(x - 5, y + 11, 15, 6, O); R(x - 4, y + 12, 9, 4, "#ffd23a"); R(x + 5, y + 12, 4, 4, "#c08a50"); R(x + 7, y - 1, 19, 6, O); R(x + 8, y, 17, 4, "#d8b070"); R(x + 4, y + 4, 25, 3, O); R(x + 5, y + 4, 23, 2, "#e8c890"); }
@@ -339,7 +375,7 @@
       for (const x of [1000, 1350]) { bigTree(x, 26, 70); crown(x, 62, 34); }
       bigTree(278, 46, 40); bigTree(536, 46, 40);
       sign(62, "ポポもりむら");
-      stall(); ladder(); deck();
+      tent(); stall(); ladder(); deck();
       hut(268, DECK, 52, 30, "#e8c088", "#3a9a4a"); hut(502, DECK, 46, 28, "#e8c088", "#d8903a");
       crown(278, 36, 42); crown(536, 36, 42);
       zipline(); station(); lanterns();

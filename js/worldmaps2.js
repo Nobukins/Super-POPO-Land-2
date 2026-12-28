@@ -240,7 +240,7 @@
     }
     function propsJungle() {
       const list = [];
-      const taken = [[366, 108, 32], [208, 116, 20], [66, 192, 27], [30, 96, 0]];
+      const taken = [[366, 108, 32], [208, 116, 20], [66, 192, 27], [30, 96, 0], [26, 190, 20]];
       for (let i = 0; i < 1400 && list.length < 92; i++) {
         const x = Math.round(hash(i, 21) * (W + 20) - 10), y = Math.round(84 + hash(i, 22) * 130);
         if (!far(x, y - 4, 17) || inRiver(x, y, 9) || taken.some((q) => Math.hypot(q[0] - x, q[1] - y) < q[2] + 4) || list.some((q) => Math.hypot(q.x - x, (q.y - y) * 1.6) < 13)) continue;
@@ -258,7 +258,7 @@
           for (let k = 0; k < 6; k++) { R(ctx, x - 2 - k * 1.4 - 1, y - 38 + k, 6 + k * 2.8, 1, O); R(ctx, x - 1 - k * 1.4, y - 38 + k, 4 + k * 2.8, 1, c); }
         }
         for (let x = 58; x < 67; x++) R(ctx, x, 167 + Math.sin((x - 58) / 9 * 3.14) * 2, 1, 2, "#e8c890");
-        if (!townOpen()) return;
+        R(ctx, 13, 189, 22, 1, O); for (let k = 0; k < 13; k++) { R(ctx, 24 - k * 0.85 - 1, 176 + k, k * 1.7 + 3, 1, O); R(ctx, 24 - k * 0.85, 176 + k, k * 1.7 + 1, 1, k % 4 < 2 ? "#ff9a4a" : "#fff0d0"); } R(ctx, 21, 182, 6, 7, O); // テント
         const b = Math.floor(t * 2) % 2; ctx.drawImage(A.popoFrame(b ? "idle" : "jump", "jg1", (env.popoPals || [])[1] || null), 26, 176, 16, 16);
  } });
       return list;
@@ -466,10 +466,10 @@
       else if (world === 5 && i === 5) { // 5-6: いりぐちの 前に メタルポポ
         const im = window.PopoChars.img("metalpopo", 0, true); ctx.drawImage(im, x + 9, y - 19, 24, 24);
       }
-      else if (world === 6 && i === 0) { // 6-1: ツタに ぶらさがる ポポ
+      else if (world === 6 && i === 0) { // 6-1: ツタに ぶらさがる ターザンポポ
         const a = Math.sin(t * 2.2) * 0.6, ex = x + Math.sin(a) * 24, ey = y - 34 + Math.cos(a) * 24;
         R(ctx, x - 10, y - 37, 21, 4, O); R(ctx, x - 9, y - 36, 19, 2, "#a87040"); ell(ctx, x - 7, y - 37, 6, 3, "#2e8a42"); ell(ctx, x + 7, y - 37, 6, 3, "#3a9a4a"); line(ctx, x, y - 34, ex, ey, 3, O); line(ctx, x, y - 34, ex, ey, 1, "#6ad860");
-        ctx.drawImage(A.popoFrame("jump", "normal", null, Math.cos(t * 2.2) < 0), Math.round(ex - 8), Math.round(ey - 5), 16, 16);
+        ctx.drawImage(A.popoFrame("jump", "tarzan", { 0: "#f08a62", 2: "#b04e30" }, Math.cos(t * 2.2) < 0), Math.round(ex - 8), Math.round(ey - 5), 16, 16);
       }
       else if (world === 6 && i === 1) { // 6-2: 水から 顔を 出す はらぺこワニカー
         const q = Math.max(0, Math.sin(t * 2)), im = env.wani && env.wani(q > 0.5 ? 5 : 0);
