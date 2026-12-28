@@ -241,6 +241,9 @@
   // ---- 6-2 ワニカーの 川くだり (js/kawa.js)
   const kawa = window.PopoKawa.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { puff, addScore, hurt, stompBounce, overlapsSolid, sayBubble: (lines, x, y) => drawSayBubble(lines, x, y, "#7a3ac8", false, x) } });
+  // ---- 6-3 の いせきと ズドンブロック (js/iseki.js)
+  const iseki = window.PopoIseki.create({ ctx, W, H, A, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, killEnemy, debris, tileAt, setTile, overlapsSolid, isSolid: (t) => isSolid(t) } });
   // ---- 5-3 の かみなり雲と ゴロゴロ大王 (js/goro.js)
   const goro = window.PopoGoro.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { puff, addCoin, hurt, tileAt, isSolid: (t) => isSolid(t), overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), shake: (s) => { L.shake = s; } } });
@@ -373,7 +376,8 @@
       timeLeft: lv.time,
       timeAcc: 0,
       hurried: false,
-      flagY: 2 * TILE + 4 + ((lv.rows || 14) - 14) * TILE,
+      flagY: 2 * TILE + 4 + ((lv.goalRows || lv.rows || 14) - 14) * TILE,
+      goalRows: lv.goalRows || lv.rows || 14, // はたの ある 地面 (山の てっぺんの ゴールは 14)
       boss: null,
       bossLock: null,
       fireballs: [],
@@ -446,6 +450,7 @@
     L.winds = lv.winds || []; L.vanes = lv.vanes || []; // 風 (js/sora.js)
     jungle.init(lv); // ツタ (js/jungle.js)
     kawa.init(lv); // 6-2 の 川 (js/kawa.js)
+    iseki.init(lv); // ズドンブロック (js/iseki.js)
     yusou.init(lv); // 5-5 の 大ゆそうき (js/yusouki.js)
     dog.init(lv); // 5-4 の 飛行機たち (js/dogfight.js)
     L.gira = lv.gira ? gira.init(lv) : null;
@@ -3544,7 +3549,7 @@
 
   function updateGoal(dt) {
     const p = player;
-    const baseY = (L.rows - 3) * TILE;
+    const baseY = (L.goalRows - 3) * TILE;
     if (game.goalPhase === "mission") { // バケに ランタンを わたした → MISSION CLEAR!
       p.vx = 0;
       p.vy = Math.min(p.vy + PHYS.gravityFall * dt, PHYS.maxFall);
@@ -3772,6 +3777,7 @@
           if (L.world >= 5) sora.update(dt);
           if (L.world === 6) jungle.update(dt);
           if (L.kawa) kawa.update(dt);
+          if (L.zudons.length) iseki.update(dt);
           if (L.sun) updateSun(dt);
           if (L.ride) updateRide(dt);
           if (L.dog) dog.update(dt);
@@ -4023,7 +4029,7 @@
       ctx.fillStyle = c;
       ctx.fillRect(0, i * bandH, W, bandH);
     });
-    const pY = L.rows > 14 && !L.kawa ? Math.round((L.rows * TILE - H - L.camY) * 0.15) : 0; // 高い ところでは 山が 下に 見える
+    const pY = L.rows > 14 && !L.kawa && !L.iseki ? Math.round((L.rows * TILE - H - L.camY) * 0.15) : 0; // 高い ところでは 山が 下に 見える
     for (const layer of bg.layers) {
       const off = Math.floor(L.cam * layer.par) % layer.c.width;
       for (let x = -off; x < W; x += layer.c.width) ctx.drawImage(layer.c, x, layer.y + pY);
@@ -4260,7 +4266,7 @@
     if (gx < -140 || gx > W + 20) return;
     // 城
     const castle = secret && L.senya ? senya.palaceArt() : castles[L.theme];
-    ctx.save(); ctx.translate(0, (L.rows - 14) * TILE); // 高い ステージでは いちばん 下に
+    ctx.save(); ctx.translate(0, (L.goalRows - 14) * TILE); // 高い ステージでは いちばん 下に
     ctx.drawImage(castle, gx + 4 * TILE + 8, 12 * TILE - castle.height);
     // ポール
     ctx.fillStyle = secret ? "#fff0b0" : "#e8f0e8";
@@ -4826,6 +4832,7 @@
     if (L.camY) ctx.translate(0, -Math.round(L.camY));
     if (L.gira) gira.drawBack();
     if (L.kawa) kawa.drawFar();
+    if (L.iseki) iseki.drawFar();
     drawDeco();
     drawTiles();
     for (const w of L.warps) if (w.side) drawSidePipe(w);
@@ -4833,6 +4840,7 @@
     drawSwitches();
     drawLifts();
     if (L.kawa) kawa.draw();
+    if (L.zudons.length) iseki.draw();
     if (L.world === 6) jungle.drawBack();
     if (L.senya) senya.drawBack();
     drawItems();

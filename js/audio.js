@@ -395,6 +395,15 @@
         "D2 D3 A2 D3 F2 F3 A2 F3 Bb2 Bb3 F3 Bb3 G2 G3 D3 G3 C2 C3 G2 C3 E2 E3 G2 E3 A2 A3 E3 A3 D2 A2 D3 .",
       drums: "k h s h k h s s",
     },
+    // 6-3 いせきの とう: なぞめいた、ズン… と おもい 曲
+    iseki: {
+      bpm: 138,
+      lead: "E5 . . F5 E5 . B4 . D5 . C5 . B4 - - . A4 . . B4 C5 . E5 . F5 - E5 D5 E5 - - . " +
+        "G5 . . A5 G5 . E5 . F5 . E5 . D5 - - . C5 . E5 . D5 C5 B4 . G#4 . B4 . A4 - - .",
+      bass: "A2 . . A2 . . E2 . F2 . . F2 . . E2 . A2 . . A2 . . C3 . D3 . . D3 E3 . E2 . " +
+        "C3 . . C3 . . G2 . D3 . . D3 . . A2 . F2 . . F2 G2 . G2 . E2 . E2 . A2 . A2 .",
+      drums: "k . h . s . h k k . h . s . k h",
+    },
     // ポポジャングルの マップ: ポコポコ たいこの たんけんの 曲
     jungleMap: {
       bpm: 124,

@@ -113,6 +113,16 @@
       lift: "#c88a4a", liftDark: "#6a3f1f",
       liquid: { base: "#1a80a0", spot: "#3aa8c8", fill: "#2a98b8", crest: "#e0fff8" },
     },
+    // ジャングルの いせき (6-3): コケの はえた 石の 中
+    iseki: {
+      bands: ["#2c3a36", "#32423c", "#384a42", "#3e5248", "#445a4e"],
+      ground: "#8a9078", groundDark: "#4c5444", groundLight: "#b8be9c",
+      top: "#6ab84e", topDark: "#2e6a38", topLight: "#b0e87a",
+      brick: "#c89a5a", brickDark: "#5e3e20", brickLight: "#f0cc8a",
+      hard: "#a8ac94", hardDark: "#5a604c", hardLight: "#dce0c0",
+      pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
+      lift: "#c88a4a", liftDark: "#6a3f1f",
+    },
     castle: {
       bands: ["#100408", "#1a060c", "#240a10", "#2e0e14", "#3a1218"],
       ground: "#7a7a8a", groundDark: "#3e3e4a", groundLight: "#a8a8b8",
@@ -688,6 +698,29 @@
       }
     });
   }
+  // いせきの 中: 石の かべ、コケの はしら、むかしの 人が かいた 絵 (ポポ・ズドン・お日さま・はっぱ)
+  function isekiLayer() {
+    return paint(384, 224, (g, p, r) => {
+      for (let y = 0; y < 10; y++) for (let x = -1; x < 9; x++) {
+        const bx = x * 48 + (y % 2) * 24, by = y * 23, c = hash(x + 21, y);
+        r(bx, by, 47, 22, c > 0.75 ? "#4a5c50" : "#425248"); r(bx, by, 47, 1, "#55685a"); r(bx, by + 22, 48, 1, "#2c3a34"); r(bx + 47, by, 1, 23, "#2c3a34");
+        if (c < 0.22) for (let k = 0; k < 14; k++) r(bx + 4 + k * 2, by, 2, 2 + (k * 5) % 7, "#4a7a4a");
+      }
+      for (const x of [20, 212]) {
+        r(x, 0, 28, 224, "#26322c"); r(x + 2, 0, 24, 224, "#66786a"); r(x + 4, 0, 5, 224, "#82948a"); r(x + 21, 0, 5, 224, "#50625a");
+        for (let y = 18; y < 220; y += 40) { r(x - 2, y, 32, 8, "#26322c"); r(x - 1, y + 1, 30, 6, "#7a8c7c"); r(x - 1, y + 1, 30, 2, "#96a896"); }
+        for (let y = 0; y < 224; y++) if (y % 90 < 60) r(Math.round(x + 14 + Math.sin(y / 11) * 10), y, 3, 1, y % 9 < 3 ? "#7ac85a" : "#3e8a48");
+      }
+      const C = "#b89a5a", D = "#36463e";
+      const pic = [
+        (x, y) => { r(x + 5, y, 2, 6, C); r(x + 17, y, 2, 6, C); r(x + 3, y + 6, 18, 16, C); r(x + 8, y + 9, 8, 8, D); r(x + 11, y + 11, 3, 4, C); for (let q = 0; q < 4; q++) r(x + 3 + q * 5, y + 22, 3, 5, C); }, // ポポ
+        (x, y) => { r(x, y + 2, 24, 24, C); r(x + 3, y + 5, 18, 18, D); r(x + 8, y + 10, 8, 8, C); r(x + 11, y + 13, 2, 2, D); for (let q = 0; q < 4; q++) { r(x + 2 + q * 6, y, 2, 2, C); r(x + 2 + q * 6, y + 26, 2, 2, C); } }, // ズドンブロック
+        (x, y) => { r(x + 8, y + 9, 9, 9, C); for (const [a, b] of [[11, 1], [11, 21], [1, 12], [21, 12], [4, 4], [18, 4], [4, 19], [18, 19]]) r(x + a, y + b, 3, 3, C); }, // お日さま
+        (x, y) => { r(x + 11, y + 6, 2, 21, C); for (let q = 0; q < 4; q++) { r(x + 3 + q, y + 8 + q * 4, 8 - q, 2, C); r(x + 13, y + 6 + q * 4, 8 - q, 2, C); } }, // はっぱ
+      ];
+      for (const [x0, s] of [[62, 0], [254, 2]]) { r(x0 - 4, 76, 128, 48, "#26322c"); r(x0 - 2, 78, 124, 44, D); r(x0 - 2, 78, 124, 1, "#5a6e60"); for (let k = 0; k < 4; k++) pic[(k + s) % 4](x0 + 4 + k * 30, 87); }
+    });
+  }
   // ジャングル: 0 = とおい 森と いせき、1 = まん中の 木、2 = 手前の 大きな みき と シダ
   function jungleLayer(k) {
     return paint(512, 224, (g, p, r) => {
@@ -1006,6 +1039,8 @@
       layers.push({ c: soraIslesLayer(), par: 0.12, y: 20 });
       layers.push({ c: cloudsLayer("#ffffff", "#dcecff", 6, 5, 100), par: 0.22, y: 20 });
       layers.push({ c: cloudsLayer("#ffffff", "#c8e2fc", 13, 9, 74), par: 0.4, y: 156 });
+    } else if (themeName === "iseki") {
+      layers.push({ c: isekiLayer(), par: 0.5, y: 0 });
     } else if (themeName === "jungle") {
       layers.push({ c: jungleLayer(0), par: 0.08, y: 0 });
       layers.push({ c: jungleLayer(1), par: 0.2, y: 0 });

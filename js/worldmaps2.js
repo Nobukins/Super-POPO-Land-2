@@ -407,6 +407,11 @@
         if (im) { ctx.save(); ctx.beginPath(); ctx.rect(x - 24, y - 50, 48, 47); ctx.clip(); ctx.drawImage(im, Math.round(x - 14), Math.round(y - 16 - q * 14)); ctx.restore(); }
         for (let k = -2; k < 3; k++) ell(ctx, x + k * 5, y - 3 + Math.sin(t * 5 + k), 4, 1, "#a8ecf4");
       }
+      else if (world === 6 && i === 2) { // 6-3: いせきの 門で ズドン!
+        const q = (t * 0.6) % 1, d = q < 0.25 ? 0 : q < 0.33 ? (q - 0.25) / 0.08 : q < 0.55 ? 1 : Math.max(0, 1 - (q - 0.55) / 0.4), im = window.PopoChars.img("zudon", q > 0.12 && q < 0.33 ? 1 : 0);
+        for (const s of [-13, 9]) { R(ctx, x + s, y - 32, 5, 31, O); R(ctx, x + s + 1, y - 31, 3, 29, "#a8ac94"); } R(ctx, x - 15, y - 37, 31, 7, O); R(ctx, x - 14, y - 36, 29, 5, "#c8ccae"); R(ctx, x - 14, y - 36, 29, 1, "#4ec04a");
+        ctx.drawImage(im, Math.round(x - 7), Math.round(y - 30 + d * 13), 16, 16);
+      }
       A.drawText(ctx, world + "-" + (i + 1), x, y + 6, "#ffffff", { align: "center", outline: O });
     }
     function label(s, x, y, c, align = "left") {

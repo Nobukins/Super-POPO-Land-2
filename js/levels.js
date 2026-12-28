@@ -24,6 +24,7 @@
       vanes: [],
       vines: [],
       faces: [],
+      zudons: [],
       start: { x: 3, y: 10 },
       set(x, y, t) {
         if (x >= 0 && x < width && y >= 0 && y < ROWS) tiles[y * width + x] = t;
@@ -63,6 +64,7 @@
       fuwa(x, y, w = 3) { b.lift(x, y, w, "fuwa", 0, 1); }, // はずむ 雲 (js/sora.js)
       toke(x, y, w = 3) { b.lift(x, y, w, "toke", 0, 1); }, // のると きえる 雲
       wind(x0, y0, x1, y1, dir) { b.winds.push({ x0: x0 * 16, y0: y0 * 16, x1: (x1 + 1) * 16, y1: (y1 + 1) * 16, dir }); }, // 風 (js/sora.js)
+      zudon(x, y, opt = {}) { b.zudons.push({ x, y, ...opt }); }, // ズドンブロック (js/iseki.js)
       vine(x, len = 6.5, still = false) { b.vines.push({ x, len, still }); }, // ツタ (js/jungle.js)
       leaf(x, y, w = 3) { b.lift(x, y, w, "leaf", 0, 1); }, // 川の 大きな はっぱ
       vane(x, y = 12) { b.vanes.push({ x: x * 16 + 8, y: y * 16 }); }, // かざぐるま
@@ -1342,6 +1344,53 @@
     b.goal(234);
   }
 
+  // 下の 床は 30 だん目、とうの てっぺんは 12 だん目。ズドンブロックに のって のぼっていく
+  function levelIseki(b) {
+    const G = T.GROUND, E = T.EMPTY;
+    b.goalRows = 14;
+    b.iseki = { open: [{ x0: 0, x1: 11, y1: 32 }, { x0: 128, x1: 184, y1: 14, sky: true }], torches: [] };
+    const torch = (...q) => { for (const [x, y] of q) b.iseki.torches.push({ x, y }); };
+    b.start = { x: 3, y: 28 };
+    b.ground(0, 103, 30);
+    b.fill(11, 0, 37, 19, G); b.fill(38, 0, 62, 15, G); b.fill(63, 0, 103, 19, G);
+    b.tip(6, 28, ["いせきの 中へ いくポ!", "ズドンブロックに ちゅういポ!"]);
+    torch([14, 25], [23, 25], [36, 25]);
+    // さいしょの ズドン
+    b.zudon(18, 20); b.coins(21, 27, 3);
+    b.enemy("gumi", 30, 29); b.zudon(28, 20); b.row(32, 26, "?P?");
+    // のって のぼる れんしゅう
+    b.tip(38, 28, ["おちた ズドンブロックに", "のると 上へ いけるポ!"]);
+    b.zudon(41, 20);
+    b.fill(44, 23, 62, 29, G); b.coins(45, 20, 3);
+    b.enemy("kara", 50, 22); torch([48, 19], [60, 19]);
+    // レンガの 床を ズドンに こわしてもらうと ひみつの へや
+    b.fill(52, 25, 60, 29, E); b.fill(61, 27, 62, 29, E); b.fill(56, 23, 57, 24, T.BRICK); b.zudon(56, 17);
+    b.coins(53, 28, 3); b.coins(53, 27, 3); b.row(59, 26, "S"); torch([54, 26]);
+    // ズドン ズドン ズドン: つぎつぎ おちてくる ろうか
+    b.checkpoint(66, 28); torch([68, 25], [78, 25], [90, 25], [101, 25]);
+    b.zudon(73, 20, { auto: 3.4, off: 0 }); b.zudon(79, 20, { auto: 3.4, off: 1.1 }); b.zudon(85, 20, { auto: 3.4, off: 2.2 });
+    b.coins(76, 27, 2); b.coins(82, 27, 2); b.coins(88, 27, 2);
+    b.enemy("toge", 94, 29); b.zudon(93, 20); b.enemy("pata", 100, 25);
+    // あな: 石の はしらと ズドンの 足ば
+    b.fill(104, 0, 118, 18, G);
+    [105, 110, 115].forEach((x, i) => { b.fill(x, 30, x + 1, 31, T.HARD); b.zudon(x, 21, { auto: 4.6, off: i * 1.5 }); b.coins(x, 25, 2); });
+    b.ground(119, 183, 30); b.fill(119, 0, 127, 19, G);
+    b.checkpoint(120, 28); torch([123, 25], [137, 27], [135, 21], [130, 14]);
+    // とう: ズドンから ズドンへ
+    b.tip(125, 28, ["ズドンブロックに のって", "とうの てっぺんへ いくポ!"]);
+    b.fill(143, 12, 183, 29, G); b.fill(136, 12, 142, 13, G);
+    b.fill(133, 24, 142, 25, G); b.fill(132, 18, 139, 19, G);
+    b.faces.push({ x: 121, y: 13 }, { x: 145, y: 17 }, { x: 145, y: 24 });
+    b.zudon(130, 22); b.zudon(141, 16); b.zudon(132, 10);
+    b.coins(136, 22, 3); b.coins(134, 16, 4); b.coins(130, 19, 2); b.coins(139, 28, 3);
+    // てっぺん: 大きな ズドン。のって はたの 上へ とびうつれる
+    b.checkpoint(146, 10);
+    b.enemy("yotsukara", 153, 11);
+    b.set(157, 11, T.HARD); b.zudon(159, 3, { big: true });
+    b.coins(165, 4, 3);
+    b.goal(171); b.set(171, 29, G); b.set(171, 11, T.HARD);
+  }
+
   function levelReef(b) {
     b.map([
       "..............................................................................................................",
@@ -1419,6 +1468,7 @@
     { name: "5-6", title: "THUNDER CASTLE", jp: "かみなりの お城", theme: "raijo", width: 168, time: 400, music: "raijo", world: 5, build: levelRaijo },
     { name: "6-1", title: "TSUTA JUNGLE", jp: "ツタで ビューン!", theme: "jungle", width: 230, time: 400, music: "jungle", world: 6, build: levelTsuta },
     { name: "6-2", title: "WANICAR RIVER", jp: "ワニカーの 川くだり", theme: "jungle", width: 246, rows: 48, time: 400, music: "kawa", world: 6, build: levelKawa },
+    { name: "6-3", title: "ZUDON RUINS", jp: "ズドン! いせきの とう", theme: "iseki", width: 184, rows: 32, time: 500, music: "iseki", world: 6, build: levelIseki },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1471,6 +1521,9 @@
       vanes: b.vanes,
       vines: b.vines,
       faces: b.faces,
+      zudons: b.zudons,
+      iseki: b.iseki || null, // 6-3 の いせき
+      goalRows: b.goalRows || 0,
       sunMagic: !!def.sunMagic,
       blizzard: !!def.blizzard,
       gate: b.gate || null,
