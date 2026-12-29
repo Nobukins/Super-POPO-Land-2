@@ -144,13 +144,21 @@
       for (let k = -18; k <= 18; k++) { const u = Math.abs(k) / 19, up = k > 8 ? (k - 8) * (k - 8) * 0.045 : 0, h = u > 0.93 ? 1 : u > 0.8 ? 2 : 4; R(k, -h / 2 - up, 1, h, Math.abs(k + 4) < 3 || Math.abs(k - 8) < 2 ? c2 : c1); R(k, -h / 2 - up, 1, 1, "#ffffff"); }
       R(-15, 3, 4, 4, O); ctx.restore();
     }
+    function shades(y) { // サーフポポの サングラス (1つ目だから レンズも 1つ)。y = 目の まん中
+      R(-10, y - 4, 21, 3, O); // つる
+      [8, 8, 8, 8, 8, 7, 7, 6, 5, 3].forEach((w, k) => R(-w, y - 5 + k, w * 2 + 1, 1, O));
+      [7, 7, 7, 7, 6, 6, 5, 4].forEach((w, k) => R(-w, y - 4 + k, w * 2 + 1, 1, k < 3 ? "#2a2a4a" : k < 5 ? "#4a3a7a" : "#8a4a9a"));
+      for (let k = 0; k < 5; k++) { R(-2 - k, y - 3 + k, 2, 1, "#ffffff"); R(2 - k, y - 3 + k, 1, 1, "#b8c8ff"); } // キラッ
+    }
     function drawPopo() { // サーフィン中の ポポ (くるりんで ボードごと まわる)
       const S = env.L.surf, p = env.player; if (p.hidden) return;
       if (p.invuln > 0 && Math.floor(env.game.frame / 3) % 2 === 0) return;
       const x = Math.round(p.x + p.w / 2 - env.L.cam), y = Math.round(p.y + p.h), spin = S.spin >= 0 ? S.spin * Math.PI * 2 : 0;
       ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x, y - 12); ctx.rotate(S.ang - spin);
       board(0, 13, 0, "#ffd23a", "#ff5a8a");
-      ctx.drawImage(fn.sprite(S.air ? "jump" : S.boost > 0 ? "crouch" : "idle"), -16, -18, 32, 32);
+      const pose = S.air ? "jump" : S.boost > 0 ? "crouch" : "idle";
+      ctx.drawImage(fn.sprite(pose), -16, -18, 32, 32);
+      shades({ idle: -5, jump: -7, crouch: 0 }[pose]);
       if (p.shield) { ctx.globalAlpha = 0.3; ctx.fillStyle = "#ffe878"; ctx.beginPath(); ctx.arc(0, 0, 17, 0, 7); ctx.fill(); }
       ctx.restore();
       if (S.boost > 0) for (let k = 0; k < 5; k++) R(x - 34 - ((S.t * 160 + k * 13) % 30), y - 26 + k * 6, 14, 1, "#ffffff");
@@ -191,9 +199,8 @@
       for (let q = 0; q < 17; q++) { const x = nose + 22 - q * 11, y = top + 4 + Math.max(0, q - 7) ** 2 * 0.35 + Math.sin(t * 8 + q * 1.3) * 2; ell(x, y + 2, 9, 6, "#a8dcf8"); ell(x, y, 8, 6, "#ffffff"); }
       for (let q = 0; q < 5; q++) ell(nose + 24 - q * 3, top + 8 + q * 5 + Math.sin(t * 9 + q) * 2, 6 - q * 0.7, 5 - q * 0.6, "#ffffff");
       for (let q = 0; q < 6; q++) ell(nose + 22 - q * 12, base + 2 + Math.sin(t * 10 + q * 2) * 2, 9, 5, "#ffffff");
-      const fx = nose - 62, fy = top + 48 + Math.sin(t * 3) * 2; // かお
-      for (const s of [0, 26]) { ell(fx + s, fy, 9, 11, O); ell(fx + s, fy, 8, 10, "#ffffff"); ell(fx + s + 3, fy + 2, 4, 5, O); R(fx + s + 2, fy - 1, 2, 2, "#ffffff"); for (let q = 0; q < 13; q++) R(fx + s - 7 + q, fy - 12 + (s ? 8 - q * 0.6 : q * 0.6), 2, 4, O); }
-      const m = late || Math.floor(t * 2.5) % 2 ? 11 : 7; ell(fx + 14, fy + 26, 17, m, O); ell(fx + 14, fy + 27, 15, m - 2, "#c8284a"); for (let q = 0; q < 6; q++) R(fx + 2 + q * 4, fy + 27 - m + 2, 3, 3, "#ffffff");
+      const fx = nose - 63, fy = top + 56 + Math.sin(t * 3) * 2; // かお
+      for (const s of [0, 21]) { ell(fx + s, fy, 9, 11, O); ell(fx + s, fy, 8, 10, "#ffffff"); ell(fx + s + 3, fy + 2, 4, 5, O); R(fx + s + 2, fy - 1, 2, 2, "#ffffff"); for (let q = 0; q < 13; q++) R(fx + s - 7 + q, fy - 12 + (s ? 8 - q * 0.6 : q * 0.6), 2, 4, O); }
     }
     function draw() { // ポポの うしろ
       const L = env.L, S = L.surf, cam = Math.floor(L.cam), t = S.t;
