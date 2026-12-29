@@ -19,8 +19,8 @@
       NODES: [[70, 118, 10], [108, 170, -8], [184, 146, 12], [234, 178, -8], [280, 134, -8], [338, 112, 6]] },
     7: { name: "ポポかざん", title: "VOLCANO", music: "volcanoMap", back: "みちで ジャングルへ", next: "→: ドラゴンで ポポシティへ", label: [10, 186], IN: [-16, 128], DOCK: [24, 128], OUT: [402, 104],
       NODES: [[70, 146, 8], [118, 178, -6], [168, 146, 8], [220, 178, -8], [276, 152, -14], [306, 106, -6]] },
-    8: { name: "のっとられた ポポシティ", title: "POPO CITY", music: "cityMap", back: "てつの はしで かざんへ", next: "", label: [244, 188], IN: [-16, 150], DOCK: [22, 150], OUT: null,
-      NODES: [[68, 172, -6], [112, 130, 8], [164, 172, -8], [212, 130, 8], [262, 172, -6], [318, 140, 0]] },
+    8: { name: "のっとられた ポポシティ", title: "POPO CITY", music: "cityMap", back: "てつの はしで かざんへ", next: "", label: [244, 188], IN: [-16, 172], DOCK: [20, 172], OUT: null,
+      NODES: [[64, 172, 0], [112, 130, 0], [164, 172, 0], [212, 130, 0], [262, 172, 0], [318, 130, 0]] },
   };
 
   function hash(a, b) {
@@ -55,6 +55,7 @@
     const reach = (i) => { for (let k = 0; k < i; k++) if (!passed(k)) return false; return true; };
     const pos = (i) => (i < 0 ? K.DOCK : N[i]);
     function curve(a, b, bend, u) {
+      if (world === 8) { const w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]), d = u * (w + h); return d < w ? [a[0] + Math.sign(b[0] - a[0]) * d, a[1]] : [b[0], a[1] + Math.sign(b[1] - a[1]) * (d - w)]; } // 街の 道は かどで まがる
       const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 + bend, v = 1 - u;
       return [v * v * a[0] + 2 * v * u * mx + u * u * b[0], v * v * a[1] + 2 * v * u * my + u * u * b[1]];
     }
@@ -320,85 +321,65 @@
     }
     function frontVolcano(t) { for (let k = 0; k < 46; k++) { const y = 18 + (hash(k, 62) * 190 + (k % 3 ? t * 9 : -t * 16) + 4000) % 188, x = (hash(k, 61) * W + Math.sin(t + k) * 7 + t * 5) % W; R(ctx, x, y, 1 + k % 2, 1, k % 3 ? "#a89098" : Math.floor(t * 5 + k) % 2 ? "#ffd06a" : "#ff7a3a"); } } // はいと 火のこ
 
-    function craneCastle(x, y, t) { // クレインの しろ: モニターに クレイン、上に クレーン
-      const box = (dx, w, h, c, d) => { R(ctx, x + dx - 1, y - h - 1, w + 2, h + 2, O); R(ctx, x + dx, y - h, w, h, c); R(ctx, x + dx, y - h, 3, h, mix(c, "#ffffff", 0.25)); R(ctx, x + dx + w - 5, y - h, 5, h, d); };
-      box(-34, 14, 46, "#5a5a80", "#40405e"); box(20, 14, 46, "#5a5a80", "#40405e"); box(-22, 44, 62, "#70709a", "#50507a");
-      for (const dx of [-27, 27]) { ell(ctx, x + dx, y - 47, 8, 6, O); ell(ctx, x + dx, y - 47, 7, 5, "#e83a4a"); R(ctx, x + dx - 3, y - 34, 6, 5, O); R(ctx, x + dx - 2, y - 33, 4, 3, Math.floor(t * 2 + dx) % 3 ? "#ffc82a" : "#7a5a2a"); }
-      R(ctx, x - 17, y - 57, 34, 31, O); R(ctx, x - 15, y - 55, 30, 27, "#3a1a4a"); // モニター
-      const im = env.crane && env.crane(t); if (im) { ctx.save(); ctx.beginPath(); ctx.rect(x - 15, y - 55, 30, 27); ctx.clip(); const s = 1.1; ctx.drawImage(im, Math.round(x + 7 - im.width * s * 0.74), Math.round(y - 41 - im.height * s * 0.42 + Math.sin(t * 2)), Math.round(im.width * s), Math.round(im.height * s)); ctx.restore(); }
-      ctx.globalAlpha = 0.2; for (let k = 0; k < 9; k++) R(ctx, x - 15, y - 55 + (k * 3 + Math.floor(t * 10)) % 27, 30, 1, "#a8f0ff"); ctx.globalAlpha = 1;
-      R(ctx, x - 8, y - 18, 16, 18, O); for (let k = 0; k < 5; k++) R(ctx, x - 7, y - 16 + k * 3, 14, 2, k % 2 ? "#ffc82a" : "#3a3a4c");
-      // クレーン
-      line(ctx, x + 14, y - 62, x + 14, y - 74, 4, O); line(ctx, x + 14, y - 62, x + 14, y - 74, 2, "#ffc82a"); line(ctx, x + 24, y - 74, x - 58, y - 74, 4, O); line(ctx, x + 24, y - 74, x - 58, y - 74, 2, "#ffc82a");
-      const hx = x - 52 + Math.sin(t * 0.7) * 5; line(ctx, hx, y - 72, hx, y - 58, 1, "#c8c8d8"); ell(ctx, hx, y - 54, 5, 5, O); ell(ctx, hx, y - 54, 4, 4, "#50506a"); R(ctx, hx - 2, y - 57, 2, 2, "#b8b8d0");
-    }
     // ================================================================ ワールド 8 のっとられた ポポシティ (湊の アイデア)
-    // 未来の 街。空中の ハイウェイが ぐるんと ループ。クレインぐんが のっとって、まん中に しろを たてた
-    const NEON = ["#ff5ab0", "#4ae0f0", "#ffe14a", "#9a7aff"];
-    const TRACK = []; // ハイウェイ: [x, y, 上むき (車の うえ) の むき]。GAP の 間は 道が なく、車は ジャンプする
-    let gap = [0, 0];
-    if (world === 8) {
-      const add = (x, y) => TRACK.push([x, y]);
-      const loop = (x, y, r, dx) => { for (let a = 0; a <= 60; a++) { const q = a / 60 * Math.PI * 2; add(x + Math.sin(q) * r + dx * a / 60, y - r + Math.cos(q) * r); } };
-      for (let x = -14; x < 86; x += 2) add(x, 76 + Math.sin(x / 15) * 5);
-      const y0 = 76 + Math.sin(86 / 15) * 5; loop(86, y0, 22, 12);
-      for (let x = 99; x < 196; x += 2) { const u = (x - 99) / 97; add(x, y0 + (84 - y0) * u - Math.sin(u * Math.PI) * 14); }
-      loop(196, 84, 28, 14);
-      for (let x = 211; x < 258; x += 2) add(x, 84 - ((x - 211) / 47) ** 2 * 22);
-      gap[0] = TRACK.length; for (let x = 258; x < 292; x += 2) { const u = (x - 258) / 34; add(x, 62 - Math.sin(u * Math.PI) * 16 - 4 * u); } gap[1] = TRACK.length;
-      for (let x = 292; x < 400; x += 2) add(x, 58 + (x - 292) * 0.12);
-      let len = 0; TRACK.forEach((p, i) => { const a = TRACK[Math.max(0, i - 1)], b = TRACK[Math.min(TRACK.length - 1, i + 1)]; len += i ? Math.hypot(p[0] - a[0], p[1] - a[1]) : 0; p[2] = Math.atan2(b[1] - a[1], b[0] - a[0]); p[3] = len; });
+    // ひるまの ふつうの 大きな 街。大通り・交差点・電車・お店・公園。クレインぐんが のっとっている
+    const CROSS = N.map((n) => n[0]).slice(1), AVE = [130, 172];
+    const WALLS = [["#e8dcc8", "#c4b49c"], ["#b8c8d8", "#90a4b8"], ["#d0846a", "#a8604c"], ["#8ab0cc", "#6488a8"], ["#f0ece4", "#c8c4bc"], ["#a8a8b4", "#84848f"]];
+    function building(g, x, base, w, h, k) { // ふつうの ビル。k で かたちが かわる
+      const [c, d] = WALLS[k % 6]; R(g, x - 1, base - h - 1, w + 2, h + 1, O); R(g, x, base - h, w, h, c); R(g, x + w - 4, base - h, 4, h, d); R(g, x, base - h, w, 2, mix(c, "#ffffff", 0.5));
+      if (k % 6 === 3) for (let y = base - h + 5; y < base - 9; y += 4) { R(g, x + 2, y, w - 5, 3, "#4a7ca4"); R(g, x + 2 + ((y * 3) % 5), y, 3, 1, "#d8f4ff"); } // ガラスばりの ビル
+      else for (let y = base - h + 6; y < base - 11; y += 7) for (let q = x + 3; q < x + w - 5; q += 5) { R(g, q, y, 3, 4, hash(q, y + k) > 0.8 ? "#ffe8a0" : "#5a86a8"); R(g, q, y, 3, 1, "#b8e0f0"); }
+      R(g, x + (w >> 1) - 2, base - 7, 5, 7, "#4a5468"); R(g, x + (w >> 1) - 1, base - 6, 3, 6, "#a8dcf0");
+      if (k % 4 === 0) { R(g, x + 4, base - h - 7, 8, 7, O); R(g, x + 5, base - h - 6, 6, 5, "#c8ccd4"); R(g, x + 3, base - h - 8, 10, 2, "#7a8090"); } else if (k % 4 === 1) { R(g, x + w - 8, base - h - 10, 1, 10, O); R(g, x + w - 10, base - h - 8, 5, 1, O); } else if (k % 4 === 2) for (let q = 0; q < 2; q++) { R(g, x + 3 + q * 7, base - h - 4, 6, 4, O); R(g, x + 4 + q * 7, base - h - 3, 4, 2, "#d8dce4"); }
     }
-    function trackAt(d) { let lo = 0, hi = TRACK.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (TRACK[m][3] < d) lo = m + 1; else hi = m; } return TRACK[lo]; }
-    function tower(g, x, base, w, h, k, far) { // ビル。やねは ポポみたいな しょっかく
-      const body = far ? ["#2a2060", "#241a56", "#30266a"][k % 3] : ["#4a3a92", "#34488c", "#6a3a86", "#2e5a86"][k % 4], lit = NEON[k % 4];
-      if (!far) R(g, x - 1, base - h - 1, w + 2, h + 1, O);
-      R(g, x, base - h, w, h, body); R(g, x, base - h, 2, h, mix(body, "#ffffff", 0.2)); R(g, x, base - h, w, 2, far ? mix(body, lit, 0.5) : lit);
-      for (let yy = base - h + 6; yy < base - 4; yy += 6) for (let xx = x + 4; xx < x + w - 3; xx += 5) if (hash(xx + k * 7, yy) > (far ? 0.6 : 0.35)) R(g, xx, yy, 2, 3, hash(yy, xx) > 0.75 ? lit : far ? "#8a78c8" : "#ffe8a0");
-      if (k % 3 === 0) for (const d of [0.25, 0.75]) { R(g, x + w * d, base - h - 7, 1, 7, far ? body : "#b8a8e8"); R(g, x + w * d - 1, base - h - 9, 3, 3, far ? mix(body, "#ff5ab0", 0.6) : "#ff5ab0"); }
-      if (k % 3 === 1) ell(g, x + w / 2, base - h, w / 2 - 1, 5, body);
+    function shop(g, x, base, w, c, kind) { // 1かいだての お店
+      R(g, x - 1, base - 17, w + 2, 18, O); R(g, x, base - 16, w, 16, "#f4ead8"); R(g, x, base - 16, w, 4, mix(c, "#ffffff", 0.3)); R(g, x + 2, base - 15, w - 4, 2, "#ffffff");
+      for (let q = 0; q < w; q++) R(g, x + q, base - 12, 1, 4, (q >> 1) % 2 ? "#ffffff" : c); R(g, x + 2, base - 7, w - 10, 5, "#7ac0dc"); R(g, x + 3, base - 7, 3, 1, "#ffffff"); R(g, x + w - 6, base - 8, 4, 8, "#7a5238");
+      if (kind === "cafe") { R(g, x + 5, base - 23, 9, 6, O); R(g, x + 6, base - 22, 6, 4, "#ffffff"); R(g, x + 12, base - 21, 3, 3, O); R(g, x + 12, base - 20, 1, 1, "#ffffff"); }
+      if (kind === "bread") { ell(g, x + 9, base - 20, 6, 3, O); ell(g, x + 9, base - 20, 5, 2, "#e8a850"); R(g, x + 6, base - 21, 2, 1, "#fff0c0"); R(g, x + 10, base - 21, 2, 1, "#fff0c0"); }
+      if (kind === "flower") for (let q = 0; q < 4; q++) { R(g, x + 2 + q * 4, base - 3, 3, 3, "#5aa84a"); R(g, x + 2 + q * 4, base - 4, 3, 2, ["#ff6a8a", "#ffd23a", "#ffffff", "#c88af0"][q]); }
     }
+    function cityTree(g, x, y, r = 5) { R(g, x - 1, y - 6, 3, 7, O); R(g, x, y - 6, 1, 6, "#8a5a38"); ell(g, x, y - 8 - r / 2, r + 1, r + 1, O); ell(g, x, y - 8 - r / 2, r, r, "#4a9a48"); ell(g, x - 1, y - 10 - r / 2, r - 2, r - 3, "#7ac860"); }
+    function signal(g, x, y, t) { const q = t % 6; R(g, x, y - 18, 1, 18, O); R(g, x - 8, y - 20, 12, 5, O); R(g, x - 7, y - 19, 2, 3, q < 3 ? "#4af08a" : "#2a4a3a"); R(g, x - 3, y - 19, 2, 3, q >= 3 && q < 3.6 ? "#ffd23a" : "#4a4428"); R(g, x + 1, y - 19, 2, 3, q >= 3.6 ? "#ff4a4a" : "#4a2a2a"); }
     function groundCity(g) {
-      bands(g, 0, 100, "#0c0a30", "#7a2a86", W, 5);
-      for (let i = 0; i < 50; i++) R(g, hash(i, 71) * W, 20 + hash(i, 72) * 44, 1, 1, i % 4 ? "#b0a0e8" : "#ffffff");
-      ell(g, 322, 40, 15, 15, "#ffd0ec"); ell(g, 326, 37, 4, 4, "#f0a8d8"); ell(g, 316, 45, 3, 3, "#f0a8d8"); // 月
-      for (let k = 0; k < 26; k++) tower(g, k * 16 - 8, 104, 13 + hash(k, 5) * 7, 24 + hash(k, 73) * 42, k, true);
-      // 街の ゆか: 光る 四角の ブロック
-      R(g, 0, 100, W, H - 100, "#1c1a4a");
-      for (let y = 100, j = 0; y < H; y += 18, j++) for (let x = -6; x < W; x += 36) { const q = hash(x + 60, y); R(g, x + 1, y + 1, 34, 16, q > 0.7 ? "#2a2862" : q > 0.35 ? "#242256" : "#201e50"); R(g, x + 1, y + 1, 34, 1, "#3a3880"); if (q > 0.8) R(g, x + 6, y + 13, 12, 1, NEON[j % 4]); }
-      R(g, 0, 98, W, 2, O); R(g, 0, 100, W, 1, "#4ae0f0"); R(g, 0, 101, W, 1, "#2a7aa0");
-      // ハイウェイの 柱と 道
-      for (const i of [8, 24, 40, 122, 140, 158, 238, 250]) { const p = TRACK[i]; if (!p) continue; R(g, p[0] - 2, p[1], 5, 100 - p[1], O); R(g, p[0] - 1, p[1], 3, 100 - p[1], "#6a62a8"); }
-      for (const [x, y] of [[312, 60], [338, 63]]) { R(g, x - 2, y, 5, 40, O); R(g, x - 1, y, 3, 40, "#6a62a8"); }
-      const road = (r, c, off = 0) => TRACK.forEach((p, i) => { if (i >= gap[0] && i < gap[1]) return; const n = TRACK[Math.min(TRACK.length - 1, i + 1)], st2 = Math.max(1, Math.ceil(Math.hypot(n[0] - p[0], n[1] - p[1]))); if (i === gap[0] - 1) return; for (let q = 0; q < st2; q++) { const u = q / st2; ell(g, p[0] + (n[0] - p[0]) * u - Math.sin(p[2]) * off, p[1] + (n[1] - p[1]) * u + Math.cos(p[2]) * off, r, r, c); } });
-      road(4, O); road(3, "#4a3a9a"); road(1, "#ff5ab0", 2); road(0, "#8af4ff", -2);
+      bands(g, 0, 122, "#5ab0ec", "#dcf2fa", W, 6); ell(g, 354, 36, 9, 9, "#fff6c8");
+      for (const [x, y, r] of [[40, 34, 9], [150, 28, 7], [236, 44, 10], [306, 30, 6]]) { ell(g, x, y + 3, r * 2.4, r * 0.5, "#ffffff"); ell(g, x - r * 0.6, y, r, r * 0.8, "#ffffff"); ell(g, x + r * 0.7, y + 1, r * 0.8, r * 0.6, "#ffffff"); }
+      // とおくの 街なみ (うすい 色)
+      for (let k = 0; k < 28; k++) { const w = 12 + hash(k, 5) * 9 | 0, h = 24 + hash(k, 73) * 40 | 0, x = k * 14 - 6, c = k % 2 ? "#a8c8dc" : "#98bad2"; R(g, x, 122 - h, w, h, c); R(g, x, 122 - h, 2, h, "#bcd8e6"); for (let y = 126 - h; y < 112; y += 5) for (let q = x + 3; q < x + w - 2; q += 4) R(g, q, y, 2, 2, "#84a8c4"); }
+      for (let k = 0; k < 58; k++) { const w = 1 + k * k * 0.0042, c = (k >> 3) % 2 ? "#f4f0ec" : "#e86a4a", x = 140, y = 34 + k; R(g, x - w, y, 2, 1, c); R(g, x + w - 1, y, 2, 1, c); if (k % 6 === 0) R(g, x - w, y, w * 2, 1, c); } R(g, 139, 22, 2, 13, "#e86a4a"); R(g, 131, 60, 19, 4, "#f4f0ec"); R(g, 131, 63, 19, 1, "#b8b4b0"); // でんぱとう
+      // 高架の 線路
+      R(g, 0, 93, W, 8, "#7a8494"); R(g, 0, 93, W, 1, "#c8d0d8"); R(g, 0, 99, W, 2, "#5a6474"); for (let x = 8; x < W; x += 34) { R(g, x, 101, 6, 22, "#8a94a4"); R(g, x + 5, 101, 1, 22, "#5a6474"); }
+      // 歩道・公園・大通り
+      R(g, 0, 118, W, H - 118, "#cfc8bc"); for (let y = 118; y < H; y += 6) for (let x = (y % 12) ? 0 : 5; x < W; x += 10) R(g, x, y, 9, 1, "#c2baac");
+      for (const y of AVE) { R(g, 0, y - 10, W, 1, "#f0ece4"); R(g, 0, y - 9, W, 18, "#5c6270"); R(g, 0, y + 9, W, 2, "#a09888"); }
+      for (const x of CROSS) { R(g, x - 10, 139, 1, 25, "#f0ece4"); R(g, x + 9, 139, 1, 25, "#a09888"); R(g, x - 9, 130, 18, 42, "#5c6270"); for (let y = 143; y < 162; y += 6) R(g, x, y, 1, 3, "#e8e4dc"); }
+      for (const y of AVE) for (let x = 2; x < W; x += 12) if (!CROSS.some((c) => Math.abs(c - x - 3) < 20)) R(g, x, y, 6, 1, "#e8e4dc");
+      for (const c of CROSS) for (const y of AVE) { for (const s of [-15, 11]) for (let q = 0; q < 5; q++) R(g, c + s, y - 8 + q * 4, 5, 2, "#f4f2ee"); const v = y < 150 ? 140 : 159; for (let q = 0; q < 5; q++) R(g, c - 8 + q * 4, v, 2, 4, "#f4f2ee"); } // おうだん歩道
+      R(g, 222, 142, 30, 20, "#8ac868"); for (let k = 0; k < 14; k++) R(g, 223 + hash(k, 3) * 28, 143 + hash(k, 9) * 18, 2, 1, "#a8dc80"); ell(g, 237, 153, 8, 4, "#4a90b8"); ell(g, 237, 152, 7, 3, "#8ad8f0"); // 公園の いけ
+      R(g, 304, 184, 76, 20, "#8ac868"); for (let k = 0; k < 20; k++) R(g, 305 + hash(k, 13) * 72, 185 + hash(k, 19) * 18, 2, 1, "#a8dc80");
     }
     let cars = null;
     function carImg(k) { // 0 = ポポシティの 車 (しょっかくつき)、1 = クレインぐんの パトロールカー、2 = ポポの 車 (大)
       cars = cars || {};
       if (cars[k]) return cars[k];
       const c = document.createElement("canvas"); c.width = 30; c.height = 18; const g = c.getContext("2d");
-      if (k === 2) { // ピンクの オープンカー。まえに 目、うしろに はね
-        R(g, 1, 4, 8, 4, O); R(g, 2, 5, 6, 2, "#4ae0f0"); R(g, 4, 7, 3, 3, O);
-        R(g, 2, 8, 26, 7, O); R(g, 3, 9, 24, 5, "#ff69b4"); R(g, 3, 9, 24, 1, "#ffc0dc"); R(g, 3, 13, 24, 1, "#c83a86"); R(g, 6, 11, 13, 1, "#ffffff");
-        R(g, 21, 7, 6, 6, O); R(g, 22, 8, 4, 4, "#ffffff"); R(g, 24, 9, 2, 2, O);
-        for (const x of [7, 22]) { ell(g, x, 14, 3, 3, O); ell(g, x, 14, 1, 1, "#4ae0f0"); }
-      } else { const b = k ? "#3a3a52" : ["#4ae0f0"][0], l = k ? "#6a6a88" : "#c8f8ff";
-        R(g, 8, 8, 14, 5, O); R(g, 9, 9, 12, 3, b); R(g, 9, 9, 12, 1, l); R(g, 11, 6, 7, 3, O); R(g, 12, 7, 5, 2, k ? "#ff3a3a" : "#ffffff"); if (k) R(g, 13, 5, 2, 1, "#ffc82a"); else { R(g, 12, 4, 1, 2, "#ff5ab0"); R(g, 16, 4, 1, 2, "#ff5ab0"); }
-        for (const x of [11, 19]) R(g, x - 1, 12, 3, 3, O); }
+      if (k === 2) { // ポポの 車。ピンクの オープンカー
+        R(g, 2, 8, 26, 7, O); R(g, 3, 9, 24, 5, "#ff69b4"); R(g, 3, 9, 24, 1, "#ffc0dc"); R(g, 3, 13, 24, 1, "#c83a86"); R(g, 25, 10, 2, 2, "#fff6b0"); R(g, 3, 10, 1, 2, "#ff3a3a"); R(g, 19, 5, 2, 4, O); R(g, 20, 5, 1, 3, "#c8f0ff"); R(g, 14, 11, 3, 1, "#c83a86");
+        for (const x of [7, 22]) { ell(g, x, 14, 3, 3, O); ell(g, x, 14, 1, 1, "#d8dce4"); }
+      } else if (k === 5) { // バス
+        R(g, 1, 3, 28, 12, O); R(g, 2, 4, 26, 10, "#f4f0e4"); R(g, 2, 10, 26, 2, "#3a9a6a"); for (let q = 0; q < 5; q++) R(g, 4 + q * 5, 6, 4, 3, "#6ab0d0"); R(g, 27, 11, 1, 2, "#fff6b0"); for (const x of [7, 22]) { ell(g, x, 14, 2, 2, O); R(g, x, 14, 1, 1, "#c8ccd4"); }
+      } else { const b = ["#e85a4a", "#5a5a78", "#4a8ad8", "#ffd23a", "#f4f4f4"][k] || "#4a8ad8", l = mix(b, "#ffffff", 0.5);
+        R(g, 9, 5, 12, 5, O); R(g, 10, 6, 10, 4, "#a8dcf0"); R(g, 14, 6, 1, 4, O); R(g, 5, 9, 20, 5, O); R(g, 6, 10, 18, 3, b); R(g, 6, 10, 18, 1, l); R(g, 23, 11, 1, 1, "#fff6b0"); if (k === 1) { R(g, 13, 3, 4, 2, O); R(g, 14, 3, 2, 1, "#ff3a3a"); } if (k === 3) { R(g, 13, 3, 4, 2, O); R(g, 14, 3, 2, 1, "#ffffff"); }
+        for (const x of [9, 20]) { ell(g, x, 13, 2, 2, O); R(g, x, 13, 1, 1, "#c8ccd4"); } }
       return (cars[k] = c);
     }
     function backCity(t) {
-      for (const [k, x] of [[0, 316], [1, 376]]) { const a = -Math.PI / 2 - 0.35 + Math.sin(t * 0.5 + k * 2) * 0.6; ctx.globalAlpha = 0.14; ctx.fillStyle = "#ff8a8a"; ctx.beginPath(); ctx.moveTo(x, 88); ctx.lineTo(x + Math.cos(a - 0.12) * 130, 88 + Math.sin(a - 0.12) * 130); ctx.lineTo(x + Math.cos(a + 0.12) * 130, 88 + Math.sin(a + 0.12) * 130); ctx.fill(); ctx.globalAlpha = 1; } // しろの サーチライト
-      // かいしゅうきが メタルポポを はこんで いく
-      if (env.ship) { const x = (t * 13) % (W + 200) - 70; ctx.save(); ctx.translate(Math.round(x), 24 + Math.round(Math.sin(t) * 2)); ctx.scale(0.5, 0.5); env.ship(0, 0, t); ctx.restore(); line(ctx, x, 47, x, 55, 1, "#c8d0d8"); const im = window.PopoChars.img("metalpopo", 0); ctx.drawImage(im, Math.round(x - 8), 53, 17, 17); }
-      // ハイウェイを 走る 車: ポポの 車を パトロールカーが おいかける
-      const total = TRACK[TRACK.length - 1][3];
-      for (let k = 0; k < 6; k++) {
-        const d = (t * 95 + (k >> 1) * total / 3 + (k % 2 ? 0 : 30)) % total, p = trackAt(d), kind = k % 2;
-        ctx.globalAlpha = 0.5; for (let q = 1; q < 6; q++) { const b = trackAt(Math.max(0, d - q * 4)); R(ctx, b[0] + Math.sin(b[2]) * 5, b[1] - Math.cos(b[2]) * 5, 2, 1, kind ? "#ff3a3a" : "#8af4ff"); } ctx.globalAlpha = 1;
-        ctx.save(); ctx.translate(Math.round(p[0]), Math.round(p[1])); ctx.rotate(p[2]); ctx.drawImage(carImg(kind), -15, -18); ctx.restore();
-      }
+      { const x = Math.round((t * 46) % (W + 420)) - 170; for (let k = 0; k < 4; k++) { const X = x + k * 38; R(ctx, X, 80, 37, 13, O); R(ctx, X + 1, 81, 35, 11, "#eef2f4"); R(ctx, X + 1, 88, 35, 2, "#4ab06a"); for (let q = 0; q < 5; q++) R(ctx, X + 3 + q * 7, 83, 5, 4, "#5a8aac"); } } // でんしゃ
+      if (env.ship) { const x = (t * 13) % (W + 200) - 70; ctx.save(); ctx.translate(Math.round(x), 30 + Math.round(Math.sin(t) * 2)); ctx.scale(0.5, 0.5); env.ship(0, 0, t); ctx.restore(); line(ctx, x, 53, x, 61, 1, "#5a6474"); ctx.drawImage(window.PopoChars.img("metalpopo", 0), Math.round(x - 8), 59, 17, 17); } // かいしゅうきが メタルポポを はこんで いく
+      for (let k = 0; k < 2; k++) { const x = W + 40 - (t * 26 + k * 230) % (W + 80), im = window.PopoChars.img("zeroone", Math.floor(t * 10) % 2); ctx.drawImage(im, Math.round(x), Math.round(26 + k * 14 + Math.sin(t * 2 + k) * 3)); } // みはりの ゼロワン
+    }
+    function traffic(t) { // 大通りの 車。右がわ 左がわで むきが ちがう
+      for (let k = 0; k < 8; k++) { const y = AVE[k >> 2], d = k % 2 ? 1 : -1, x = ((hash(k, 81) * 60 + (k >> 1) % 2 * 210 + d * t * (24 + (k % 4) * 3)) % (W + 50) + W + 50) % (W + 50) - 25; ctx.save(); ctx.translate(Math.round(x), y + (d > 0 ? 7 : -1)); if (d < 0) ctx.scale(-1, 1); ctx.scale(0.8, 0.8); ctx.imageSmoothingEnabled = false; ctx.drawImage(carImg([3, 5, 4, 1, 0, 6, 5, 1][k]), -15, -16); ctx.restore(); }
     }
     function popoTower(x, y, t) { // ポポの 形の ビル。目が バツじるしに されている
       R(ctx, x - 14, y - 34, 29, 35, O); ell(ctx, x, y - 34, 14, 10, O); ell(ctx, x, y - 34, 13, 9, "#ff69b4"); R(ctx, x - 13, y - 34, 27, 34, "#ff69b4"); R(ctx, x - 13, y - 34, 3, 34, "#ffb0d8"); R(ctx, x + 10, y - 34, 4, 34, "#c83a86");
@@ -422,13 +403,23 @@
       for (const d of [-16, 3]) { R(ctx, x + d, y - 12, 4, 13, O); R(ctx, x + d + 1, y - 12, 2, 12, "#c8c8d8"); } R(ctx, x - 20, y - 14, 31, 8, O); for (let q = 0; q < 29; q++) for (let r = 0; r < 6; r++) R(ctx, x - 19 + q, y - 13 + r, 1, 1, (q + r) % 10 < 5 ? "#ffc82a" : "#2a2038");
       const on = Math.floor(t * 4) % 2; for (const d of [-18, 6]) { ell(ctx, x + d, y - 16, 2, 2, O); ell(ctx, x + d, y - 16, 1, 1, on === (d > 0 ? 1 : 0) ? "#ff3a3a" : "#7a2a3a"); }
     }
+    function krainTower(x, y, t) { // クレインの ビル: 街で いちばん 目だつ。やねの 上に クレイン
+      const im = env.crane && env.crane(t); if (im) ctx.drawImage(im, Math.round(x - im.width * 0.62), Math.round(y - 60 - im.height + 3));
+      R(ctx, x - 22, y - 60, 45, 61, O); R(ctx, x - 21, y - 59, 43, 59, "#78808e"); R(ctx, x + 14, y - 59, 8, 59, "#5c6472"); R(ctx, x - 21, y - 59, 43, 2, "#a8b0bc");
+      for (let r = 0; r < 5; r++) for (let q = 0; q < 6; q++) R(ctx, x - 18 + q * 6 + (q > 4 ? 2 : 0), y - 42 + r * 6, 4, 4, hash(q + Math.floor(t * 0.5), r) > 0.75 ? "#ffd23a" : "#3a4a62");
+      R(ctx, x - 24, y - 57, 49, 13, O); R(ctx, x - 23, y - 56, 47, 11, "#ffd23a"); A.drawText(ctx, "Krain", x, y - 54, "#c8302a", { align: "center" });
+      R(ctx, x - 7, y - 9, 15, 9, O); R(ctx, x - 6, y - 8, 6, 8, "#8ac0d8"); R(ctx, x + 1, y - 8, 6, 8, "#8ac0d8");
+    }
     function propsCity() {
-      const list = [[64, 146, (x, y, t) => popoTower(x, y, t)], [164, 146, screen], [112, 200, statue], [214, 200, barrier]].map(([x, y, f]) => ({ y, f: (t) => f(x, y, t) }));
-      for (const [x, y, w, h, k] of [[16, 134, 18, 30, 4], [36, 128, 16, 24, 2], [88, 122, 15, 22, 1], [126, 118, 17, 26, 3], [190, 122, 15, 24, 5], [230, 124, 18, 32, 0], [252, 142, 17, 38, 6], [274, 134, 15, 26, 7]]) list.push({ y, f: () => tower(ctx, x, y, w, h, k, false) });
-      list.push({ y: 136, f: (t) => craneCastle(350, 134, t) });
+      const list = [[36, 121, popoTower], [174, 121, screen], [342, 203, statue], [212, 203, barrier]].map(([x, y, f]) => ({ y, f: (t) => f(x, y, t) }));
+      list.push({ y: 119, f: (t) => krainTower(350, 119, t) }, { y: 119.5, f: traffic });
+      for (const [x, y, w, h, k] of [[-6, 119, 22, 46, 1], [58, 119, 21, 40, 2], [82, 119, 19, 58, 3], [122, 119, 24, 36, 4], [198, 119, 20, 50, 5], [221, 119, 23, 34, 2], [247, 119, 20, 62, 3], [270, 119, 22, 42, 0], [295, 119, 24, 30, 4]]) list.push({ y, f: () => building(ctx, x, y, w, h, k) });
+      for (const [x, y, w, c, kind] of [[8, 161, 24, "#e85a4a", "bread"], [38, 161, 26, "#4a8ad8", "cafe"], [70, 161, 24, "#e87aa8", "flower"], [125, 161, 26, "#4aa86a", "cafe"], [176, 161, 24, "#f09a3a", "bread"], [275, 161, 28, "#8a6ac8", "flower"], [332, 161, 24, "#4a8ad8", "bread"], [14, 202, 24, "#4aa86a", "bread"], [240, 202, 24, "#e87aa8", ""], [268, 202, 24, "#4a8ad8", "flower"], [82, 202, 24, "#f09a3a", "flower"], [114, 202, 26, "#e85a4a", "cafe"]]) list.push({ y, f: () => shop(ctx, x, y, w, c, kind) });
+      for (const [x, y, r] of [[226, 160, 5], [249, 158, 5], [246, 148, 4], [101, 161, 4], [156, 161, 3], [204, 161, 3], [309, 161, 4], [364, 161, 5], [377, 161, 4], [6, 202, 5], [44, 202, 5], [70, 202, 5], [296, 202, 4], [314, 202, 5], [372, 202, 5], [152, 202, 5], [172, 203, 5]]) list.push({ y, f: () => cityTree(ctx, x, y, r) });
+      for (const c of CROSS) list.push({ y: 141, f: (t) => signal(ctx, c + 13, 141, t + c * 0.02) });
       return list;
     }
-    function frontCity(t) { for (let k = 0; k < 10; k++) { const d = k % 2 ? 1 : -1, x = ((hash(k, 81) * W + d * t * (18 + k * 3)) % (W + 40) + W + 40) % (W + 40) - 20, y = 104 + hash(k, 82) * 12; R(ctx, x, y, 3, 1, k % 2 ? "#ff5a6a" : "#fff0a0"); } } // とおくの 車の ライト
+    function frontCity() {}
 
     const PAINT = { 5: [groundSky, backSky, propsSky, frontSky], 6: [groundJungle, backJungle, propsJungle, frontJungle], 7: [groundVolcano, backVolcano, propsVolcano, frontVolcano], 8: [groundCity, backCity, propsCity, frontCity] }[world];
 
@@ -453,8 +444,7 @@
         for (const p of pts) ell(ctx, p[0], p[1], 5, 3, "#2a1a22"); for (const p of pts) ell(ctx, p[0], p[1], 4, 2, iron ? "#7a7a90" : lock ? "#6a5a62" : "#a08890");
         every(iron ? 5 : 8, 2, (p) => { if (iron) R(ctx, p[0], p[1] - 3, 1, 6, "#3a3a50"); else if (inLava(p[0], p[1], 5)) { ell(ctx, p[0], p[1], 5, 4, O); ell(ctx, p[0], p[1] - 1, 4, 3, "#b8a8ac"); } else R(ctx, p[0] - 1, p[1] - 1, 3, 1, "#e0ccc8"); });
       } else {
-        for (const p of pts) R(ctx, p[0] - 1, p[1] - 7, 3, 14, O); for (const p of pts) { R(ctx, p[0] - 1, p[1] - 6, 3, 2, lock ? "#6a5a8a" : "#4ae0f0"); R(ctx, p[0] - 1, p[1] + 4, 3, 2, lock ? "#5a4a7a" : "#ff5ab0"); R(ctx, p[0] - 1, p[1] - 4, 3, 8, "#3a3478"); }
-        every(9, lock ? 4 : (t * 14) % 9, (p) => R(ctx, p[0] - 2, p[1], 5, 1, lock ? "#6a62a8" : "#ffffff")); // 光る ハイウェイ
+        every(8, lock ? 4 : (t * 10) % 8, (p) => { R(ctx, p[0] - 2, p[1] - 2, 5, 5, O); R(ctx, p[0] - 1, p[1] - 1, 3, 3, lock ? "#9a9aa4" : "#ffd23a"); }); // 行く 道の しるし
       }
     }
     function drawNode(i, t) {
@@ -563,8 +553,8 @@
       } else if (world === 8) { // ポポシティでは 車に のる
         const left = frame.includes("left") || (st.walk && pos(st.walk.to)[0] < pos(st.walk.from)[0]), fast = st.go || st.walk, X = Math.round(px), Y = Math.round(py - (st.enterT >= 0 ? hop : fast ? Math.floor(t * 20) % 2 : 0));
         ctx.drawImage(A.popoFrame("idle", "normal", null), X - 14 + (left ? 2 : -2), Y - 32, 28, 28);
-        ctx.save(); ctx.translate(X, Y); if (left) ctx.scale(-1, 1); ctx.scale(1.4, 1.4); ctx.imageSmoothingEnabled = false; ctx.drawImage(carImg(2), -15, -14); ctx.restore();
-        if (fast) for (let k = 0; k < 4; k++) R(ctx, X + (left ? 1 : -1) * (24 + ((t * 60 + k * 9) % 16)), Y - 12 + k * 3, 6, 1, k % 2 ? "#ffffff" : "#8af4ff");
+        ctx.save(); ctx.translate(X, Y); if (left) ctx.scale(-1, 1); ctx.scale(1.2, 1.2); ctx.imageSmoothingEnabled = false; ctx.drawImage(carImg(2), -15, -14); ctx.restore();
+        if (fast) for (let k = 0; k < 4; k++) R(ctx, X + (left ? 1 : -1) * (24 + ((t * 60 + k * 9) % 16)), Y - 12 + k * 3, 6, 1, "#ffffff");
       } else ctx.drawImage(A.popoFrame(frame, "normal", null), Math.round(px - 16), Math.round(py - 30 - hop), 32, 32);
       PAINT[3](t);
       if (st.msg > 0) { // まだ ない ステージ
@@ -573,7 +563,7 @@
       }
       // 上と 下の 看板
       const cur = st.walk ? st.walk.to : st.at, still = !st.walk && !st.go && st.enterT < 0;
-      label(K.name, K.label[0], K.label[1], "#ffffff");
+      if (world !== 8) label(K.name, K.label[0], K.label[1], "#ffffff");
       R(ctx, 0, 0, W, 18, "rgba(26,16,48,0.85)"); A.drawText(ctx, "WORLD " + world, 8, 5, "#ffd23a", { outline: A.OUTLINE });
       ctx.font = FONT; ctx.textBaseline = "top"; ctx.fillStyle = "#ffffff"; ctx.fillText(K.name, 70, 3);
       R(ctx, 0, H - 20, W, 20, "rgba(26,16,48,0.85)");
