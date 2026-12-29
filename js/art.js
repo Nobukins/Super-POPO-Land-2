@@ -144,6 +144,15 @@
       lift: "#c0c0c8", liftDark: "#5a5a68",
     },
     // ポポかざん (7-1〜): 夕やけより 赤い 空と、くろい 岩。あなは ようがん
+    kouzan: { // 7-3: 火山の 中の こうざん
+      bands: ["#2a1622", "#3a1c28", "#4c222c", "#622a2e", "#7c3430"],
+      ground: "#6a4e58", groundDark: "#38262e", groundLight: "#94747e",
+      top: "#a8683e", topDark: "#5a3220", topLight: "#d89a64",
+      brick: "#b85a4a", brickDark: "#5a2028", brickLight: "#f09a78",
+      hard: "#8a8294", hardDark: "#48404e", hardLight: "#c0b8c8",
+      pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
+      lift: "#c0c0c8", liftDark: "#5a5a68",
+    },
     volcano: {
       bands: ["#4a1c3e", "#6e2844", "#96384a", "#c0504a", "#e87a4e"],
       ground: "#7a5a62", groundDark: "#46303e", groundLight: "#a08088",
@@ -739,6 +748,15 @@
     });
   }
 
+  function kouzanLayer(k) { // こうざんの 中 (0: とおい 石の はしらと ようがん / 1: ちかい 岩と ほうせき)
+    return paint(512, 224, (g, p, r) => {
+      if (!k) for (let i = 0; i < 7; i++) { const x = 20 + i * 73 + (hash(i, 5) % 20), w = 14 + (hash(i, 6) % 14); for (let y = 0; y < 224; y++) { const q = w * (0.55 + 0.75 * Math.pow(Math.abs(y - 112) / 112, 2)); r(Math.round(x - q), y, Math.round(q * 2), 1, "#34182a"); r(Math.round(x - q), y, 3, 1, "#4e2434"); } }
+      if (!k) for (let i = 0; i < 3; i++) { const x = 60 + i * 172; for (let y = 0; y < 224; y++) { const wob = Math.round(Math.sin(y / 11 + i) * 2); r(x + wob - 2, y, 13, 1, "#6a1e18"); r(x + wob, y, 9, 1, y % 9 < 3 ? "#ff9a30" : "#d8481a"); if (y % 9 === 1) r(x + wob + 3, y, 3, 1, "#ffe070"); } }
+      if (k) for (let x = 0; x < 512; x++) { const a = x / 512 * Math.PI * 2, h = Math.round(34 + Math.sin(a * 3) * 12 + Math.sin(a * 11) * 5 + Math.sin(a * 23) * 3); r(x, 224 - h, 1, h, "#25121e"); r(x, 224 - h, 1, 2, "#5a2c34"); }
+      if (k) for (let i = 0; i < 15; i++) { const x = 12 + i * 34 + (hash(i, 8) % 12), y = 224 - 24 - (hash(8, i) % 14), c = ["#5ae0ff", "#ff7ad0", "#c08aff"][i % 3]; for (let d = 0; d < 12; d++) { const w = Math.min(d, 3); r(x - w, y - 8 + d, w * 2 + 1, 1, c); } r(x, y - 5, 1, 7, "#ffffff"); }
+    });
+  }
+
   function lavaFallLayer() {
     return paint(512, 224, (g, p, r) => {
       for (let i = 0; i < 4; i++) {
@@ -1160,6 +1178,9 @@
       layers.push({ c: cloudsLayer("#f0a8a8", "#c87890", 5, 7, 60), par: 0.05, y: 0 });
       layers.push({ c: valleyLayer(0), par: 0.12, y: 0 });
       layers.push({ c: valleyLayer(1), par: 0.26, y: 0 });
+    } else if (themeName === "kouzan") {
+      layers.push({ c: kouzanLayer(0), par: 0.14, y: 0 });
+      layers.push({ c: kouzanLayer(1), par: 0.34, y: 0 });
     } else if (themeName === "volcano") {
       layers.push({ c: volcanoLayer(0), par: 0.12, y: 0 });
       layers.push({ c: volcanoLayer(1), par: 0.26, y: 0 });

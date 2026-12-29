@@ -253,6 +253,7 @@
     taiko2() { tone("sine", 420, ac.currentTime, 0.14, 0.5, sfxGain, 240); noise(ac.currentTime, 0.04, 0.12, sfxGain, 2000); },
     bukubuku() { for (let i = 0; i < 6; i++) tone("sine", 240 + (i * 97) % 160, ac.currentTime + i * 0.12, 0.08, 0.16, sfxGain, 520); }, // 7-2
     yu() { const t = ac.currentTime; noise(t, 0.5, 0.22, sfxGain, 2600); tone("sine", 260, t, 0.35, 0.22, sfxGain, 1100); },
+    gatan() { const t = ac.currentTime; noise(t, 0.03, 0.1, sfxGain, 1500); noise(t + 0.06, 0.03, 0.07, sfxGain, 1100); }, // 7-3 トロッコ
     achichi() { tone("square", 700, ac.currentTime, 0.07, 0.2, sfxGain, 1300); tone("square", 900, ac.currentTime + 0.08, 0.16, 0.2, sfxGain, 1900); noise(ac.currentTime, 0.12, 0.1, sfxGain, 4000); },
     hone() { for (let i = 0; i < 4; i++) tone("square", 1100 - i * 160, ac.currentTime + i * 0.05, 0.04, 0.16, sfxGain); },
     gogogo() { for (let i = 0; i < 6; i++) { const t = ac.currentTime + i * 0.2; tone("sawtooth", 52 + (i % 2) * 9, t, 0.19, 0.3, sfxGain, 44); noise(t, 0.16, 0.12, sfxGain, 220); } }, // 7-1 の ふんか
@@ -420,6 +421,13 @@
         "C6 . B5 A5 G5 . E5 . A5 . G5 E5 D5 - . . E5 G5 A5 B5 C6 B5 A5 G5 A5 . B5 . E5 - . .",
       bass: "E2 . E3 E2 G2 . A2 . E2 . E3 E2 G2 . B2 . D2 . D3 D2 F#2 . A2 . E2 . E3 E2 G2 . B2 . " +
         "C2 . C3 C2 E2 . G2 . A2 . A3 A2 G2 . D3 . C2 . C3 C2 D2 . D3 D2 E2 . B2 . E2 E3 B2 .",
+      drums: "k h s h k k s h",
+    },
+    // 7-3 マグマこうざん: ガタンゴトン、いそげ いそげ
+    kouzan: {
+      bpm: 176,
+      lead: "D5 . D5 F5 . D5 A5 . G5 F5 . E5 F5 . D5 . C5 . C5 E5 . C5 G5 . F5 E5 . D5 C5 . A4 . A#4 . A#4 D5 . F5 A#5 . A5 G5 . F5 G5 . E5 . A5 - . G5 F5 . E5 . C#5 . E5 G5 F5 E5 C#5 A4",
+      bass: "D2 . D3 . D2 . D3 . D2 . D3 . A2 . F2 . C2 . C3 . C2 . C3 . C2 . C3 . G2 . E2 . A#2 . A#3 . A#2 . A#3 . G2 . G3 . G2 . D3 . A2 . A3 . A2 . A3 . A2 . E3 . C#3 . A2 .",
       drums: "k h s h k k s h",
     },
     // 7-2 間けつせんの 谷: ポカポカ、はずむ 曲

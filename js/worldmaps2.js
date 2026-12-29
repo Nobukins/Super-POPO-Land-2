@@ -481,6 +481,10 @@
         if (h > 1) { R(ctx, x - 4, y - 4 - h, 9, h, "#4ac0d8"); R(ctx, x - 2, y - 4 - h, 4, h, "#b8f4f8"); for (let k = -1; k < 2; k++) ell(ctx, x + k * 5, y - 4 - h, 4, 3, "#ffffff"); }
         else for (let k = 0; k < 3; k++) ell(ctx, x - 4 + k * 4, y - 6 - ((t * 14 + k * 3) % 7), 1, 1, "#c8f8f8");
       }
+      else if (world === 7 && i === 2) { // 7-3: こうざんの 入口と トロッコ
+        for (let k = 0; k < 22; k++) { const w = Math.min(15, 6 + k); R(ctx, x - w - 1, y - 25 + k, w * 2 + 2, 1, O); R(ctx, x - w, y - 25 + k, w * 2, 1, k < 3 ? "#a88890" : "#7a5a62"); } ell(ctx, x, y - 11, 9, 9, "#1a0e16"); R(ctx, x - 9, y - 11, 19, 9, "#1a0e16"); for (const s of [-11, 9]) R(ctx, x + s, y - 17, 3, 15, "#a87848"); R(ctx, x - 12, y - 20, 25, 3, "#c89058"); R(ctx, x - 18, y - 3, 37, 2, "#c8d0de");
+        const d = Math.sin(t * 1.6) * 9, j = Math.floor(t * 10) % 2; R(ctx, x + d - 7, y - 13 + j, 15, 8, O); R(ctx, x + d - 6, y - 12 + j, 13, 6, "#ff69b4"); R(ctx, x + d - 6, y - 12 + j, 13, 1, "#ffb0d8"); for (const s of [-4, 3]) { R(ctx, x + d + s - 1, y - 6, 4, 4, O); R(ctx, x + d + s, y - 5, 2, 2, "#e8ecf8"); }
+      }
       else if (world === 6 && i === 0) { // 6-1: ツタに ぶらさがる ターザンポポ
         const a = Math.sin(t * 2.2) * 0.6, ex = x + Math.sin(a) * 24, ey = y - 34 + Math.cos(a) * 24;
         R(ctx, x - 10, y - 37, 21, 4, O); R(ctx, x - 9, y - 36, 19, 2, "#a87040"); ell(ctx, x - 7, y - 37, 6, 3, "#2e8a42"); ell(ctx, x + 7, y - 37, 6, 3, "#3a9a4a"); line(ctx, x, y - 34, ex, ey, 3, O); line(ctx, x, y - 34, ex, ey, 1, "#6ad860");

@@ -46,7 +46,7 @@
 
   // ------------------------------------------------------------ 共通アセット
   // ステージのテーマで敵の見た目が変わる (毒沼 / 溶岩城)
-  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", surf: "beach", senkan: "beach", obake: "obake", icecave: "snow", yama: "snow", volcano: "lava", onsen: "lava" };
+  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", surf: "beach", senkan: "beach", obake: "obake", icecave: "snow", yama: "snow", volcano: "lava", onsen: "lava", kouzan: "lava" };
   const enemyArtSets = {};
   const enemyArtFor = (theme) => {
     const v = ENEMY_VARIANT[theme] || "normal";
@@ -291,6 +291,10 @@
   // ---- 7-1 ふんかの 山みち (js/funka.js)
   const funka = window.PopoFunka.create({ ctx, W, H, A, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, killEnemy, debris, tileAt, setTile, isSolid: (t) => isSolid(t) } });
+  // ---- 7-3 マグマこうざん (js/kouzan.js)
+  const kouzan = window.PopoKouzan.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, die, sparkle, addScore, oneUp, collectCoins, sprite: (name) => popoSprite(name), hanabi: (...a) => senkan.drawHanabi(...a),
+      say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   // ---- 7-2 間けつせんの 谷 (js/onsen.js)
   const onsen = window.PopoOnsen.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, killEnemy, addScore, stompBounce, oneUp, gumi: () => enemyArtFor("normal").gumi[0].l } });
@@ -516,6 +520,7 @@
     funka.init(lv); // 7-1 の ふんか (js/funka.js)
     senkan.init(lv); // 2-4 の せんかん (js/senkan.js)
     surf.init(lv); // 2-3 の サーフィン (js/surf.js)
+    kouzan.init(lv); // 7-3 の トロッコ (js/kouzan.js)
     onsen.init(lv); // 7-2 の 間けつせん (js/onsen.js)
     kichi.init(lv); // 6-5 の きち (js/kichi.js)
     obake.init(lv); // 6-6 の おばけフラワー (js/obake.js)
@@ -2602,6 +2607,7 @@
     const p = player;
     if (L.ride && L.ride.on) { updateRidePlayer(dt); return; }
     if (L.senkan && senkan.ride(dt)) return; // ポポたいほう
+    if (L.kouzan && kouzan.ride(dt)) return; // トロッコの 中
     if (L.surf && surf.ride(dt)) return; // サーフィン中
     if (L.vines.length && jungle.hang(dt)) return; // ツタに つかまっている
     const left = Input.held("left");
@@ -3590,6 +3596,7 @@
     let target = player.x + player.w / 2 - W * 0.42 + player.facing * 12;
     if (L.kawa && L.kawa.big && L.kawa.big.state !== "stop") target -= 72; // おおワニカーが 見える ように
     if (L.surf && L.surf.on) target = surf.camX();
+    if (L.kouzan && L.kouzan.on) target = kouzan.camX();
     // 前方向はすぐ追従、戻りはゆっくり
     const want = clampCam(target);
     L.cam += (want - L.cam) * (want > L.cam ? 0.2 : 0.06);
@@ -3878,6 +3885,7 @@
           if (L.funka) funka.update(dt);
           if (L.senkan) senkan.update(dt);
           if (L.surf) surf.update(dt);
+          if (L.kouzan) kouzan.update(dt);
           if (L.onsen) onsen.update(dt);
           if (L.kichi) kichi.update(dt);
           if (L.obake) obake.update(dt);
@@ -4456,6 +4464,7 @@
   function drawPlayer() {
     const p = player;
     if (p.hidden) return;
+    if (L.kouzan && L.kouzan.on && game.mode === "play") { kouzan.drawPopo(); return; }
     if (L.surf && L.surf.on && game.mode === "play") { surf.drawPopo(); return; }
     if (p.invuln > 0 && Math.floor(game.frame / 3) % 2 === 0) return;
     const img = popoSprite();
@@ -4926,6 +4935,7 @@
     if (L.kichi) kichi.drawHud();
     if (L.obake) obake.drawHud();
     if (L.surf) surf.hud();
+    if (L.kouzan) kouzan.hud();
     if (L.ride) goro.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
@@ -4968,6 +4978,7 @@
     if (L.kichi) kichi.drawFar();
     if (L.obake) obake.drawFar();
     if (L.senkan) senkan.drawFar();
+    if (L.kouzan) kouzan.drawFar();
     if (L.iseki) iseki.drawFar();
     drawDeco();
     drawTiles();
@@ -4981,6 +4992,7 @@
     if (L.funka) funka.draw();
     if (L.senkan) senkan.draw();
     if (L.surf) surf.draw();
+    if (L.kouzan) kouzan.draw();
     if (L.onsen) onsen.draw();
     if (L.obake) obake.draw();
     if (L.zudons.length) iseki.draw();
@@ -5009,6 +5021,7 @@
     if (L.kichi) kichi.drawFront();
     if (L.senkan) senkan.front();
     if (L.surf) surf.front();
+    if (L.kouzan) kouzan.front();
     if (L.onsen) onsen.front();
     if (L.world === 6) jungle.drawFront();
     if (L.senya) senya.drawFront();

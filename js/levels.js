@@ -1544,6 +1544,39 @@
     b.goal(406);
   }
 
+  // 7-3: トロッコで GO! マグマこうざん (js/kouzan.js)
+  function levelKouzan(b) {
+    b.start = { x: 3, y: 8 };
+    b.lava(16, 378);
+    b.ground(0, 15, 10); b.ground(112, 126, 10); b.ground(241, 255, 10); b.ground(379, 419);
+    b.tip(6, 8, ["トロッコに のるポ! A: ジャンプ", "↓: しゃがむ (黄色い しるし)"]);
+    b.row(9, 6, "?P?");
+    // 1: れんしゅう
+    b.coins(22, 8, 4); b.coins(32, 6, 3); b.coins(45, 7, 3); b.coins(66, 9, 3); b.coins(98, 5, 3); b.coins(106, 8, 3);
+    b.checkpoint(114, 8); b.row(118, 6, "?S?");
+    b.tip(122, 8, ["うしろから 敵が くるポ!", "「!」が 出たら ジャンプだポ!"]);
+    // 2: 敵の トロッコ
+    b.coins(134, 8, 3); b.coins(154, 7, 3); b.coins(174, 9, 3); b.coins(199, 5, 3); b.coins(211, 6, 3); b.coins(224, 8, 3);
+    b.checkpoint(243, 8); b.row(247, 6, "?P?");
+    b.tip(251, 8, ["ゴゴゴ… こうざんが くずれるポ!", "→ で にげるポ!!"]);
+    // 3: くずれる こうざんから だっしゅつ
+    b.coins(262, 8, 3); b.coins(284, 8, 3); b.coins(306, 7, 3); b.coins(334, 7, 3); b.coins(362, 7, 3);
+    b.kouzan = {
+      exit: 366,
+      legs: [
+        { x0: 16, x1: 112, rails: [[[16, 10], [29, 10], [40, 7], [50, 10], [55, 10], [58, 9.5]], [[61, 10], [73, 10], [80, 8], [84, 8]], [[87.5, 9], [96, 10], [112, 10]], [[95, 6.6], [104, 6.6]]] },
+        { x0: 127, x1: 241, rails: [[[127, 10], [141, 10], [150, 6.5], [159, 10], [166, 10]], [[169, 9], [185, 9], [190, 7.5]], [[193, 9.5], [204, 9.5], [212, 7.5], [220, 10], [231, 10]], [[197, 6], [205, 6]], [[234, 9.5], [241, 10]]],
+          chasers: [[129, "bomb"], [190, "hanabi"]] },
+        { x0: 256, x1: 379, fall: true, fin: 372, rails: [[[256, 10], [268, 10], [279, 7.5], [289, 10], [297, 10]], [[300.5, 9], [314, 9]], [[317.5, 10], [329, 7], [339, 10]], [[342.5, 10], [358, 10.4], [372, 5]]] },
+      ],
+      items: [["gem", 40, 4.4], ["gem", 59.5, 6.2], ["beam", 69], ["gem", 86, 5], ["cart", 110, "hanabi"], ["gem", 100, 4],
+        ["gem", 150, 3.9], ["beam", 181], ["gem", 191.7, 5], ["gem", 202, 3.4], ["gem", 232.5, 6],
+        ["rock", 270, "fall"], ["rock", 285, "fall"], ["gem", 299, 5.6], ["gem", 315.7, 5.6], ["rock", 326, "fall"], ["rock", 351, "fall"], ["gem", 375, 2.6]],
+      work: [[13, 10], [124, 10], [254, 10]],
+    };
+    b.goal(404);
+  }
+
   // 2-4: クレイン軍の せんかん (js/senkan.js)
   function levelSenkan(b) {
     const G = T.GROUND;
@@ -1711,6 +1744,7 @@
     { name: "6-6", title: "OBAKE FLOWER", jp: "おきちゃった! おばけフラワー", theme: "jungle", width: 132, rows: 35, time: 500, music: "obakeFlower", world: 6, build: levelObakeFlower },
     { name: "7-1", title: "ERUPTION ROAD", jp: "ふんか! ようがんの 山みち", theme: "volcano", width: 186, rows: 30, time: 500, music: "funka", world: 7, build: levelFunka },
     { name: "7-2", title: "GEYSER VALLEY", jp: "あちち! 間けつせんの 谷", theme: "onsen", width: 170, rows: 44, time: 500, music: "onsen", world: 7, build: levelOnsen },
+    { name: "7-3", title: "MAGMA MINE CART", jp: "トロッコで GO! マグマこうざん", theme: "kouzan", width: 420, time: 400, music: "kouzan", world: 7, build: levelKouzan },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1769,6 +1803,7 @@
       train: b.train || null, // 6-4 の 電車
       senkan: b.senkan || null, // 2-4 の せんかん
       surf: b.surf || null, // 2-3 の サーフィン
+      kouzan: b.kouzan || null, // 7-3 の トロッコ
       onsen: b.onsen || null, // 7-2 の 間けつせん
       funka: b.funka || null, // 7-1 の ふんか
       kichi: b.kichi || null, // 6-5 の きち
