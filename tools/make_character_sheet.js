@@ -82,6 +82,8 @@ const ROOT = path.join(__dirname, "..");
     { const k = A.kurageFrames(); D("ぷるクラゲ", im(k.soft1)); D("ぷるクラゲ (トゲ)", im(k.spike1)); const s = A.seaFrames(); D("ピカイカ", im(s.ikaPink[0])); D("ゴーグルン", im(s.goggle[0].l)); }
     lev("2-2"); D("うきわグミ", () => { const L = G.level, u = L.ukis; L.ukis = [{ x: 190, y: 100, t: 0, vx: -1, state: "float" }]; g("drawUkis")(); L.ukis = u; });
     C("ボム", "bomb");
+    lev("2-3"); { const sf = E.onsen ? window.PEEK.surf : null; G.level.cam = 0; const foe = (type) => () => window.PEEK.surf("foe")({ type, t: 0, y: 110, st: "ok", ang: 0 }, 190); D("サーファーカラ", foe("kara")); D("おおなみ ザブーン", () => { ctx.save(); ctx.translate(150, 60); ctx.scale(0.42, 0.42); ctx.translate(70, 0); window.PEEK.surf("bigWave")(60, 140, 0, 1, false); ctx.restore(); }); D("トゲブイ", () => window.PEEK.surf("bui")({ t: 0, y: 108 }, 190)); }
+    lev("2-4"); { const S = G.level.senkan, sk = window.PEEK.senkan; G.level.cam = 0; D("ハナビー", () => sk("drawHanabi")(190, 118, 0, "ok")); D("小ほうだい", () => sk("drawFoe")({ type: "gun", t: 0, fy: 118, st: "ok" }, 190)); D("ドッカーン たいしょう", () => { const B = { ...S.boss, x: 200, fy: 130, st: "wait" }; sk("drawBoss")(S, B, 0); }); }
     S("ワールド3 ポポゆきやま", "#a8d8ff");
     { const e = A.buildEnemies("snow"); D("ユキグミ", im(e.gumi[0].l)); D("ユキカラ", im(e.kara[0].l)); D("コオリトゲ", im(e.toge[0].l)); D("ユキパタ", im(e.pata[0].l)); }
     C("カラツリー", "karatree"); C("グミウィール\nキャタピラー", "gumicat"); C("ホバートゲ", "hovertoge");
@@ -108,7 +110,6 @@ const ROOT = path.join(__dirname, "..");
     { const yu = (pal, n) => () => { ctx.drawImage(A.popoFrame("idle", "yu" + n, pal), 174, 84, 32, 32); E.onsen("towel")(190, 84); }; D("おんせんの ポポ", yu({ 0: "#7ac8ff", 2: "#3a7ac8" }, "blue")); D("おんせんの ポポ", yu({ 0: "#ffe06a", 2: "#d09a20" }, "yellow")); }
     D("おんせんの グミ", () => { ctx.drawImage(A.buildEnemies(undefined).gumi[0].l, 182, 92); E.onsen("towel")(190, 91); });
 
-    lev("2-3"); { const sf = E.onsen ? window.PEEK.surf : null; G.level.cam = 0; const foe = (type) => () => window.PEEK.surf("foe")({ type, t: 0, y: 110, st: "ok", ang: 0 }, 190); D("サーファーカラ", foe("kara")); D("トゲブイ", () => window.PEEK.surf("bui")({ t: 0, y: 108 }, 190)); }
 
     // ---------------------------------------------------------------- ボス
     S("ポポランドIIの ボス", "#ff5a5a");

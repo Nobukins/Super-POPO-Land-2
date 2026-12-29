@@ -19,7 +19,7 @@
       back: { title: "TO WORLD 1", jp: "ふねで はらっぱへ" }, nextJp: "", label: [244, 26],
       DOCK: { x: 40, y: 168 }, NEXT: null,
       SECRET: { x: 236, y: 74, from: 1, bend: 6 }, // ひみつの うみの そこ (2-2 から →)
-      EAST: { x: 346, y: 176, from: 2, bend: 0 }, // ひがしの はま (2-3 から →)。ふねで ジャングルへ。くもの にじは 2-3 に おりる
+      EAST: { x: 346, y: 176, from: 3, bend: 0 }, // ひがしの はま (2-4 から →)。ふねで ジャングルへ。くもの にじは 2-3 に おりる
       GATE: { x: 168, y: 58, from: 1, bend: 0 }, // せきしょ (2-2 から ↑)。その 先の 道は 上へ つづいて ゆきやまへ
       NODES: [
         { x: 104, y: 150, bend: -14 }, { x: 168, y: 112, bend: 34 },
@@ -97,9 +97,9 @@
     const EI = 6; // ひがしの はまの 番号
     const EAST = K.EAST && env.east ? K.EAST : null;
     const eastOpen = () => !!(EAST && env.east.open());
-    const boatOpen = () => !!(eastOpen() && env.east.boat()); // 2-3 を クリアすると ジャングルへの ふねが 出る
+    const boatOpen = () => !!(eastOpen() && env.east.boat()); // 2-4 を クリアすると ジャングルへの ふねが 出る
     // ポポ諸島の 2-3 からは、くもの にじが かかってから
-    const top = () => (!EAST ? unlocked : eastOpen() ? Math.min(stages.length - 1, Math.max(unlocked, 2)) : Math.min(unlocked, 1));
+    const top = () => (!EAST ? unlocked : eastOpen() ? Math.min(stages.length - 1, Math.max(unlocked, env.east.surf() ? 3 : 2)) : Math.min(unlocked, 1));
     const gateOpen = () => !!(GATE && env.gate.open());
     const gateBeaten = () => !!(GATE && env.gate.beaten());
     const nodeAt = (i) => (i === EI ? EAST : i === SAT ? SEC : i === GI ? GATE : i === TI ? TOWN : i < 0 ? DOCK : NODES[i]);
@@ -124,7 +124,7 @@
       const mx = (a.x + b.x) / 2 + SEC.bend, my = (a.y + b.y) / 2;
       return { x: (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * mx + u * u * b.x, y: (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * my + u * u * b.y };
     }
-    function eastPoint(u) { const a = NODES[EAST.from], b = EAST, v = 1 - u; return { x: v * v * a.x + 2 * v * u * 386 + u * u * b.x, y: v * v * a.y + 2 * v * u * 116 + u * u * b.y }; }
+    function eastPoint(u) { const a = NODES[EAST.from], b = EAST, v = 1 - u; return { x: v * v * a.x + 2 * v * u * 368 + u * u * b.x, y: v * v * a.y + 2 * v * u * 152 + u * u * b.y }; }
     const rainPoint = (u) => { const v = 1 - u; return { x: v * v * 396 + 2 * v * u * 314 + u * u * NODES[2].x, y: v * v * 4 + 2 * v * u * 22 + u * u * NODES[2].y }; }; // そらじまの にじ
     function gatePoint(u) {
       const a = NODES[GATE.from], b = GATE;
@@ -723,6 +723,13 @@
     }
 
     // 2-2 の 目じるし: すなの はしらと、上がったり 下がったり する 海
+    function shipMark(x, y, t) { // 2-4: せんかん
+      const O = "#1a1030", F = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a), Math.round(y + b), w, h); };
+      for (let k = 0; k < 3; k++) { const u = (t * 0.5 + k / 3) % 1; ctx.globalAlpha = 1 - u; F(2 - u * 8, -25 - u * 10, 4, 4, "#6a6480"); ctx.globalAlpha = 1; }
+      for (let k = 0; k < 8; k++) { F(-18 + k, -9 + k, 38 - k * 2, 2, O); if (k < 7) F(-17 + k, -8 + k, 36 - k * 2, 1, k > 4 ? "#c82a3a" : "#7a8498"); }
+      F(-7, -17, 15, 9, O); F(-6, -16, 13, 8, "#a8b2c4"); F(-4, -13, 3, 3, "#ffe08a"); F(1, -13, 3, 3, "#ffe08a"); F(1, -24, 6, 8, O); F(2, -23, 4, 7, "#c82a3a");
+      F(-17, -13, 9, 5, O); F(-16, -12, 7, 4, "#7a8498"); F(-24, -12, 8, 3, O); F(-23, -11, 7, 1, "#a8b2c4");
+    }
     function surfMark(x, y, t) { // 2-3: 大きな 波と サーフボード
       const O = "#1a1030", E = (a, b, rx, ry, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(a, b, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }, b = Math.sin(t * 3) * 1.5;
       E(x + 9, y - 13, 5, 14, O); E(x + 9, y - 13, 4, 13, "#ffd23a"); ctx.fillStyle = "#ff5a8a"; ctx.fillRect(x + 8, y - 25, 2, 24);
@@ -952,6 +959,7 @@
       else if (real && i === 0) (kind === "snow" ? iceMark : jellyMark)(n.x, n.y - 2, st.t);
       else if (real && i === 1 && kind === "beach") tideMark(n.x, n.y - 2, st.t);
       else if (real && i === 2 && kind === "beach") surfMark(n.x, n.y - 2, st.t);
+      else if (real && i === 3 && kind === "beach") shipMark(n.x, n.y - 2, st.t);
       else if (real && i === 1 && kind === "snow") pine(n.x, n.y - 2, 0.9); // 3-2 カラツリーの もり
       else if (real && i === 2 && kind === "snow") obakeMark(n.x, n.y - 2, st.t);
       else if (real && i === 5 && kind === "snow") iceCaveMark(n.x, n.y - 2, st.t);
@@ -1152,7 +1160,8 @@
       }
       const idle = !st.walk && !st.reveal && !st.boat && !st.sail && !st.north && !st.inside && !st.tin && !st.greveal && !st.sreveal && st.enterT < 0;
       const hints = [];
-      if (idle && !st.ride && eastOpen() && st.at === EAST.from) hints.push(boatOpen() ? "↑: にじで そらじま  →: ふねの はま" : "↑: にじで そらじま");
+      if (idle && !st.ride && eastOpen() && st.at === 2) hints.push("↑: にじで そらじま");
+      if (idle && !st.ride && boatOpen() && st.at === EAST.from) hints.push("→: ふねの はま");
       if (idle && !st.ride && st.at === EI) hints.push("→: ふねで ジャングル");
       if (idle && GATE && st.at === GATE.from && gateOpen()) hints.push("↑: せきしょ");
       if (idle && SEC && secretOpen && st.at === SEC.from) hints.push(env.secret.hint || "→: ひみつの うみ");

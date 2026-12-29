@@ -46,7 +46,7 @@
 
   // ------------------------------------------------------------ 共通アセット
   // ステージのテーマで敵の見た目が変わる (毒沼 / 溶岩城)
-  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", surf: "beach", obake: "obake", icecave: "snow", yama: "snow", volcano: "lava", onsen: "lava" };
+  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", surf: "beach", senkan: "beach", obake: "obake", icecave: "snow", yama: "snow", volcano: "lava", onsen: "lava" };
   const enemyArtSets = {};
   const enemyArtFor = (theme) => {
     const v = ENEMY_VARIANT[theme] || "normal";
@@ -78,7 +78,7 @@
     sekisho.open(fromRight);
   }
   // ---- ワールド 2 ポポ諸島 (js/beachmap.js)
-  const W2_JP = ["ゆうやけ クラゲかいがん", "しおの みちひき", "サーフィンで GO!"];
+  const W2_JP = ["ゆうやけ クラゲかいがん", "しおの みちひき", "サーフィンで GO!", "クレイン軍の せんかん"];
   const beachMap = window.PopoBeachMap.create({
     ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
@@ -88,7 +88,7 @@
       index: Levels.byName("2-B"), name: "2-B", title: "SEKISHO BOSS", jp: "せきしょの ドクロボム たいちょう",
       open: () => w2Cleared || snowMap.isOpen, beaten: () => gateBeaten,
     },
-    east: { open: () => eastOpen(), boat: () => maps2[6].isOpen || surfDone, title: "EAST BEACH", jp: "ひがしの はま" }, // くもの にじが おりる はま (ジャングルへの ふねが ある)
+    east: { open: () => eastOpen(), boat: () => maps2[6].isOpen || senkanDone, surf: () => maps2[6].isOpen || surfDone, title: "EAST BEACH", jp: "ひがしの はま" }, // くもの にじが おりる はま (ジャングルへの ふねが ある)
     // ひみつの うみの そこ (2-2 の ひみつの はたで 道が ひらく)
     secret: { index: Levels.byName("2-?"), name: "2-?", title: "SECRET REEF", jp: "ひみつの うみの そこ" },
   });
@@ -298,7 +298,12 @@
   const surf = window.PopoSurf.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, puff, sparkle, addScore, oneUp, collectCoins, art: () => enemyArtFor("surf"), sprite: (name) => popoSprite(name), sayBubble: (lines, x, y) => drawSayBubble(lines, x, y, "#1e6cc0", false, x),
       big: (s, c, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, W / 2 + a, y + b); ctx.fillStyle = c; ctx.fillText(s, W / 2, y); ctx.textAlign = "left"; } } });
-  let surfDone = false; // 2-3 を クリアした (ジャングルへの ふねが 出る)
+  // ---- 2-4 クレイン軍の せんかん (js/senkan.js)
+  const senkan = window.PopoSenkan.create({ ctx, W, H, A, Input, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, puff, sparkle, addScore, stompBounce, collectCoins, tileAt, isSolid: (t) => isSolid(t), sprite: (name) => popoSprite(name), krain: (...a) => dog.krain(...a), bossTalk: (...a) => bossTalk(...a) } });
+  let senkanDone = false; // 2-4 を クリアした (ジャングルへの ふねが 出る)
+  try { senkanDone = localStorage.getItem("popo2.senkan") === "1"; } catch (e) { /* storage unavailable */ }
+  let surfDone = false; // 2-3 を クリアした
   try { surfDone = localStorage.getItem("popo2.surf") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- 5-3 の かみなり雲と ゴロゴロ大王 (js/goro.js)
   const goro = window.PopoGoro.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
@@ -509,6 +514,7 @@
     iseki.init(lv); // ズドンブロック (js/iseki.js)
     train.init(lv); // 6-4 の 電車 (js/train.js)
     funka.init(lv); // 7-1 の ふんか (js/funka.js)
+    senkan.init(lv); // 2-4 の せんかん (js/senkan.js)
     surf.init(lv); // 2-3 の サーフィン (js/surf.js)
     onsen.init(lv); // 7-2 の 間けつせん (js/onsen.js)
     kichi.init(lv); // 6-5 の きち (js/kichi.js)
@@ -1517,6 +1523,8 @@
     obake: { name: "おばけフラワー", col: "#c81a4a", up: 50, pages: [["グオオオ〜!! ムズムズする〜!!", "あばれたくて たまらない〜!!"], ["おまえも タネも まとめて", "たべちゃうぞ〜!!"]] },
     obakeWiz: { name: "マジロボ", col: "#8a3ad8", up: 26, pages: [["ケケケ! こんな 所に", "でっかい 花が ねているぞ!"], ["クレインさまの まほうで", "だいあばれ するのだ〜!!"]] },
     obakeEnd: { name: "おばけフラワー", col: "#c81a4a", up: 50, pages: [["あれれ…? いままで", "なにを していたの…?"], ["まほうを といてくれたんだね。", "ポポ、ありがとう!"], ["あんしんしたら ねむく…", "ふわぁ〜…"]] },
+    senkan: { name: "ドッカーンたいしょう", col: "#4a5a88", up: 24, pages: [["ドドーン! われこそは せんかんの", "ドッカーンたいしょうで あるドン!"], ["クレインさまの 海は とおさんドン!", "うちまくって やるドーン!!"]] },
+    senkanEnd: { name: "ドッカーンたいしょう", col: "#4a5a88", up: 24, pages: [["ア、アチチ… うちすぎたドン…", "クレインさま〜 ごめんなさいドン〜!!"]] },
     tankerEnd: { name: "タンカー", col: "#4a6a2a", up: 40, pages: [["じ、じぶんの たまに", "やられたで あります〜…"], ["こうさん! こうさんで あります!", "門を あけるで あります…"]] },
     djEnd: { name: "DJ", col: "#d83a3a", up: 20, pages: [["ま、まいったゼ…", "おまえ、いい リズム してるゼ!"], ["きに いった! 駅まで", "オレさまが のせてやるゼ!"]] },
     metalShip: { name: "クレインぐんの かいしゅうき", col: "#c85a1a", up: 0, above: true, pages: [["メタルポポを かいしゅう する!"], ["クレインさまの きちで なおすのだ。", "おぼえていろ、ポポ!!"]] },
@@ -2593,6 +2601,7 @@
   function updatePlayer(dt) {
     const p = player;
     if (L.ride && L.ride.on) { updateRidePlayer(dt); return; }
+    if (L.senkan && senkan.ride(dt)) return; // ポポたいほう
     if (L.surf && surf.ride(dt)) return; // サーフィン中
     if (L.vines.length && jungle.hang(dt)) return; // ツタに つかまっている
     const left = Input.held("left");
@@ -2787,7 +2796,7 @@
 
     // トゲ・溶岩
     if (touchesTile(p, T.LAVA, 6)) {
-      if (L.theme === "beach" || L.theme === "jungle") { // 海や 川に おちた: ざぶーん
+      if (L.theme === "beach" || L.theme === "senkan" || L.theme === "jungle") { // 海や 川に おちた: ざぶーん
         Snd.play("splash");
         for (let i = 0; i < 10; i++) L.particles.push({ x: p.x + p.w / 2, y: 12 * TILE, vx: (Math.random() - 0.5) * 120, vy: -120 - Math.random() * 140, g: 500, life: 0.7, t: 0, color: i % 2 ? "#ffffff" : "#8ad8ff", size: 2 });
         die(true);
@@ -3705,9 +3714,13 @@
             try { localStorage.setItem("popo2.w2clear", "1"); } catch (e) { /* storage unavailable */ }
           }
           openBeach(k, k + 1);
-          if (game.levelIndex === Levels.byName("2-3") && !surfDone) { // ジャングルへの ふねが 出る
+          if (game.levelIndex === Levels.byName("2-3") && !surfDone) {
             surfDone = true;
             try { localStorage.setItem("popo2.surf", "1"); } catch (e) { /* storage unavailable */ }
+          }
+          if (game.levelIndex === Levels.byName("2-4") && !senkanDone) { // 海の 道が ひらいて、ジャングルへの ふねが 出る
+            senkanDone = true;
+            try { localStorage.setItem("popo2.senkan", "1"); } catch (e) { /* storage unavailable */ }
             beachMap.walkEast();
           }
         } else if (L.world === 3) {
@@ -3863,6 +3876,7 @@
           if (L.zudons.length) iseki.update(dt);
           if (L.train) train.update(dt);
           if (L.funka) funka.update(dt);
+          if (L.senkan) senkan.update(dt);
           if (L.surf) surf.update(dt);
           if (L.onsen) onsen.update(dt);
           if (L.kichi) kichi.update(dt);
@@ -4953,6 +4967,7 @@
     if (L.train) train.drawFar();
     if (L.kichi) kichi.drawFar();
     if (L.obake) obake.drawFar();
+    if (L.senkan) senkan.drawFar();
     if (L.iseki) iseki.drawFar();
     drawDeco();
     drawTiles();
@@ -4964,6 +4979,7 @@
     if (L.train) train.draw();
     if (L.kichi) kichi.draw();
     if (L.funka) funka.draw();
+    if (L.senkan) senkan.draw();
     if (L.surf) surf.draw();
     if (L.onsen) onsen.draw();
     if (L.obake) obake.draw();
@@ -4991,6 +5007,7 @@
     if (L.kawa) kawa.drawFront();
     if (L.train) train.drawFront();
     if (L.kichi) kichi.drawFront();
+    if (L.senkan) senkan.front();
     if (L.surf) surf.front();
     if (L.onsen) onsen.front();
     if (L.world === 6) jungle.drawFront();

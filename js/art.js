@@ -174,6 +174,16 @@
       liquid: { base: "#3a8a2a", spot: "#b070e0", fill: "#6ad040", crest: "#d0ff8a" },
     },
     // ポポビーチ (ワールド 2): ゆうやけの 空、白い すな浜、あなは 海 (溶岩タイルの 色ちがい)
+    senkan: { // 2-4: くもり空の 海と 鉄の せんかん
+      bands: ["#4a4a6e", "#66608a", "#8a7a9e", "#b898a8", "#e0b8a8"],
+      ground: "#7a8498", groundDark: "#4a5268", groundLight: "#a8b2c4",
+      top: "#c8945a", topDark: "#7a4e2c", topLight: "#ecc08a",
+      brick: "#b85a4a", brickDark: "#5a2420", brickLight: "#e89a80",
+      hard: "#8a94a8", hardDark: "#4a5268", hardLight: "#c8d0de",
+      pipe: "#5a8a6a", pipeDark: "#2a4a38", pipeLight: "#a8d0b0",
+      lift: "#c0c8d8", liftDark: "#5a6274",
+      liquid: { base: "#1e4a78", spot: "#3a70a4", fill: "#2c5c8c", crest: "#c8ecff" },
+    },
     surf: { // 2-3: まっさおな 夏の 海
       bands: ["#3aa0f0", "#5ab4f6", "#80c8fa", "#a8dcfc", "#d0f0ff"],
       ground: "#f0cf8a", groundDark: "#c8a060", groundLight: "#fff0c4",
@@ -889,6 +899,17 @@
     });
   }
 
+  function stormSeaLayer() { // くもり空: 雲の すきまの 夕日と、とおくの 船
+    return paint(384, 224, (g, p, r) => {
+      const hz = 132, e = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+      e(250, 118, 20, 20, "#ffd8a0"); e(250, 118, 15, 15, "#fff0c8");
+      for (const [y, c, n] of [[30, "#3a3a5a", 9], [52, "#4e4a70", 8], [86, "#7a6a90", 6]]) for (let i = 0; i < n; i++) { const x = (i * 384) / n + (y % 17); for (const q of [-384, 0, 384]) { e(x + q, y, 34, 11, c); e(x + 14 + q, y - 7, 18, 10, c); } }
+      for (let y = hz; y < 224; y++) { const k = (y - hz) / 92; r(0, y, 384, 1, k < 0.1 ? "#a08a9a" : k < 0.3 ? "#6a7a9c" : k < 0.6 ? "#4a6a94" : "#34587f"); }
+      for (let y = hz + 2; y < 224; y += 3) { const w = 8 + (y - hz) * 0.35; for (let x = -w; x < w; x += 6) if (hash(x | 0, y) % 3) r(Math.round(250 + x), y, 4, 1, "#ffd8a8"); }
+      for (let i = 0; i < 50; i++) r(hash(i, 7) % 384, hz + 4 + (hash(7, i) % 86), 6, 1, "rgba(255,255,255,0.25)");
+      for (const [x, s] of [[60, 1], [330, 0.7]]) { const c = "#4a4668"; for (let k = 0; k < 6; k++) r(Math.round(x - (30 - k) * s), hz - 6 + k, Math.round((60 - k * 2) * s), 1, c); r(Math.round(x - 10 * s), hz - 14, Math.round(20 * s), 8, c); r(Math.round(x - 3 * s), hz - 22, Math.round(5 * s), 9, c); r(Math.round(x + 14 * s), hz - 10, Math.round(14 * s), 2, c); }
+    });
+  }
   function summerSeaLayer() { // 夏の 海: 入道雲と みどりの 島
     return paint(384, 224, (g, p, r) => {
       const hz = 128, e = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
@@ -1158,6 +1179,8 @@
     } else if (themeName === "beach") {
       layers.push({ c: seaLayer(), par: 0.05, y: 0 });
       layers.push({ c: cloudsLayer("#ffe0e8", "#ffb0c0", 4, 11, 60), par: 0.12, y: 6 });
+    } else if (themeName === "senkan") {
+      layers.push({ c: stormSeaLayer(), par: 0.05, y: 0 });
     } else if (themeName === "surf") {
       layers.push({ c: summerSeaLayer(), par: 0.06, y: 0 });
     } else if (themeName === "pond") {

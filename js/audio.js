@@ -404,6 +404,15 @@
       bass: "A2 A2 . A2 C3 . A2 . A2 A2 . A2 G2 . E2 . A2 A2 . A2 C3 . D3 . D#3 D3 . C3 A2 . G2 . F2 F2 . F2 A2 . F2 . F2 F2 . F2 G2 . A2 . E2 E2 . E2 G#2 . B2 . E3 D3 . B2 G#2 . E2 .",
       drums: "k h k k s h k h",
     },
+    // 2-4 クレイン軍の せんかん: ザッザッと すすむ、あやしい 行進曲
+    senkan: {
+      bpm: 138,
+      lead: "A4 . A4 A4 C5 . B4 . A4 . E5 . D#5 . E5 - A4 . A4 A4 D5 . C5 . B4 . G#4 . E4 - - . " +
+        "F5 . F5 F5 E5 . D5 . C5 . E5 . A5 - - . G5 . F5 . E5 . D#5 . E5 . B4 . A4 - . .",
+      bass: "A2 . E2 . A2 . E2 . A2 . E2 . B2 . E2 . D2 . A2 . D2 . A2 . E2 . B2 . E2 . G#2 . " +
+        "F2 . C3 . D2 . A2 . A2 . E2 . A2 . C3 . B2 . F2 . B2 . F2 . E2 . G#2 . A2 E2 A2 .",
+      drums: "k . s s k . s h",
+    },
     // 2-3 サーフィンで GO!: かけぬける 夏の 海の 曲
     surf: {
       bpm: 176,

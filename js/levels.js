@@ -1544,6 +1544,43 @@
     b.goal(406);
   }
 
+  // 2-4: クレイン軍の せんかん (js/senkan.js)
+  function levelSenkan(b) {
+    const G = T.GROUND;
+    b.start = { x: 2, y: 10 };
+    b.lava(0, 200);
+    b.ground(0, 9);
+    b.tip(6, 10, ["クレイン軍の せんかんが 海を ふさいでるポ!", "赤い しるしから はなれるポ!"]);
+    // 1: 小さい 船を わたる
+    b.ground(13, 23, 11); b.ground(27, 40, 11); b.ground(43, 54, 11); b.ground(57, 67, 11);
+    b.coins(10, 8, 3); b.coins(24, 7, 3); b.row(28, 7, "?P?"); b.coins(41, 7, 2); b.coins(54, 7, 3);
+    b.checkpoint(58, 9);
+    b.tip(61, 9, ["ポポたいほうに 入るポ!", "A で ドカーンと とべるポ!"]);
+    // たいほうの 空の 道
+    [[70, 5], [72, 4], [74, 3], [76, 2], [78, 2], [80, 2], [82, 3], [84, 4], [86, 5]].forEach(([x, y]) => b.coins(x, y, 1));
+    // 2: せんかんの かんぱん
+    b.ground(84, 196, 9);
+    b.row(90, 5, "?S?"); b.coins(97, 6, 3);
+    b.fill(114, 7, 117, 8, T.HARD); b.fill(118, 5, 121, 8, T.HARD); b.fill(122, 4, 133, 8, T.HARD);
+    b.coins(124, 2, 4); b.coins(115, 5, 2);
+    [[137, 2], [140, 1], [143, 2], [147, 4]].forEach(([x, y]) => b.coins(x, y, 1));
+    b.checkpoint(154, 7);
+    b.tip(157, 7, ["この 先に 大ほうだいが いるポ!", "ふたが あいたら とびこむポ!!"]);
+    b.row(160, 5, "?P?");
+    // 3: ドッカーンたいしょう (170〜193)
+    b.ground(197, 200, 11); b.ground(201, 223);
+    b.senkan = {
+      cannons: [{ x: 65, y: 11, tx: 88, ty: 9, T: 1.25 }, { x: 131, y: 4, tx: 151, ty: 9, T: 1.05 }, { x: 173, y: 9, tx: 188.5, ty: 5.2, T: 1.0, boss: true }],
+      zones: [[25, 56, 2.5], [122, 130, 3]],
+      foes: [["hanabi", 17, 11, 1], ["bomb", 33, 11, 1], ["gun", 103, 9], ["hanabi", 109, 9, 2], ["bomb", 125, 4, 3], ["hanabi", 136, 9, 5], ["gun", 146, 9], ["zeroone", 165, 9, 2]],
+      boss: { x0: 170, y: 9 }, sea: 201,
+      hulls: [[15, 22, 12.5], [29, 40, 12.5], [46, 53, 12.5], [59, 66, 12.5], [86, 196, 11.4]],
+      funnels: [[17, 11, 0], [38, 11, 0], [51, 11, 0], [135, 9, 1], [142, 9, 1]],
+      cabins: [[18.6, 11], [44.6, 11], [94, 9], [155, 9]], flags: [[22, 11], [28, 11], [86, 9], [168, 9], [194, 9]], radar: [128, 4],
+    };
+    b.goal(208);
+  }
+
   // 7-2: お湯の はしらに のって、谷を のぼる (js/onsen.js)
   function levelOnsen(b) {
     const G = (x0, x1, top) => b.fill(x0, top, x1, 43, T.GROUND), lake = (x0, x1, top) => b.fill(x0, top, x1, 43, T.LAVA);
@@ -1640,6 +1677,7 @@
     { name: "2-2", title: "TIDE BEACH", theme: "beach", width: 222, time: 300, music: "beach", world: 2, tide: { low: 13.3, high: 8.75 }, build: levelTide },
     { name: "2-B", title: "SEKISHO BOSS", theme: "beach", width: 62, time: 300, music: "beach", world: 2, gateBoss: true, build: levelSekisho },
     { name: "2-3", title: "SURFIN\' GO!", theme: "surf", width: 420, time: 400, music: "surf", world: 2, build: levelSurf },
+    { name: "2-4", title: "CRANE BATTLESHIP", theme: "senkan", width: 224, time: 500, music: "senkan", world: 2, build: levelSenkan },
     { name: "3-1", title: "ICE ROAD", theme: "snow", width: 160, time: 300, music: "snow", world: 3, build: levelIce },
     { name: "3-2", title: "KARATREE FOREST", theme: "snow", width: 180, time: 300, music: "snow", world: 3, forest: true, build: levelForest },
     { name: "3-3", title: "OBAKE YASHIKI", theme: "obake", width: 180, time: 300, music: "obake", world: 3, dark: true, build: levelObake },
@@ -1722,6 +1760,7 @@
       iseki: b.iseki || null, // 6-3 の いせき
       goalRows: b.goalRows || 0,
       train: b.train || null, // 6-4 の 電車
+      senkan: b.senkan || null, // 2-4 の せんかん
       surf: b.surf || null, // 2-3 の サーフィン
       onsen: b.onsen || null, // 7-2 の 間けつせん
       funka: b.funka || null, // 7-1 の ふんか
