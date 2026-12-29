@@ -114,7 +114,7 @@ const ROOT = path.join(__dirname, "..");
     lev("7-5"); { const sa = window.PEEK.sakasa; G.level.cam = 0; D("バッサー", () => sa("bat")(190, 84, 1, "hang", 0)); D("バッサー (とぶ)", () => sa("bat")(190, 88, 1, "dive", 0.02)); D("さかさまポポ", () => { ctx.save(); ctx.translate(190, 118); ctx.scale(1, -1); ctx.drawImage(A.popoFrame("idle", "sakasa", { 0: "#b49aff", 2: "#6a4ac8" }), -16, 0, 32, 32); ctx.restore(); }); }
     lev("7-6"); { const to = window.PEEK.toge; G.level.cam = 0; D("ドラゴンの 子 (かり)", () => to("dragon")(188, 104, 0.9, {})); D("トゲキング (まるまり)", () => to("ball")(190, 98, 0.3, false)); D("おこった トゲキング", () => to("king")(190, 122, -1, true)); D("トゲトゲ\nひこうせん", () => { ctx.save(); ctx.translate(190, 105); ctx.scale(0.62, 0.62); to("ship")({ x: 0, y: 22, flash: 0, hp: 40, st: "fight", t: 0 }, 0); ctx.restore(); }); }
     S("ワールド8 のっとられた ポポシティ", "#ff5ab0");
-    lev("8-1"); { const rc = window.PEEK_RACE; D("ポポの 車", () => rc.car(190, 118, 0, 0, {})); D("クレインの\nコントロールカー", () => rc.car(190, 118, 0, 1, {})); D("タクシー", () => rc.car(190, 118, 0, 2, {})); D("あばれ電車", () => { ctx.save(); ctx.translate(190, 118); ctx.scale(0.8, 0.8); ctx.beginPath(); ctx.rect(-68, -80, 140, 90); ctx.clip(); ctx.translate(30, -196); window.PEEK_METRO.madTrain(0); ctx.restore(); }); }
+    lev("8-1"); { const rc = window.PEEK_RACE; D("ポポの 車", () => rc.car(190, 118, 0, 0, {})); D("クレインの\nコントロールカー", () => rc.car(190, 118, 0, 1, {})); D("タクシー", () => rc.car(190, 118, 0, 2, {})); D("あばれ電車", () => { ctx.save(); ctx.translate(190, 118); ctx.beginPath(); ctx.rect(-42, -80, 84, 90); ctx.clip(); ctx.translate(40, -190); window.PEEK_METRO.madTrain(0); ctx.restore(); }); }
 
 
     // ---------------------------------------------------------------- ボス

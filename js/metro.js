@@ -71,19 +71,32 @@
     }
 
     // ---------------------------------------------------------------- え
-    function trainArt(x, y, w, col, dir = 1, mad = false, lamp = true) { // ぎんいろの 地下鉄。y = やね
-      const h = RAIL - 7 - y; for (let q = x + 12; q < x + w - 14; q += 46) for (const d of [0, 14]) { ell(q + d + 4, RAIL - 5, 5, 5, O); ell(q + d + 4, RAIL - 5, 3, 3, "#8a8ca0"); }
-      R(x, y, w, h, O); R(x + 1, y + 1, w - 2, h - 2, mad ? "#8a3a4a" : "#c4c8d8"); R(x + 1, y + 1, w - 2, 3, mad ? "#c85a62" : "#eef2fa"); R(x + 1, y + 4, w - 2, 1, mad ? "#5a2434" : "#8a8ea6"); R(x + 1, y + h - 12, w - 2, 5, col); R(x + 1, y + h - 6, w - 2, 5, mad ? "#4a2030" : "#8a8ea6");
-      for (let q = x + 10, k = 0; q < x + w - 24; q += 23, k++) { if (k % 4 === 2) { R(q, y + 9, 17, h - 10, O); R(q + 1, y + 10, 7, h - 12, "#a4a8bc"); R(q + 9, y + 10, 7, h - 12, "#a4a8bc"); R(q + 2, y + 12, 5, 10, "#ffe9a0"); R(q + 10, y + 12, 5, 10, "#ffe9a0"); } else { R(q, y + 9, 17, 14, O); R(q + 1, y + 10, 15, 12, mad ? "#3a1a2a" : "#ffe9a0"); if (!mad) R(q + 1, y + 10, 15, 2, "#fff8d8"); if (mad) R(q + 3, y + 12, 3, 5, "#ff3a3a"); } }
-      const fx = dir > 0 ? x + w - 6 : x + 2; R(fx, y + h - 20, 4, 6, O); R(fx + 1, y + h - 19, 3, 4, lamp ? "#fffac0" : "#6a6a7a");
+    // 先が まるい 車体。N = 鼻の 長さ。1 だんごとに 色を きめる col(r) (r = 0 やね 〜 1 下)
+    const nose = (r, N) => Math.round(N * (r < 0.72 ? Math.sqrt(Math.max(0, 1 - (1 - r / 0.72) ** 2)) ** 1.15 : 1 - ((r - 0.72) / 0.28) ** 2 * 0.3));
+    function shell(x, y, w, h, dir, N, col) { // x..x+w が まっすぐな ところ。鼻は 前に とびだす
+      for (let q = 0; q < h; q++) { const e = nose(q / (h - 1), N), e0 = q ? nose((q - 1) / (h - 1), N) : -3, tail = q === 0 || q === h - 1 ? 2 : q === 1 ? 1 : 0, edge = q === 0 || q === h - 1, L0 = dir > 0 ? x + tail : x - e, R0 = dir > 0 ? x + w + e : x + w - tail; R(L0, y + q, R0 - L0, 1, O); if (!edge) { const cut = Math.max(1, Math.min(6, e - e0)); R(L0 + (dir > 0 ? 1 : cut), y + q, R0 - L0 - 1 - cut, 1, col(q / (h - 1), q)); } }
     }
-    function madTrain(x) { // あばれ電車 (先頭が x)。クレインぐんの 赤い 電車、おこった 顔
-      const y = 134, f = Math.floor(env.game.frame / 4) % 2; ctx.save(); ctx.translate(0, -21); for (let k = 2; k >= 0; k--) trainArt(x - 165 - k * 106, y + 13, 104, "#ffc82a", 1, true, false); ctx.restore(); ctx.save(); ctx.translate(0, -4);
-      R(x - 62, y - 4, 62, 68, O); R(x - 61, y - 3, 58, 66, "#c8303a"); R(x - 61, y - 3, 58, 4, "#ff7a6a"); R(x - 6, y + 2, 7, 56, O); R(x - 6, y + 3, 5, 54, "#8a1a2a"); R(x - 52, y + 8, 40, 20, O); R(x - 50, y + 10, 36, 16, "#2a1420");
-      for (const q of [-44, -27]) { R(x + q, y + 13, 9, 10, "#ffe14a"); R(x + q + 5, y + 16, 3, 5, O); for (let k = 0; k < 9; k++) R(x + q + (q < -30 ? k : k), y + 11 + (q < -30 ? k >> 1 : (8 - k) >> 1), 1, 3, "#2a1420"); }
-      R(x - 50, y + 33, 42, 14, O); for (let k = 0; k < 7; k++) { R(x - 48 + k * 6, y + 34 + f, 4, 5, "#ffffff"); R(x - 46 + k * 6, y + 41 - f, 4, 5, "#ffffff"); } R(x - 61, y + 52, 58, 5, "#ffc82a"); for (let k = 0; k < 58; k += 8) R(x - 61 + k, y + 52, 4, 5, "#2a1420");
-      for (const q of [-50, -34, -18]) { ell(x + q, 203 - 13, 6, 6, O); ell(x + q, 190, 3, 3, "#c8ccd8"); } R(x - 3, y + 28, 7, 9, O); R(x - 2, y + 29, 5, 7, "#fffac0"); ctx.restore();
+    const front = (x, w, dir, d) => dir > 0 ? x + w + d : x - d; // 前の はしから d ドット 前
+    function trainArt(x, y, w, col, dir = 1, mad = false, lead = true) { // ヨーロッパの 高速鉄道ふう: 白い ながれる 車体、黒い まどの 帯。y = やね
+      const h = RAIL - 5 - y, N = lead ? 15 : 0, f = (d) => front(x, w, dir, d), bar = (a, b, yy, hh, c) => R(Math.min(f(a), f(b)), yy, Math.abs(a - b), hh, c); for (let q = x + 14; q < x + w - 16; q += 52) for (const d of [0, 14]) { ell(q + d + 4, RAIL - 5, 5, 5, O); ell(q + d + 4, RAIL - 5, 3, 3, "#8a8ca0"); }
+      const body = mad ? ["#e05a5e", "#b02a38", "#7a1a2a", "#3a1420"] : ["#ffffff", "#eceff8", "#c8cee0", "#5a5e78"]; shell(x, y, w, h, dir, N, (r) => r < 0.1 ? body[0] : r < 0.62 ? body[1] : r < 0.84 ? body[2] : body[3]);
+      const wy = y + 10; bar(-w + 5, lead ? -16 : -5, wy, 13, "#1c1e34"); for (let q = x + (dir > 0 ? 9 : lead ? 22 : 9), e = x + w - (dir > 0 && lead ? 24 : 12), k = 0; q < e; q += 15, k++) { R(q, wy + 2, 11, 9, mad ? "#4a1a28" : "#ffe9a0"); R(q, wy + 2, 11, 2, mad ? "#6a2434" : "#fff9dc"); if (mad && k % 2) R(q + 4, wy + 5, 3, 3, "#ff3a3a"); }
+      bar(-w + 2, lead ? 6 : -1, y + 27, 4, col); bar(-w + 2, lead ? 10 : -1, y + 32, 1, col); // ながれる ライン
+      for (const q of w > 180 ? [0.3, 0.68] : [0.44]) { const X = Math.round(x + w * q); R(X, y + 7, 13, h - 14, mad ? "#8a2030" : "#b4bace"); R(X + 1, y + 8, 11, h - 15, mad ? "#a02838" : "#dfe4f0"); R(X + 4, y + 12, 5, 11, "#1c1e34"); R(X + 5, y + 13, 3, 9, mad ? "#6a2434" : "#ffe9a0"); }
+      if (lead) for (let q = 0; q < 14; q++) { const e = nose((q + 5) / (h - 1), N) - 2, b = -11 + (q >> 2); bar(b, e, y + 5 + q, 1, q < 2 ? "#4a6a9a" : "#1c1e34"); if (q > 1 && q < 9) bar(e - 5 + (q >> 1), e - 2 + (q >> 1) - (q > 5 ? 1 : 0), y + 5 + q, 1, "#8ac8f0"); } // かたむいた 運転席の まど
+      if (lead) { bar(7, 13, y + h - 17, 3, O); bar(8, 13, y + h - 16, 2, "#fffac0"); bar(4, 12, y + h - 6, 2, "#2a2c44"); }
     }
+
+    function madTrain(x) { // あばれ電車 (先頭が x)。クレインぐんの 赤い 高速鉄道、おこった 顔
+      const y = 126, h = 68, f = Math.floor(env.game.frame / 4) % 2, N = 18, bx = x - N - 58; ctx.save(); ctx.translate(0, -21); for (let k = 2; k >= 0; k--) trainArt(bx - 105 - k * 106, y + 26, 104, "#ffc82a", 1, true, false); ctx.restore();
+      for (const q of [10, 26, 44]) { ell(bx + q, 186, 6, 6, O); ell(bx + q, 186, 3, 3, "#c8ccd8"); }
+      shell(bx, y, 58, h - 6, 1, N, (r) => r < 0.08 ? "#ff8a7a" : r < 0.55 ? "#d0303c" : r < 0.8 ? "#a82230" : r < 0.88 ? "#ffc82a" : "#5a1420");
+      for (let q = 0; q < 23; q++) R(bx + 9 + (q < 3 ? 3 - q : 0), y + 7 + q, 47 + nose((q + 7) / (h - 7), N) - 4 - (q < 3 ? 3 - q : 0), 1, q < 2 ? "#5a4a7a" : "#241428"); // 大きな まど = 目
+      for (const q of [21, 42]) { const X = bx + q; for (let k = 0; k < 13; k++) { const top = q === 21 ? k * 0.6 : (12 - k) * 0.6; R(X + k, y + 11 + top, 1, 16 - top, "#ffe14a"); } R(X + 7, y + 19, 4, 7, O); }
+      R(bx + 12, y + 33, 55, 14, O); for (let k = 0; k < 9; k++) { R(bx + 14 + k * 6, y + 34 + f, 4, 5, "#ffffff"); R(bx + 16 + k * 6, y + 41 - f, 4, 5, "#ffffff"); }
+      R(x - 7, y + 48, 6, 5, O); R(x - 6, y + 49, 5, 3, "#fffac0");
+    }
+
     function signal(o, X, roof) {
       const s = o.hit > 0 ? Math.sin(o.hit * 60) * 3 : 0; if (o.k === "low") { R(X - 2, 0, 5, CLEAR - 26, O); R(X - 1, 0, 3, CLEAR - 26, "#6a6c84"); R(X - 8 + s, CLEAR - 32, 17, 32, O); R(X - 7 + s, CLEAR - 31, 15, 30, "#3a3a52"); ell(X + s, CLEAR - 23, 4, 4, Math.floor(env.game.frame / 12) % 2 ? "#ff4a3a" : "#7a1a1a"); ell(X + s, CLEAR - 10, 4, 4, "#ffc82a"); for (let q = 0; q < 15; q++) R(X - 7 + s + q, CLEAR - 3, 1, 2, q % 6 < 3 ? "#ffe14a" : O); }
       else { R(X - 5 + s, roof - 22, 11, H, O); R(X - 4 + s, roof - 21, 9, H, "#6a6c84"); for (let q = 0; q < 21; q++) for (let a = 0; a < 9; a++) if ((q + a) % 10 < 5) R(X - 4 + s + a, roof - 21 + q, 1, 1, "#ff8a2a"); R(X - 4 + s, roof - 21, 9, 1, "#ffffff"); }
@@ -96,7 +109,7 @@
       // 線路
       for (const [a, b] of D.rails) { const x0 = Math.max(0, a * TILE - cam), x1 = Math.min(W, b * TILE - cam); if (x1 <= x0) continue; R(x0, RAIL + 2, x1 - x0, 9, "#1a1626"); for (let x = Math.floor((x0 + cam) / 12) * 12; x < x1 + cam; x += 12) if (x >= a * TILE) R(x - cam, RAIL + 3, 7, 4, "#5a4038"); R(x0, RAIL, x1 - x0, 1, "#eef2fa"); R(x0, RAIL + 1, x1 - x0, 2, "#7a7e94"); for (let k = 0; k < 6; k++) { const x = (k * 97 + Math.floor(t * 7) * 53) % W; if (x > x0 && x < x1) R(x, RAIL - 2 - k % 3, 2, 2, "#ffe14a"); } }
       for (const q of D.lines) for (const [x, d] of [[q.x0 * TILE - cam, 1], [q.x1 * TILE - cam, -1]]) if (x > -40 && x < W + 40) { const X = d > 0 ? x : x - 12; R(X, q.y - 44, 12, 104, "#0e0a18"); R(d > 0 ? x : x - 3, q.y - 46, 3, 106, "#8a86a8"); R(d > 0 ? x : x - 14, q.y - 48, 14, 4, "#8a86a8"); }
-      for (const m of S.trains) { if (m.x + m.w < cam - 10 || m.x > cam + W + 10) continue; ctx.save(); if (m.st === "loop") { ctx.beginPath(); ctx.rect(m.lo - cam, 0, m.hi - m.lo, H); ctx.clip(); } if (m.y < 130) hung(m.x - cam, m.y, m.w, m.col, m.v); else trainArt(Math.round(m.x - cam), m.y, m.w, m.col, m.v < 0 ? -1 : 1); ctx.restore(); }
+      for (const m of S.trains) { if (m.x + m.w < cam - 20 || m.x > cam + W + 20) continue; ctx.save(); if (m.st === "loop") { ctx.beginPath(); ctx.rect(m.lo - cam, 0, m.hi - m.lo, H); ctx.clip(); } if (m.y < 130) hung(m.x - cam, m.y, m.w, m.col, m.v); else trainArt(Math.round(m.x - cam), m.y, m.w, m.col); ctx.restore(); }
       for (const o of S.obs) if (on(o.x)) signal(o, Math.round(o.x - cam), S.train.y);
       for (const b of S.breakers) if (on(b.x)) { const X = b.x - cam, y = b.y - 38; R(X - 9, y, 18, 24, O); R(X - 8, y + 1, 16, 22, b.on > 0 ? "#5ac86a" : "#c8a02a"); R(X - 5, y + 4, 10, 15, "#2a2038"); R(X - 1, y + 5, 3, 13, "#8a8ca0"); R(X - 4, b.on > 0 ? y + 5 : y + 13, 9, 4, "#ff4a3a"); for (let q = 0; q < 6; q++) R(X - 3 + (q < 3 ? 3 - q : 5 - q) + 1, y - 9 + q, 3, 1, "#ffe14a"); }
       for (const c of S.cages) if (on(c.x)) { const X = Math.round(c.x - cam), y = c.y; if (c.free) { const h = Math.abs(Math.sin(c.t * 6)) * 7; popo(X, y - h, c.k, h > 2 ? "jump" : "idle"); if (c.says && c.t < 2.6) talk(c.says, X, y - 40); } else { popo(X, y, c.k); for (let q = -14; q <= 14; q += 7) { R(X + q - 1, y - 38, 3, 38, O); R(X + q, y - 37, 1, 36, "#c8ccd8"); } R(X - 16, y - 41, 33, 5, O); R(X - 15, y - 40, 31, 3, "#ffc82a"); R(X - 16, y - 3, 33, 3, O); if (Math.floor(t * 2) % 3 === 0) { A.drawText(ctx, "HELP", X, y - 50, "#ffffff", { align: "center", outline: O }); } } }
@@ -107,8 +120,9 @@
       // ゴールで たすけた ポポたちが まっている
       let n = 0; for (const c of S.cages) if (freed.has(c.k)) { const x = (D.exit + n++ * 2) * TILE - cam; if (x > -20 && x < W + 20) popo(x, 192 - Math.abs(Math.sin(t * 5 + c.k)) * 8, c.k, "jump"); }
     }
-    function hung(x, y, w, col, v) { // 上の 線の 小さな モノレール
-      x = Math.round(x); R(0, y + 26, W, 4, O); R(0, y + 27, W, 2, "#6a6c84"); R(x, y, w, 26, O); R(x + 1, y + 1, w - 2, 24, "#d8dcea"); R(x + 1, y + 1, w - 2, 3, "#ffffff"); R(x + 1, y + 17, w - 2, 4, col); R(x + 1, y + 21, w - 2, 4, "#8a8ea6"); for (let q = 7; q < w - 14; q += 17) { R(x + q, y + 6, 13, 10, O); R(x + q + 1, y + 7, 11, 8, "#ffe9a0"); R(x + q + 1, y + 7, 11, 2, "#fff8d8"); } R(v > 0 ? x + w - 4 : x + 1, y + 17, 3, 4, "#fffac0");
+    function hung(x, y, w, col, v) { // 上の 線の 小さな モノレール (こちらも 先が まるい)
+      x = Math.round(x); const d = v > 0 ? 1 : -1; R(0, y + 26, W, 4, O); R(0, y + 27, W, 2, "#6a6c84"); shell(x, y, w, 26, d, 10, (r) => r < 0.12 ? "#ffffff" : r < 0.62 ? "#eceff8" : r < 0.8 ? col : "#8a8ea6"); const a = x + (d > 0 ? 5 : 15); R(a, y + 6, w - 20, 9, "#1c1e34"); for (let q = 2; q < w - 30; q += 13) { R(a + q, y + 7, 10, 7, "#ffe9a0"); R(a + q, y + 7, 10, 2, "#fff9dc"); }
+      for (let q = 0; q < 9; q++) { const e = nose((q + 4) / 25, 10) - 2; R(d > 0 ? x + w - 9 : x - e, y + 4 + q, 9 + e, 1, "#1c1e34"); if (q > 1 && q < 6) R(d > 0 ? x + w + e - 4 : x - e + 1, y + 4 + q, 3, 1, "#8ac8f0"); } R(d > 0 ? x + w + 5 : x - 8, y + 18, 3, 2, "#fffac0");
     }
 
     // ---- 停電: まっくらに して 光の 穴を あける

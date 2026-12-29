@@ -1585,12 +1585,12 @@
     b.enemy("gumi", 196); b.coins(199, 10, 3); b.row(203, 9, "==="); b.coins(203, 8, 3); b.enemy("kara", 212); b.clouds(213, 9, 4); b.coins(213, 8, 4); b.row(222, 9, "==="); b.coins(222, 8, 3);
     b.clouds(228, 9, 3); b.clouds(232, 6, 5); b.enemy("gumi", 239); b.row(243, 9, "==="); b.coins(243, 8, 3); b.enemy("gumi", 253); b.coins(256, 10, 4);
     // 4. あばれ電車から にげろ!
-    b.checkpoint(264); b.row(268, 7, "?P?"); b.sign(274, 11, 1); b.ground(277, 312); b.ground(316, 332); b.ground(336, 400);
+    b.checkpoint(264); b.row(268, 7, "?P?"); b.sign(274, 11, "right"); b.ground(277, 312); b.ground(316, 332); b.ground(336, 400);
     b.fill(292, 11, 292, 11, T.HARD); b.fill(303, 10, 303, 11, T.HARD); b.fill(325, 11, 325, 11, T.HARD); b.fill(343, 11, 343, 11, T.HARD);
     b.coins(284, 11, 4); b.coins(291, 8, 3); b.coins(302, 7, 3); b.coins(312, 8, 4); b.coins(319, 11, 3); b.coins(332, 8, 4); b.coins(338, 11, 3);
     b.clouds(349, 10, 3); b.clouds(352, 8, 3); b.fill(356, 7, 366, 11, T.GROUND); b.coins(359, 5, 5); b.goal(384);
     b.metro = {
-      train: { x: 21, w: 18, y: 10, to: 86, obs: [["low", 53], ["low", 61], ["post", 69], ["low", 76], ["post", 83], ["low", 90], ["post", 96]] },
+      train: { x: 21, w: 18, y: 10, to: 85, obs: [["low", 53], ["low", 61], ["post", 69], ["low", 76], ["post", 83], ["low", 90], ["post", 96]] },
       lines: [{ x0: 119, x1: 172, w: 9, gap: 2, y: 160, v: 64, col: "#4ac06a" }, { x0: 119, x1: 172, w: 7, gap: 5, y: 104, v: -40, col: "#b06ae0" }],
       rails: [[21, 104], [119, 172]], dark: [184, 262], breakers: [[191, 12], [216, 12], [236, 12], [250, 12]], sparks: [[206, 214, 12, "yellow"], [226, 233, 12, "green"], [252, 260, 12, "yellow"]],
       cages: [[19, 10], [112, 7], [145, 4], [234, 6], [320, 12]], run: { x0: 281, x1: 356 }, exit: 370,
