@@ -293,7 +293,7 @@
     fn: { hurt, killEnemy, debris, tileAt, setTile, isSolid: (t) => isSolid(t) } });
   // ---- 7-3 マグマこうざん (js/kouzan.js)
   const kouzan = window.PopoKouzan.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
-    fn: { hurt, die, sparkle, addScore, oneUp, collectCoins, sprite: (name) => popoSprite(name), hanabi: (...a) => senkan.drawHanabi(...a),
+    fn: { hurt, die, sparkle, addScore, oneUp, collectCoins, sprite: (name) => popoSprite(name), hanabi: (...a) => senkan.drawHanabi(...a), bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#d83a3a", false, x),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   // ---- 7-2 間けつせんの 谷 (js/onsen.js)
   const onsen = window.PopoOnsen.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },

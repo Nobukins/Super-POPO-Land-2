@@ -3,7 +3,7 @@
 //   レールが 切れている 所は とびこえる。上の レール・下の レール (わかれ道) は ジャンプで えらぶ
 //   うしろから 敵の トロッコ (ボム・ハナビー): 「!」が 出たら ジャンプ。上から ふめる
 //   さいごは こうざんが くずれて 大だっしゅつ! ほうせきを ぜんぶ とると 1UP
-// levels.js で b.kouzan = { exit, legs: [{ x0, x1, rails: [[[x, y], …], …], chasers: [[x, しゅるい]], fall, fin }], items: [[しゅるい, x, y か しゅるい]], work: [[x, y]] } (マス)
+// levels.js で b.kouzan = { exit, legs: [{ x0, x1, rails: [[[x, y], …], …], chasers: [[x, しゅるい]], fall, fin }], items: [[しゅるい, x, y か しゅるい]], work: [[x, y]], dj: [[なん本めの コース, はじめ, おわり, セリフ]], djEnd: [x, y] } (マス)
 (() => {
   "use strict";
   function create(env) {
@@ -127,6 +127,7 @@
       const L = env.L, S = L.kouzan, p = env.player; S.t += dt; if (S.msg && (S.msg.t -= dt) <= 0) S.msg = null; if (L.shake > 0) L.shake -= dt;
       if (S.wall && S.on) { L.shake = Math.max(L.shake || 0, 0.05); if (Math.random() < 0.05) Snd.play("iwa"); }
       if (S.on) for (const [x, kind] of S.leg.chasers || []) if (p.x > x * TILE && !S.leg.seen[x]) { S.leg.seen[x] = 1; S.chase.push({ kind, x: p.x - 250, y: p.y + p.h, st: "ok", mode: "come", t: 0, vy: 0 }); Snd.play("wind"); }
+      moveDj(S, p, dt);
       for (const q of S.chase) {
         q.t += dt; if (q.st === "ko") { q.vy += 700 * dt; q.y += q.vy * dt; q.x += 40 * dt; continue; }
         if (q.mode === "come") { q.x += ((p.x - 84) - q.x) * Math.min(1, dt * 3.4) + S.px * dt * 0.9; if (q.t > 0.9 && S.on && clearAhead(S, p.x)) { q.mode = "warn"; q.t = 0; Snd.play("pochiTick"); } }
@@ -148,6 +149,30 @@
       }
       for (const q of S.fires) { const a = q.t; q.t += dt; if (a < 0) { q.y -= 130 * dt; if (q.t >= 0) Snd.play("explode"); } } S.fires = S.fires.filter((q) => q.t < 1.3);
       if (S.wreck) { const w = S.wreck; w.t += dt; w.vy += 700 * dt; w.x += w.vx * dt; w.y += w.vy * dt; w.a += w.vx * dt * 0.03; if (w.y > 12 * TILE - 8) { w.y = 12 * TILE - 8; w.vx *= 0.55; w.vy = w.vy > 90 ? -w.vy * 0.4 : 0; if (w.vy) { Snd.play("bump"); chips(w.x, w.y, 6, ["#8a90a4", "#5a5a6a"]); } else { w.vx = 0; w.a += (Math.round(w.a / Math.PI) * Math.PI + 0.2 - w.a) * Math.min(1, dt * 8); } } }
+    }
+    // ---------------------------------------------------------------- DJ (6-4 の きかんしゃ) が うしろの レールで いっしょに 走る (湊の アイデア)
+    const DJY = 111;
+    function moveDj(S, p, dt) {
+      const li = S.leg ? S.legs.indexOf(S.leg) : -1, r = (S.D.dj || []).find((q) => q[0] === li), J = S.dj;
+      if (J) { J.t += dt; const far = J.x > J.end; J.v += (((far ? S.px + 150 : S.px + ((p.x + 118 + Math.sin(J.t * 1.3) * 34) - J.x) * 1.6)) - J.v) * Math.min(1, dt * 5); J.x += J.v * dt; if (!S.on || J.x > p.x + 420) S.dj = null; else if (env.game.frame % 9 === 0) J.puffs.push({ x: J.x + 14, y: DJY - 46, t: 0 }); if (J.puffs) { for (const q of J.puffs) { q.t += dt; q.y -= 14 * dt; } J.puffs = J.puffs.filter((q) => q.t < 1); } }
+      else if (r && !S.leg.dj && p.x > r[1] * TILE) { S.leg.dj = 1; S.dj = { x: p.x - 230, v: S.px + 160, t: 0, end: r[2] * TILE, say: r[3], puffs: [] }; Snd.play("powerup"); }
+    }
+    function drawDj(S, cam) {
+      for (const [li, a, b] of S.D.dj || []) { // おくの レール (くらい 色)
+        const l = S.legs[li], x0 = Math.max(l.a + 10, cam), x1 = Math.min(l.fin ? S.D.exit * TILE - 20 : l.b - 10, cam + W); if (x1 <= x0) continue;
+        for (let k = Math.floor(x0 / 56); k * 56 < x1; k++) { const x = k * 56 + 20 - cam; if (k * 56 + 20 < x0 - 8 || k * 56 + 20 > x1) continue; R(x, DJY + 4, 6, 110, "#1e1018"); R(x + 1, DJY + 4, 4, 110, "#46302a"); }
+        R(x0 - cam, DJY, x1 - x0, 6, "#1e1018"); R(x0 - cam, DJY + 1, x1 - x0, 1, "#8a8ea4"); for (let x = Math.ceil(x0 / 9) * 9; x < x1; x += 9) R(x - cam, DJY + 3, 5, 2, "#6a4a34");
+      }
+      const J = S.dj; if (!J) return; const x = J.x - cam, bob = Math.floor(J.t * 10) % 2;
+      for (const q of J.puffs) { ctx.globalAlpha = 0.5 * (1 - q.t); ell(q.x - cam - q.t * 20, q.y, 4 + q.t * 7, 3 + q.t * 6, "#d8d0dc"); } ctx.globalAlpha = 1;
+      cart(x - 48, DJY, 0, "#8a5a34", "#c88a4a", "#5a3a28", () => { GEM.slice(0, 4).forEach((c, k) => { const gx = -11 + k * 7, gy = -22 - (k % 2) * 3; ell(gx, gy, 5, 5, O); ell(gx, gy, 4, 4, c); R(gx - 2, gy - 2, 2, 2, "#ffffff"); }); }); R(x - 32, DJY - 9, 8, 3, O);
+      const im = window.PopoChars.img("dj", 7 - Math.floor(J.t * 12) % 8, true); ctx.drawImage(im, Math.round(x - im.width / 2), DJY - im.height + 1 - bob);
+      for (let k = 0; k < 2; k++) { const u = (J.t * 0.8 + k * 0.5) % 1, nx = x - 20 - u * 34, ny = DJY - 48 - u * 22 + Math.sin(u * 9) * 4; ctx.globalAlpha = 1 - u; R(nx, ny, 2, 8, "#ffe86a"); ell(nx - 1, ny + 8, 2, 2, "#ffe86a"); R(nx, ny, 5, 2, "#ffe86a"); ctx.globalAlpha = 1; } // ♪
+    }
+    function djEnd(S, cam) { // そとで まっている DJ
+      const [gx, gy] = S.D.djEnd || [], x = gx * TILE - cam; if (!gx || x < -60 || x > W + 60) return; const near = env.player.x > (gx - 9) * TILE && !S.on, im = window.PopoChars.img("dj", near ? 7 - Math.floor(S.t * 6) % 8 : 0, true); ctx.drawImage(im, Math.round(x - im.width / 2), gy * TILE - im.height + 1 - (near ? Math.floor(S.t * 7) % 2 : 0));
+      if (near && !S.horn) { S.horn = 1; Snd.play("powerup"); }
+      if (near) fn.bubble(["DJ", "ポッポー! ナイス だっしゅつ だゼ〜!"], x, gy * TILE - 70);
     }
     const camX = () => { const S = env.L.kouzan, p = env.player; return p.x + p.w / 2 - (S.wall ? 176 : S.chase.length ? 158 : 116); };
 
@@ -184,6 +209,7 @@
           const BY = ["#5a4a9a", "#8a5aa8", "#c8689a", "#f08a7a", "#ffb870"]; for (let k = 0; k < 5; k++) R(x, top + k * 40, 2, 40, BY[k]); R(x, 200 - m, 2, m + 24, "#7a4a78"); R(x, 200 - m, 2, 2, "#b8749a"); }
         const sx = ex + 250 - cam * 1 + (cam - ex) * 0.7; if (sx > ex - cam + 20) { ell(sx, 118, 20, 20, "#ffd890"); ell(sx, 118, 15, 15, "#fff4cc"); }
       }
+      drawDj(S, cam);
       for (let k = Math.floor(cam / 224) - 1; k < (cam + W) / 224 + 1; k++) { const X = k * 224 + 60 - cam; if (k * 224 + 60 > ex - 60 || k < 0) continue; // 木の わく と ランプ
         for (const s of [0, 118]) { R(X + s, 14, 10, 184, O); R(X + s + 1, 14, 8, 183, "#5a3a28"); R(X + s + 1, 14, 2, 183, "#7a5238"); } R(X - 8, 24, 144, 11, O); R(X - 7, 25, 142, 9, "#6a4630"); R(X - 7, 25, 142, 2, "#8a6040");
         const lx = X + 64 + Math.sin(t * 1.6 + k) * 3; ctx.globalAlpha = 0.16 + Math.sin(t * 9 + k * 2) * 0.03; ell(lx, 52, 34, 28, "#ffd070"); ctx.globalAlpha = 1; R(X + 64, 34, 1, 10, O); R(lx - 5, 43, 11, 14, O); R(lx - 4, 46, 9, 9, "#ffe88a"); R(lx - 1, 48, 3, 6, "#ffffff"); R(lx - 4, 44, 9, 2, "#8a90a4"); }
@@ -218,12 +244,14 @@
         else if (q.type === "cart") { if (q.st === "ko") drawKo(q, x); else foeCart(q.kind === "up" ? "bomb" : q.kind, x, q.y, q.ang, q.t); }
       }
       for (const l of S.legs) if (S.leg !== l && !(env.player.x > l.a + 30)) { const y = l.rails[0][0][1] * TILE, x = l.a + 12 - cam; if (x > -40 && x < W + 40) { cart(x, y, 0, "#ff69b4", "#ffb0d8", "#c83a80", null, () => { ell(0, -11, 4, 4, "#ffffff"); ell(1, -11, 1, 2, O); }); const Y = y - 44 + Math.sin(t * 6) * 2; for (let q = 0; q < 6; q++) { R(x - 7 + q, Y + q, 15 - q * 2, 2, O); R(x - 6 + q, Y + q, 13 - q * 2, 1, "#ffd23a"); } } }
+      djEnd(S, cam);
       for (const q of S.parked) cart(q.x - cam, q.y, 0, "#ff69b4", "#ffb0d8", "#c83a80");
       for (const q of S.chase) { const x = q.x - cam; if (q.st === "ko") { drawKo(q, x); continue; } foeCart(q.kind, x, q.y, q.ang, q.t, q.mode === "warn"); if (q.mode === "warn" && Math.floor(q.t * 12) % 3) A.drawText(ctx, "!", Math.max(10, x), q.y - 62, "#ff4a4a", { align: "center", outline: O }); if (q.mode === "dash") for (let k = 0; k < 4; k++) R(x - 40 - k * 9, q.y - 24 + k * 6, 16, 1, "#ffffff"); }
       if (S.wreck) { const w = S.wreck; ctx.save(); ctx.translate(Math.round(w.x - cam), Math.round(w.y - 2)); ctx.rotate(w.a); ctx.translate(0, 10); cart(0, 0, 0, "#ff69b4", "#ffb0d8", "#c83a80"); ctx.restore(); }
     }
     function front() {
       const L = env.L, S = L.kouzan, cam = Math.floor(L.cam), t = S.t;
+      if (S.dj && S.dj.t > 0.9 && S.dj.t < 4.2) fn.bubble(["DJ「" + S.dj.say + "」"], Math.max(90, Math.min(W - 90, S.dj.x - cam)), DJY - 62);
       for (const q of S.fires) { if (q.t < 0) { const x = q.x - cam; ell(x, q.y, 3, 3, "#ffd23a"); R(x - 1, q.y + 4, 2, 10, "#ff7a2a"); continue; } const u = Math.min(1, q.t / 0.5), r = q.r * (1 - (1 - u) ** 3); ctx.globalAlpha = q.t > 0.7 ? Math.max(0, 1 - (q.t - 0.7) / 0.6) : 1; for (let a = 0; a < 16; a++) for (const [k, s] of [[1, 3], [0.7, 2], [0.4, 2]]) { const g = a / 16 * 6.283; R(q.x - cam + Math.cos(g) * r * k, q.y + Math.sin(g) * r * k + q.t * q.t * 9, s, s, FIRE[(q.c + (k === 1 ? 0 : 2) + a % 2) % 5]); } ctx.globalAlpha = 1; }
       if (S.wall) { // うしろから くずれてくる 岩
         const x = S.wall.x - cam; for (let k = 0; k < 26; k++) { const y = (k * 37 + t * 210 * (0.6 + hash(k) * 0.6)) % 250 - 14, dx = -hash(k, 2) * 70 + Math.sin(k) * 6; boulder(x + dx, y, 8 + hash(k, 5) * 11); }
