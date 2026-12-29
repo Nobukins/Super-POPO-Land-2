@@ -17,7 +17,7 @@
       NODES: [[78, 144, -10], [128, 98, 12], [178, 150, -10], [232, 104, 14], [288, 146, -8], [338, 88, -14]] },
     6: { name: "ポポジャングル", title: "JUNGLE", music: "jungleMap", back: "ふねで ポポ諸島へ", next: "→: けむりの 山へ", label: [284, 186], TOWN: { x: 62, y: 186, from: 1, bend: 6, hint: [136, 184] }, IN: [-20, 98], DOCK: [26, 88], OUT: [402, 128],
       NODES: [[70, 118, 10], [108, 170, -8], [184, 146, 12], [234, 178, -8], [280, 134, -8], [338, 112, 6]] },
-    7: { name: "ポポかざん", title: "VOLCANO", music: "volcanoMap", back: "みちで ジャングルへ", next: "→: てつの はしで ポポシティへ", label: [10, 186], IN: [-16, 128], DOCK: [24, 128], OUT: [402, 104],
+    7: { name: "ポポかざん", title: "VOLCANO", music: "volcanoMap", back: "みちで ジャングルへ", next: "→: ドラゴンで ポポシティへ", label: [10, 186], IN: [-16, 128], DOCK: [24, 128], OUT: [402, 104],
       NODES: [[70, 146, 8], [118, 178, -6], [168, 146, 8], [220, 178, -8], [276, 152, -14], [306, 106, -6]] },
     8: { name: "のっとられた ポポシティ", title: "POPO CITY", music: "cityMap", back: "てつの はしで かざんへ", next: "", label: [244, 188], IN: [-16, 150], DOCK: [22, 150], OUT: null,
       NODES: [[68, 172, -6], [112, 130, 8], [164, 172, -8], [212, 130, 8], [262, 172, -6], [318, 140, 0]] },
@@ -481,6 +481,10 @@
         if (h > 1) { R(ctx, x - 4, y - 4 - h, 9, h, "#4ac0d8"); R(ctx, x - 2, y - 4 - h, 4, h, "#b8f4f8"); for (let k = -1; k < 2; k++) ell(ctx, x + k * 5, y - 4 - h, 4, 3, "#ffffff"); }
         else for (let k = 0; k < 3; k++) ell(ctx, x - 4 + k * 4, y - 6 - ((t * 14 + k * 3) % 7), 1, 1, "#c8f8f8");
       }
+      else if (world === 7 && i === 5) { // 7-6: トゲキングの しろ
+        for (const [q, w, h] of [[-12, 7, 24], [6, 7, 24], [-7, 15, 17]]) { R(ctx, x + q - 1, y - h - 3, w + 2, h + 2, O); R(ctx, x + q, y - h - 2, w, h, "#5a4a78"); for (let k = 0; k < w; k += 4) { R(ctx, x + q + k, y - h - 6, 3, 4, O); R(ctx, x + q + k + 1, y - h - 5, 1, 3, "#f0ecf4"); } } ell(ctx, x, y - 6, 4, 6, "#1a0e16"); R(ctx, x - 10, y - 18, 2, 3, "#ffd23a"); R(ctx, x + 9, y - 18, 2, 3, "#ffd23a");
+        R(ctx, x, y - 32, 1, 12, O); R(ctx, x + 1, y - 32, 7 + Math.round(Math.sin(t * 5)), 5, "#3a68d8");
+      }
       else if (world === 7 && i === 4) { // 7-5: さかさまの ポポと 上下の やじるし
         const up = Math.floor(t * 0.8) % 2; ell(ctx, x, y - 3, 13, 4, O); ell(ctx, x, y - 4, 12, 3, "#8a7ab8"); R(ctx, x - 12, y - 39, 25, 5, O); R(ctx, x - 11, y - 38, 23, 3, "#8a7ab8"); for (const s of [-9, 7]) R(ctx, x + s, y - 34, 3, 30, "#5e5088");
         ctx.save(); ctx.translate(Math.round(x), up ? y - 14 - 20 : y - 5); if (up) ctx.scale(1, -1); ctx.drawImage(A.popoFrame("idle"), -10, up ? -19 : -19, 20, 20); ctx.restore();
@@ -553,7 +557,10 @@
         [px, py] = townPoint(u); if (st.town !== 2) { hop = 0; frame = "walk_" + (st.town === 1 ? "left" : "right") + step; }
         if (st.enterTown) { frame = "jump"; hop = Math.sin(Math.min(1, st.enterTown / 0.5) * Math.PI) * 14; }
       }
-      if (world === 8) { // ポポシティでは 車に のる
+      if (world === 7 && st.go && st.go.seg === LAST && window.PEEK_DRAGON) { // 7-6 の あとは 子どもドラゴンに のって ポポシティへ
+        const u = Math.min(1, st.go.t), Y = py - 12 - u * 26 + Math.sin(t * 6) * 2; ctx.drawImage(A.popoFrame("idle", "normal", null), Math.round(px - 13), Math.round(Y - 27), 26, 26);
+        ctx.save(); window.PEEK_DRAGON(px, Y, t * 14); ctx.restore();
+      } else if (world === 8) { // ポポシティでは 車に のる
         const left = frame.includes("left") || (st.walk && pos(st.walk.to)[0] < pos(st.walk.from)[0]), fast = st.go || st.walk, X = Math.round(px), Y = Math.round(py - (st.enterT >= 0 ? hop : fast ? Math.floor(t * 20) % 2 : 0));
         ctx.drawImage(A.popoFrame("idle", "normal", null), X - 14 + (left ? 2 : -2), Y - 32, 28, 28);
         ctx.save(); ctx.translate(X, Y); if (left) ctx.scale(-1, 1); ctx.scale(1.4, 1.4); ctx.imageSmoothingEnabled = false; ctx.drawImage(carImg(2), -15, -14); ctx.restore();

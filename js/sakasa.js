@@ -40,6 +40,7 @@
         q.press = Math.max(0, q.press - dt * 3); if (S.cool > 0 || (q.dir === "down") !== S.flip || !p.onGround) continue;
         if (Math.abs(real(S, by) - q.y) < 3 && cx > q.x - 3 && cx < q.x + 35) { q.press = 1; for (let k = 0; k < 10; k++) fn.sparkle(q.x + Math.random() * 32, by - Math.random() * 20, (q.dir === "up" ? UP : DOWN)[k % 3]); flip(); return; }
       }
+      if (S.D.until && S.flip && S.turn <= 0 && p.x > S.D.until * TILE) flip(); // 7-6: スイッチを とびこえても もとに もどる
       const Z = S.D.wild; // あばれ じゅうりょく
       if (Z) {
         const inn = cx > Z.x0 * TILE && cx < Z.x1 * TILE;
@@ -101,6 +102,7 @@
       free(() => { for (const X of S.D.folk || []) if (Math.abs(cx - X * TILE) < 74) fn.bubble(["さかさまポポ", S.flip ? "やっと おなじ むきに なったポ!" : "え? さかさまなのは きみだポ!"], X * TILE - L.cam, 84); });
     }
     function hud() {
+      if (env.L.sakasa.D.until && env.player.x > env.L.sakasa.D.until * TILE) return; // 7-6: スイッチの 所だけ
       const S = env.L.sakasa, c = S.flip ? DOWN : UP, x = 278, y = 17; // いまの じゅうりょくの むき
       R(x - 9, y - 9, 19, 19, O); R(x - 8, y - 8, 17, 17, "#2a2048"); for (let d = 0; d < 7; d++) { const w = 7 - d, Y = S.flip ? y - 1 - d : y + 1 + d; R(x - w + 1, Y, w * 2 - 1, 1, S.flip ? c[0] : c[0]); } R(x - 2, S.flip ? y : y - 6, 5, 7, c[0]);
       if (S.wild) { const u = 1 - S.wt / S.D.wild.per; R(132, 28, 120, 7, O); R(133, 29, 118, 5, "#2a2048"); R(133, 29, 118 * u, 5, u < 0.34 ? "#ff6a5a" : "#c8a8ff"); }

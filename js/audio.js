@@ -786,6 +786,12 @@
       bass: "E2 E2 E3 E2 E2 E2 E3 E2 C2 C2 C3 C2 C2 C2 C3 C2 A1 A1 A2 A1 A1 A1 A2 A1 B1 B1 B2 B1 B1 B1 B2 B1",
       drums: "k h s h k s s h",
     },
+    dragon: { // 7-6: ドラゴンに のって 空へ
+      bpm: 158,
+      lead: "C5 - E5 G5 C6 - B5 G5 A5 - G5 E5 F5 - G5 . A4 - C5 F5 A5 - G5 F5 E5 - D5 C5 D5 - - . C5 - E5 G5 C6 - D6 E6 D6 - B5 G5 A5 - B5 . C6 - A5 F5 G5 - E5 C5 D5 - B4 D5 C5 - - .",
+      bass: "C3 G3 C3 G3 C3 G3 C3 G3 F2 C3 F2 C3 F2 C3 G2 D3 F2 C3 F2 C3 F2 C3 F2 C3 G2 D3 G2 D3 G2 D3 G2 D3 A2 E3 A2 E3 A2 E3 A2 E3 G2 D3 G2 D3 G2 D3 G2 D3 F2 C3 F2 C3 C3 G3 C3 G3 G2 D3 G2 D3 C3 G2 C3 .",
+      drums: "k h s h k k s h",
+    },
     title: {
       bpm: 128,
       lead: "G5 . E5 . C5 . E5 G5 C6 - - . B5 - A5 . G5 . E5 . F5 . A5 . G5 - - - - - - . " +

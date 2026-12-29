@@ -1544,6 +1544,30 @@
     b.goal(406);
   }
 
+  // 7-6: トゲキングの しろと ドラゴン (js/toge.js)。前半は いかだ・間けつせん・じゅうりょくの おさらい
+  function levelToge(b) {
+    b.start = { x: 3, y: 10 };
+    b.fill(0, 0, 129, 1, T.GROUND); // 天じょう
+    b.ground(0, 14); b.tip(6, 10, ["ここが トゲキングの しろだポ!", "いままでの しかけに 気をつけるポ!"]); b.row(9, 8, "?P?");
+    b.lava(15, 31); b.coins(18, 9, 2); b.coins(23, 9, 2); b.coins(28, 9, 2);
+    b.ground(32, 56); b.checkpoint(33); b.enemy("gumi", 39, 11);
+    b.fill(46, 6, 56, 13, T.GROUND); b.coins(43, 8, 2); b.checkpoint(48, 4); b.enemy("gumi", 55, 5);
+    b.ground(57, 62); b.lava(63, 69); b.coins(65, 5, 2);
+    b.ground(70, 77); b.checkpoint(72); b.lava(78, 89); b.fill(83, 2, 84, 3, T.GROUND); b.coins(79, 3, 3); b.coins(86, 3, 3);
+    b.ground(90, 146); b.checkpoint(97); b.row(99, 8, "?P?");
+    b.tip(103, 10, ["トゲキングは ふめないポ!", "かべに ささったら「!」を たたくポ!"]);
+    b.clouds(116, 8, 4); b.set(113, 6, b.T_HARD); b.set(122, 6, b.T_HARD);
+    b.checkpoint(133); b.coins(135, 9, 3);
+    // 空
+    for (const [x, y, n] of [[156, 5, 5], [166, 9, 5], [177, 4, 5], [188, 7, 5], [199, 5, 5], [209, 8, 4]]) b.coins(x, y, n);
+    b.checkpoint(217, 10); b.ground(240, 267); b.goal(253);
+    b.yogan = { rafts: [[17], [22], [27]], fish: [], ice: [] };
+    b.onsen = { geysers: [{ x: 43, row: 12, h: 7 }, { x: 65, row: 12, h: 4, hold: 2.4 }], hot: [], baths: [], fish: [] };
+    b.sakasa = { pads: [[75, "up"], [92, "down"]], spikes: [], bats: [94], wild: { x0: 999, x1: 1000, per: 9 }, folk: [], until: 97 };
+    b.toge = { arena: 106, cage: 142, sky: 131, cp: 217, land: 244, hearts: [[196, 6]],
+      foes: [["para", 164, 3], ["rocket", 170, 8], ["para", 175, 1], ["rocket", 183, 4], ["rocket", 188, 10], ["hover", 190, 6], ["para", 197, 2], ["rocket", 203, 9], ["hover", 206, 5], ["rocket", 214, 3], ["rocket", 218, 8]] };
+  }
+
   // 7-5: ひっくりかえる! さかさま どうくつ (js/sakasa.js)
   function levelSakasa(b) {
     const G = (x0, x1, y0, y1) => b.fill(x0, y0, x1, y1, T.GROUND);
@@ -1806,6 +1830,7 @@
     { name: "7-3", title: "MAGMA MINE CART", jp: "トロッコで GO! マグマこうざん", theme: "kouzan", width: 420, time: 400, music: "kouzan", world: 7, build: levelKouzan },
     { name: "7-4", title: "NIGHT LAVA SEA", jp: "アイスポポと よるの ようがん海", theme: "yogan", width: 366, time: 400, music: "yogan", world: 7, build: levelYogan },
     { name: "7-5", title: "UPSIDE-DOWN CAVE", jp: "ひっくりかえる! さかさま どうくつ", theme: "sakasa", width: 244, time: 400, music: "sakasa", world: 7, build: levelSakasa },
+    { name: "7-6", title: "SPIKE KING", jp: "トゲキングの しろと ドラゴン!", theme: "castle", width: 268, time: 500, music: "castle", world: 7, build: levelToge },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1865,6 +1890,7 @@
       senkan: b.senkan || null, // 2-4 の せんかん
       surf: b.surf || null, // 2-3 の サーフィン
       kouzan: b.kouzan || null, // 7-3 の トロッコ
+      toge: b.toge || null, // 7-6 の トゲキングと ドラゴン
       sakasa: b.sakasa || null, // 7-5 の じゅうりょく
       yogan: b.yogan || null, // 7-4 の ようがん海
       onsen: b.onsen || null, // 7-2 の 間けつせん

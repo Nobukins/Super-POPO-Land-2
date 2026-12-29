@@ -295,6 +295,11 @@
   const kouzan = window.PopoKouzan.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, die, sparkle, addScore, oneUp, collectCoins, sprite: (name) => popoSprite(name), hanabi: (...a) => senkan.drawHanabi(...a), bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#d83a3a", false, x),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
+  // ---- 7-6 トゲキングの しろと ドラゴン (js/toge.js)
+  const toge = window.PopoToge.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, sparkle, addScore, stompBounce, collectCoins, bossTalk: (...a) => bossTalk(...a), bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#d85a24", false, x),
+      say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
+  window.PEEK_DRAGON = toge.dragon; // マップでも 同じ 絵を つかう
   // ---- 7-5 さかさま どうくつ (js/sakasa.js)
   const sakasa = window.PopoSakasa.create({ ctx, W, H, A, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, sparkle, addScore, stompBounce, tiles: () => tilesets[L.theme], bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#6a4ac8", true, x),
@@ -531,6 +536,7 @@
     senkan.init(lv); // 2-4 の せんかん (js/senkan.js)
     surf.init(lv); // 2-3 の サーフィン (js/surf.js)
     kouzan.init(lv); // 7-3 の トロッコ (js/kouzan.js)
+    toge.init(lv); // 7-6 の トゲキングと ドラゴン (js/toge.js)
     sakasa.init(lv); // 7-5 の じゅうりょく (js/sakasa.js)
     yogan.init(lv); // 7-4 の ようがん海 (js/yogan.js)
     onsen.init(lv); // 7-2 の 間けつせん (js/onsen.js)
@@ -1534,6 +1540,11 @@
       ["ガガガ… メタルポポ、キドウ。", "クレインサマノ テキ、ハッケン。"],
       ["ポポ ヲ ロックオン!!", "ドリルデ コナゴナ ダ!"],
     ] },
+    toge: { name: "トゲキング", col: "#2a58c8", up: 20, pages: [["トゲトゲトゲ! ワシの しろへ", "よく きたトゲ、ポポ!"], ["ワシは 頭も せなかも トゲだらけ!", "ふめるものなら ふんでみろトゲ!!"]] },
+    togeEnd: { name: "トゲキング", col: "#c82a2a", up: 20, pages: [["ぐぬぬ… まだ おわりじゃ", "ないトゲ〜!!"], ["つぎは 空で しょうぶだトゲ!", "とべるものなら とんでみろトゲ!"]] },
+    dragon: { name: "ドラゴンの 子", col: "#d85a24", up: 34, pages: [["たすけてくれて ありがとうドラ!", "トゲキングに つかまってたドラ…"], ["ボクの せなかに のるドラ!", "いっしょに やっつけるドラ〜!!"]] },
+    togeShip: { name: "トゲキング", col: "#2a58c8", up: 20, pages: [["げげっ! ドラゴンが", "にげだしたトゲ!?"], ["ならば この トゲトゲ ひこうせんで", "まとめて くしざしだトゲ〜!!"]] },
+    togeShipEnd: { name: "トゲキング", col: "#c82a2a", up: 20, pages: [["ワ、ワシの ひこうせんが〜!!"], ["クレインさま〜!", "おぼえてろトゲ〜〜〜!!"]] },
     metalEnd: { name: "メタルポポ", col: "#5a6484", up: 66, pages: [["ビリ… ビリビリ… ジブンノ", "カミナリデ… デンチギレ…"]] },
     dj: { name: "DJ", col: "#d83a3a", up: 20, pages: [["オレさまは 暴走トレイン DJ!", "かってに のるんじゃ ないゼ〜!"], ["オレさまの リズムに", "ついて こられるかな? ドゥンドゥン♪"]] },
     tanker: { name: "タンカー", col: "#4a6a2a", up: 24, pages: [["あやしい やつ 発見!", "ここは とおさないで あります!"], ["クレインさまの めいれいで", "うって うって うちまくるで あります!!"]] },
@@ -2618,6 +2629,7 @@
   function updatePlayer(dt) {
     const p = player;
     if (L.ride && L.ride.on) { updateRidePlayer(dt); return; }
+    if (L.toge && toge.ride(dt)) return; // ドラゴンの せなか
     if (L.senkan && senkan.ride(dt)) return; // ポポたいほう
     if (L.kouzan && kouzan.ride(dt)) return; // トロッコの 中
     if (L.surf && surf.ride(dt)) return; // サーフィン中
@@ -3601,6 +3613,7 @@
   function updateCamera() {
     updateCameraY();
     if (L.ride && L.ride.on) { L.cam = clampCam(L.ride.scrollX); return; }
+    if (L.toge && L.toge.fly) { L.cam = clampCam(L.toge.fly.sx); return; }
     if (L.bossLock !== null) {
       // ボス戦中は画面を固定
       L.cam += (L.bossLock - L.cam) * 0.15;
@@ -3825,6 +3838,7 @@
       else if (L.metal && L.metal.ship) { /* かいしゅうきが 来ている 間は しずか */ }
       else if (L.metal && !["wait", "done", "defeat"].includes(L.metal.state)) Snd.playMusic("metal");
       else if (L.ride && L.ride.bossOn) Snd.playMusic("boss");
+      else if (L.toge && toge.song()) Snd.playMusic(toge.song());
       else if ((L.boss && L.boss.state !== "dying") || (L.king && L.king.state !== "wait" && L.king.state !== "defeat")) Snd.playMusic("boss");
       else Snd.playMusic(player.star > 0 ? "star" : L.music);
     }
@@ -3904,6 +3918,7 @@
           if (L.kouzan) kouzan.update(dt);
           if (L.yogan) yogan.update(dt);
           if (L.sakasa) sakasa.update(dt);
+          if (L.toge) toge.update(dt);
           if (L.onsen) onsen.update(dt);
           if (L.kichi) kichi.update(dt);
           if (L.obake) obake.update(dt);
@@ -4963,6 +4978,7 @@
     if (L.kouzan) kouzan.hud();
     if (L.yogan) yogan.hud();
     if (L.sakasa) sakasa.hud();
+    if (L.toge) toge.hud();
     if (L.ride) goro.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
@@ -4996,6 +5012,7 @@
     if (L.yusou) yusou.back();
     if (L.metal) metal.back();
     if (L.funka) funka.back();
+    if (L.toge) toge.back();
     ctx.save();
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
     if (L.camY) ctx.translate(0, -Math.round(L.camY));
@@ -5024,6 +5041,7 @@
     if (L.kouzan) kouzan.draw();
     if (L.yogan) yogan.draw();
     if (L.sakasa) sakasa.draw();
+    if (L.toge) toge.draw();
     if (L.onsen) onsen.draw();
     if (L.obake) obake.draw();
     if (L.zudons.length) iseki.draw();
@@ -5055,6 +5073,7 @@
     if (L.kouzan) kouzan.front();
     if (L.yogan) yogan.front();
     if (L.sakasa) sakasa.front();
+    if (L.toge) toge.front();
     if (L.onsen) onsen.front();
     if (L.world === 6) jungle.drawFront();
     if (L.senya) senya.drawFront();
