@@ -2,7 +2,7 @@
 //   小さい 船を わたる → 空から たま (赤い しるしの 所に おちる) → ポポたいほうに 入って せんかんへ ドカーン!
 //   かんぱん: ゼロワン・ボム・小ほうだい (上から ふめる)。はずむ たまは とびこえる
 //   ボス ドッカーンたいしょう (顔の ある 大ほうだい): うちすぎて アチチに なると ふたが ひらく。ポポたいほうで とびこめ! 3回
-// levels.js で b.senkan = { cannons: [{ x, y, tx, ty, T }], zones: [[x0, x1, びょう]], foes: [[しゅるい, x, y, はば]], boss: { x0, y }, water: [[x0, x1]] } (マス。y = 床の だん)
+// levels.js で b.senkan = { cannons: [{ x, y, tx, ty, T }], zones: [[x0, x1, びょう]], foes: [[しゅるい, x, y, はば]], boss: { x0, y }, wires, sparks } (マス。y = 床の だん)
 (() => {
   "use strict";
   function create(env) {
@@ -13,7 +13,8 @@
 
     function init(lv) {
       const D = lv.senkan, L = env.L; L.senkan = null; if (!D) return;
-      L.senkan = { t: 0, D, fly: null, inn: null, fires: [], embers: [], shells: [], balls: [], booms: [], next: 1.5,
+      L.senkan = { t: 0, D, fly: null, inn: null, fires: [], embers: [],
+        sparks: (D.sparks || []).map(([w, col, v, u]) => ({ w: D.wires[w], col, v, u, dir: -1, t: w * 0.7, st: "run", t2: 0, high: D.wires[w][3] > 90 })), shells: [], balls: [], booms: [], next: 1.5,
         cannons: D.cannons.map((c) => ({ cx: c.x * TILE + 8, fy: c.y * TILE, tx: c.tx * TILE + 8, ty: c.ty * TILE, T: c.T, ang: -1.1, cool: 0, boss: !!c.boss, kick: 0 })),
         foes: D.foes.map(([type, x, y, w]) => ({ type, x: x * TILE + 8, fy: y * TILE, x0: x * TILE - 6, x1: (x + (w || 0)) * TILE + 22, dir: -1, t: x * 0.37, st: "ok", y: y * TILE, vy: 0, cool: 1 + (x % 3) * 0.4 })),
         boss: { st: "wait", t: 0, hp: 3, x: (D.boss.x0 + 19) * TILE, fy: D.boss.y * TILE, lid: 0, heat: 0, aim: 0, left: 0, shot: 0, kind: 0, sink: 0, blink: 0 } };
@@ -77,6 +78,7 @@
       S.balls = S.balls.filter((b) => !b.dead);
       for (const b of S.booms) b.t += dt; S.booms = S.booms.filter((b) => b.t < 0.4);
       for (const f of S.foes) moveFoe(S, f, p, dt, play && !safe);
+      moveSparks(S, p, dt, play && !safe);
       moveFires(S, p, dt, play && !safe);
       moveBoss(S, S.boss, p, dt, play);
     }
@@ -97,6 +99,51 @@
       if (f.st === "lit") { f.t2 += dt; if (f.t2 > 1.1) launch(f); }
       else { f.x += f.dir * 26 * dt; if (f.x < f.x0 + 8) f.dir = 1; if (f.x > f.x1 - 8) f.dir = -1; if (play && Math.abs(d) < 84 && Math.abs(p.y + p.h - f.fy) < 70) { f.st = "lit"; f.t2 = 0; f.dir = d > 0 ? 1 : -1; Snd.play("tick"); } }
       if (touch(24)) fn.hurt(false);
+    }
+    // ---------------------------------------------------------------- スパーク (湊の キャラ): 電線の 上を はしる 電気。黄色は 行ったり きたり、緑は 止まって かみなりを おとす
+    const wireAt = (w, u) => [(w[0] + (w[1] - w[0]) * u) * TILE + 8, w[2] * TILE - w[3] + 4 * w[4] * u * (1 - u)];
+    function moveSparks(S, p, dt, play) {
+      for (const s of S.sparks) {
+        const [x, y] = wireAt(s.w, s.u), near = Math.abs(p.x + 9 - x) < 230, fy = s.w[2] * TILE; s.t += dt; s.t2 += dt; s.x = x; s.y = y;
+        if (s.st === "run") {
+          s.u += s.dir * s.v * dt / ((s.w[1] - s.w[0]) * TILE); if (s.u < 0.02) { s.u = 0.02; s.dir = 1; } if (s.u > 0.98) { s.u = 0.98; s.dir = -1; }
+          if (Math.random() < 0.12) env.L.particles.push({ x: x + rnd(14), y: y + rnd(14), vx: rnd(60), vy: rnd(60), g: 0, t: 0, life: 0.25, color: s.col === "green" ? "#a8ff7a" : "#ffe85a", size: 2 });
+          if (s.col === "green" && !s.high && near && s.t2 > 1.7) { s.st = "charge"; s.t2 = 0; Snd.play("tick"); }
+        } else if (s.st === "charge") { if (s.t2 > 0.9) { s.st = "zap"; s.t2 = 0; if (near) Snd.play("crack"); } } else if (s.t2 > 0.4) { s.st = "run"; s.t2 = 0; }
+        if (!play || s.high || p.star > 0) continue;
+        if (hit(p, x - 7, y - 7, 14, 14) || (s.st === "zap" && hit(p, x - 7, y, 14, fy - y))) { if (!(p.invuln > 0)) { for (let k = 0; k < 6; k++) fn.sparkle(p.x + 9 + rnd(24), p.y + 13 + rnd(24), "#ffe85a"); } fn.hurt(false); }
+      }
+    }
+    const SPK = {};
+    function sparkImg(col, f) { // トゲトゲの 電気の かたち
+      const key = col + f; if (SPK[key]) return SPK[key];
+      const N = 31, M = 15, cv = document.createElement("canvas"), g = cv.getContext("2d"), P = col === "green" ? ["#5ae04a", "#c8ffa0", "#2a9a3a"] : ["#ffd92a", "#fff8b0", "#e89a1a"], pts = []; cv.width = cv.height = N;
+      const far = [15, 11.5, 14.5, 12, 14, 15, 11.5, 14.5, 12, 14.5];
+      for (let k = 0; k < 20; k++) { const a = k / 20 * 6.283 - 1.571 + (f ? 0.16 : 0), r = k % 2 ? 7.4 : far[(k / 2 + f * 3) % 10]; pts.push([M + Math.cos(a) * r, M + Math.sin(a) * r]); }
+      const inn = (x, y) => { let c = false; for (let i = 0, j = 19; i < 20; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const me = inn(x, y); if (!me && !(inn(x - 1, y) || inn(x + 1, y) || inn(x, y - 1) || inn(x, y + 1))) continue; g.fillStyle = !me ? O : Math.hypot(x - M, y - M) < 7 && y < M - 2 ? P[1] : x + y > N + 5 ? P[2] : P[0]; g.fillRect(x, y, 1, 1); }
+      g.fillStyle = O; g.fillRect(M - 4, M - 3, 2, 7); g.fillRect(M + 2, M - 3, 2, 7); // 目は ハナビーと 同じ
+      return (SPK[key] = cv);
+    }
+    function drawSpark(x, y, t, col, st = "run") {
+      const sh = st === "charge" ? Math.round(Math.sin(t * 60) * 1.5) : 0, c = col === "green" ? "#a8ff7a" : "#ffe85a";
+      ctx.globalAlpha = 0.22 + Math.sin(t * 18) * 0.08; ell(x, y, 19, 19, c); ctx.globalAlpha = 1; ctx.drawImage(sparkImg(col, Math.floor(t * 9) % 2), Math.round(x - 15 + sh), Math.round(y - 15));
+    }
+    function drawWires(S, cam) { // でんちゅうと 電線
+      const t = S.t; for (const w of S.D.wires || []) {
+        const X0 = w[0] * TILE - cam, X1 = w[1] * TILE + 16 - cam; if (X1 < -20 || X0 > W + 20) continue; const fy = w[2] * TILE;
+        if (w[3] < 90) for (const c of [w[0], w[1]]) { const x = c * TILE + 8 - cam, y = fy - w[3]; R(x - 3, y - 6, 6, fy - y + 6, O); R(x - 2, y - 5, 4, fy - y + 5, "#8a5a34"); R(x - 2, y - 5, 1, fy - y + 5, "#c8945a"); R(x - 10, y - 4, 20, 4, O); R(x - 9, y - 3, 18, 2, "#8a5a34"); for (const k of [-8, 5]) { R(x + k, y - 8, 4, 5, O); R(x + k + 1, y - 7, 2, 3, "#e8f0ff"); } }
+        const n = (w[1] - w[0]) * TILE; let py = null; for (let k = 0; k <= n; k++) { const y = Math.round(wireAt(w, k / n)[1]); R(w[0] * TILE + 8 + k - cam, Math.min(y, py ?? y) - 1, 1, 2 + Math.abs(y - (py ?? y)), O); py = y; }
+      }
+      for (const s of S.sparks) { const n = (s.w[1] - s.w[0]) * TILE, c = s.col === "green" ? "#a8ff7a" : "#ffe85a"; for (let k = -34; k <= 34; k++) { const u = s.u + k / n; if (u > 0 && u < 1 && (k + Math.floor(t * 40)) % 5) { const [x, y] = wireAt(s.w, u); R(x - cam, y - 1, 1, 1, c); } } }
+    }
+    function drawSparks(S, cam) {
+      for (const s of S.sparks) {
+        const [wx, y] = wireAt(s.w, s.u), x = wx - cam, fy = s.w[2] * TILE, c = s.col === "green" ? "#a8ff7a" : "#ffe85a"; if (x < -30 || x > W + 30) continue;
+        if (s.st === "charge") { const k = Math.floor(s.t * 10) % 2; for (let q = y + 16; q < fy; q += 6) if (((q / 6) | 0) % 2 === k) R(x - 1, q, 2, 4, c); R(x - 9, fy - 2, 18, 2, k ? "#ff5a5a" : c); A.drawText(ctx, "!", x, y - 28, "#ff5a5a", { align: "center", outline: O }); }
+        if (s.st === "zap") { let px = x; const pts = []; for (let q = y; q < fy; q += 7) { const nx = x + (((q * 7 + Math.floor(s.t * 24) * 13) | 0) % 13) - 6; pts.push([px, q, nx]); px = nx; } for (const [w, cc] of [[8, O], [6, c], [2, "#ffffff"]]) for (const [a, q, b] of pts) for (let d = 0; d < 7 && q + d < fy; d++) R(a + (b - a) * d / 7 - w / 2, q + d, w, 1, cc); ell(x, fy - 2, 11, 3, c); ell(x, fy - 2, 6, 2, "#ffffff"); }
+        drawSpark(x, y, s.t, s.col, s.st);
+      }
     }
     function moveFires(S, p, dt, play) {
       for (const q of S.fires) q.t += dt; S.fires = S.fires.filter((q) => q.t < 1.5);
@@ -183,6 +230,7 @@
       }
       for (const [x, y] of D.cabins) { const X = x * TILE - cam, Y = y * TILE; if (!see(x * TILE, 80)) continue; R(X - 1, Y - 27, 50, 28, O); R(X, Y - 26, 48, 26, "#98a2b6"); R(X, Y - 26, 48, 4, "#c8d0de"); for (const k of [6, 20, 34]) { R(X + k - 1, Y - 18, 10, 9, O); R(X + k, Y - 17, 8, 7, "#ffe08a"); R(X + k, Y - 17, 8, 2, "#fff6d0"); } }
       for (const [x, y] of D.flags) if (see(x * TILE, 40)) flag(x * TILE - cam, y * TILE, t, S.boss.st === "done" || S.boss.st === "end");
+      drawWires(S, cam);
       if (D.radar && see(D.radar[0] * TILE, 60)) { const X = D.radar[0] * TILE - cam, Y = D.radar[1] * TILE, w = Math.abs(Math.cos(t * 2)) * 18 + 3; R(X - 2, Y - 26, 5, 26, O); R(X - 1, Y - 26, 3, 26, "#98a2b6"); R(X - w - 1, Y - 36, w * 2 + 2, 11, O); R(X - w, Y - 35, w * 2, 9, "#c8d0de"); R(X - w, Y - 31, w * 2, 1, "#565e74"); }
     }
     function drawCannon(c, x) { // ポポたいほう
@@ -228,7 +276,7 @@
     function draw() {
       const L = env.L, S = L.senkan, cam = L.cam;
       for (const [x0, x1, y] of S.D.hulls) for (let x = x0; x <= x1; x += 4) { const X = x * TILE + 8 - cam; if (X < -20 || X > W + 20) continue; ell(X, y * TILE, 6, 6, O); ell(X, y * TILE, 5, 5, "#ffd23a"); ell(X, y * TILE, 3, 3, "#3a5a88"); R(X - 2, y * TILE - 2, 2, 2, "#c8ecff"); } // まるい まど
-      drawBoss(S, S.boss, cam);
+      drawBoss(S, S.boss, cam); drawSparks(S, cam);
       for (const f of S.foes) drawFoe(f, f.x - cam);
       for (const c of S.cannons) if (c.cx - cam > -60 && c.cx - cam < W + 60) drawCannon(c, c.cx - cam);
       for (const b of S.balls) { const x = b.x - cam; ell(x, b.y, 7, 7, O); ell(x, b.y, 6, 6, "#3a3e50"); ell(x - 2, b.y - 3, 2, 1, "#c8d0de"); R(x - 4, b.y, 3, 3, "#ffffff"); R(x + 1, b.y, 3, 3, "#ffffff"); }
@@ -243,7 +291,7 @@
       for (const b of S.booms) { const u = b.t / 0.4, x = b.x - cam; ctx.globalAlpha = 1 - u * u; ell(x, b.y, b.r * (0.5 + u * 0.5), b.r * (0.5 + u * 0.5), "#ff7a2a"); ell(x, b.y, b.r * (0.4 + u * 0.3), b.r * (0.4 + u * 0.3), "#ffe08a"); ell(x, b.y, b.r * 0.3 * (1 - u), b.r * 0.3 * (1 - u), "#ffffff"); ctx.globalAlpha = 1; }
       for (let x = 0; x < W; x += 2) { const wx = x + cam; if (wx >= S.D.sea * TILE) break; const y = 211 + Math.round(Math.sin(wx * 0.07 + t * 2.4) * 2 + Math.sin(wx * 0.19 - t * 3)); R(x, y, 2, H - y, "#2c5c8c"); R(x, y, 2, 2, "#c8ecff"); R(x, y + 5, 2, 1, "#4a80b0"); } // 手前の 波
     }
-    return { init, ride, update, draw, drawFar, front, drawBoss, drawFoe, drawCannon, drawHanabi };
+    return { init, ride, update, draw, drawFar, front, drawBoss, drawFoe, drawCannon, drawHanabi, drawSpark };
   }
   window.PopoSenkan = { create };
 })();

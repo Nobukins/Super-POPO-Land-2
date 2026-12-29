@@ -1548,7 +1548,7 @@
   function levelSenkan(b) {
     const G = T.GROUND;
     b.start = { x: 2, y: 10 };
-    b.lava(0, 200);
+    b.lava(0, 232);
     b.ground(0, 9);
     b.tip(6, 10, ["クレイン軍の せんかんが 海を ふさいでるポ!", "赤い しるしから はなれるポ!"]);
     // 1: 小さい 船を わたる
@@ -1559,26 +1559,33 @@
     // たいほうの 空の 道
     [[70, 5], [72, 4], [74, 3], [76, 2], [78, 2], [80, 2], [82, 3], [84, 4], [86, 5]].forEach(([x, y]) => b.coins(x, y, 1));
     // 2: せんかんの かんぱん
-    b.ground(84, 196, 9);
-    b.row(90, 5, "?S?"); b.coins(97, 6, 3);
-    b.fill(114, 7, 117, 8, T.HARD); b.fill(118, 5, 121, 8, T.HARD); b.fill(122, 4, 133, 8, T.HARD);
-    b.coins(124, 2, 4); b.coins(115, 5, 2);
-    [[137, 2], [140, 1], [143, 2], [147, 4]].forEach(([x, y]) => b.coins(x, y, 1));
-    b.checkpoint(154, 7);
-    b.tip(157, 7, ["この 先に 大ほうだいが いるポ!", "ふたが あいたら とびこむポ!!"]);
-    b.row(160, 5, "?P?");
-    // 3: ドッカーンたいしょう (170〜193)
-    b.ground(197, 200, 11); b.ground(201, 223);
+    b.ground(84, 228, 9);
+    b.row(90, 5, "?SP"); b.coins(97, 6, 3);
+    // スパークの 電線 (113〜143)
+    b.checkpoint(112, 7);
+    b.tip(114, 7, ["電線に スパークが いるポ! ビリビリ!", "ジャンプしないで くぐるポ!"]);
+    b.coins(121, 8, 2); b.coins(129, 8, 3); b.coins(138, 8, 3); b.checkpoint(145, 7);
+    b.fill(146, 7, 149, 8, T.HARD); b.fill(150, 5, 153, 8, T.HARD); b.fill(154, 4, 165, 8, T.HARD);
+    b.coins(156, 2, 4); b.coins(147, 5, 2);
+    [[169, 2], [172, 1], [175, 2], [179, 4]].forEach(([x, y]) => b.coins(x, y, 1));
+    b.checkpoint(186, 7);
+    b.tip(189, 7, ["この 先に 大ほうだいが いるポ!", "ふたが あいたら とびこむポ!!"]);
+    b.row(192, 5, "?P?");
+    // 3: ドッカーンたいしょう (202〜225)
+    b.ground(229, 232, 11); b.ground(233, 255);
     b.senkan = {
-      cannons: [{ x: 65, y: 11, tx: 88, ty: 9, T: 1.25 }, { x: 131, y: 4, tx: 151, ty: 9, T: 1.05 }, { x: 173, y: 9, tx: 188.5, ty: 5.2, T: 1.0, boss: true }],
-      zones: [[25, 56, 2.5], [122, 130, 3]],
-      foes: [["hanabi", 17, 11, 1], ["bomb", 33, 11, 1], ["gun", 103, 9], ["hanabi", 109, 9, 2], ["bomb", 125, 4, 3], ["hanabi", 136, 9, 5], ["gun", 146, 9], ["zeroone", 165, 9, 2]],
-      boss: { x0: 170, y: 9 }, sea: 201,
-      hulls: [[15, 22, 12.5], [29, 40, 12.5], [46, 53, 12.5], [59, 66, 12.5], [86, 196, 11.4]],
-      funnels: [[17, 11, 0], [38, 11, 0], [51, 11, 0], [135, 9, 1], [142, 9, 1]],
-      cabins: [[18.6, 11], [44.6, 11], [94, 9], [155, 9]], flags: [[22, 11], [28, 11], [86, 9], [168, 9], [194, 9]], radar: [128, 4],
+      cannons: [{ x: 65, y: 11, tx: 88, ty: 9, T: 1.25 }, { x: 163, y: 4, tx: 183, ty: 9, T: 1.05 }, { x: 205, y: 9, tx: 220.5, ty: 5.2, T: 1.0, boss: true }],
+      zones: [[25, 56, 2.5], [154, 162, 3]],
+      foes: [["hanabi", 17, 11, 1], ["bomb", 33, 11, 1], ["gun", 103, 9], ["hanabi", 108, 9, 1], ["bomb", 157, 4, 3], ["hanabi", 168, 9, 5], ["gun", 178, 9], ["zeroone", 197, 9, 2]],
+      boss: { x0: 202, y: 9 }, sea: 233,
+      // 電線 [はじめ x, おわり x, 床の だん, はしらの たかさ, たるみ] と スパーク [何本めの 電線, 色, はやさ, はじめの いち 0〜1]
+      wires: [[118, 126, 9, 64, 22], [126, 134, 9, 66, 8], [134, 143, 9, 64, 34], [168, 175, 9, 102, 12]],
+      sparks: [[0, "yellow", 62, 0.9], [1, "green", 46, 0.5], [2, "yellow", 72, 0.9], [3, "green", 40, 0.2]],
+      hulls: [[15, 22, 12.5], [29, 40, 12.5], [46, 53, 12.5], [59, 66, 12.5], [86, 228, 11.4]],
+      funnels: [[17, 11, 0], [38, 11, 0], [51, 11, 0], [167, 9, 1], [174, 9, 1]],
+      cabins: [[18.6, 11], [44.6, 11], [94, 9], [187, 9]], flags: [[22, 11], [28, 11], [86, 9], [200, 9], [226, 9]], radar: [160, 4],
     };
-    b.goal(208);
+    b.goal(240);
   }
 
   // 7-2: お湯の はしらに のって、谷を のぼる (js/onsen.js)
@@ -1677,7 +1684,7 @@
     { name: "2-2", title: "TIDE BEACH", theme: "beach", width: 222, time: 300, music: "beach", world: 2, tide: { low: 13.3, high: 8.75 }, build: levelTide },
     { name: "2-B", title: "SEKISHO BOSS", theme: "beach", width: 62, time: 300, music: "beach", world: 2, gateBoss: true, build: levelSekisho },
     { name: "2-3", title: "SURFIN\' GO!", theme: "surf", width: 420, time: 400, music: "surf", world: 2, build: levelSurf },
-    { name: "2-4", title: "CRANE BATTLESHIP", theme: "senkan", width: 224, time: 500, music: "senkan", world: 2, build: levelSenkan },
+    { name: "2-4", title: "CRANE BATTLESHIP", theme: "senkan", width: 256, time: 500, music: "senkan", world: 2, build: levelSenkan },
     { name: "3-1", title: "ICE ROAD", theme: "snow", width: 160, time: 300, music: "snow", world: 3, build: levelIce },
     { name: "3-2", title: "KARATREE FOREST", theme: "snow", width: 180, time: 300, music: "snow", world: 3, forest: true, build: levelForest },
     { name: "3-3", title: "OBAKE YASHIKI", theme: "obake", width: 180, time: 300, music: "obake", world: 3, dark: true, build: levelObake },
