@@ -88,12 +88,13 @@
     }
 
     function madTrain(x) { // あばれ電車 (先頭が x)。クレインぐんの 赤い 高速鉄道、おこった 顔
-      const y = 126, h = 68, f = Math.floor(env.game.frame / 4) % 2, N = 18, bx = x - N - 58; ctx.save(); ctx.translate(0, -21); for (let k = 2; k >= 0; k--) trainArt(bx - 105 - k * 106, y + 26, 104, "#ffc82a", 1, true, false); ctx.restore();
+      const y = 126, h = 68, N = 18, bx = x - N - 58; ctx.save(); ctx.translate(0, -21); for (let k = 2; k >= 0; k--) trainArt(bx - 105 - k * 106, y + 26, 104, "#ffc82a", 1, true, false); ctx.restore();
       for (const q of [10, 26, 44]) { ell(bx + q, 186, 6, 6, O); ell(bx + q, 186, 3, 3, "#c8ccd8"); }
       shell(bx, y, 58, h - 6, 1, N, (r) => r < 0.08 ? "#ff8a7a" : r < 0.55 ? "#d0303c" : r < 0.8 ? "#a82230" : r < 0.88 ? "#ffc82a" : "#5a1420");
-      for (let q = 0; q < 23; q++) R(bx + 9 + (q < 3 ? 3 - q : 0), y + 7 + q, 47 + nose((q + 7) / (h - 7), N) - 4 - (q < 3 ? 3 - q : 0), 1, q < 2 ? "#5a4a7a" : "#241428"); // 大きな まど = 目
-      for (const q of [21, 42]) { const X = bx + q; for (let k = 0; k < 13; k++) { const top = q === 21 ? k * 0.6 : (12 - k) * 0.6; R(X + k, y + 11 + top, 1, 16 - top, "#ffe14a"); } R(X + 7, y + 19, 4, 7, O); }
-      R(bx + 12, y + 33, 55, 14, O); for (let k = 0; k < 9; k++) { R(bx + 14 + k * 6, y + 34 + f, 4, 5, "#ffffff"); R(bx + 16 + k * 6, y + 41 - f, 4, 5, "#ffffff"); }
+      for (let q = 0; q < 24; q++) { const e = 58 + nose((q + 6) / (h - 7), N) - 3, a = 25 + (q >> 2) + (q < 2 ? 2 - q : 0); R(bx + a, y + 6 + q, e - a, 1, q < 2 ? "#5a4a7a" : "#241428"); } // 大きな まど
+      for (let k = 0; k < 17; k++) { const top = Math.round(k * 0.55); R(bx + 42 + k, y + 9 + top, 1, 18 - top - (k < 1 || k > 15 ? 2 : k < 2 || k > 14 ? 1 : 0), "#ffe14a"); } R(bx + 51, y + 18, 4, 8, O); // 横からだから 目は 1つ
+      for (let k = 0; k < 19; k++) R(bx + 41 + k, y + 6 + Math.round(k * 0.55), 1, 3, "#ff5a4a"); // おこった まゆげ
+      R(bx + 5, y + 10, 14, 13, O); R(bx + 6, y + 11, 12, 11, "#4a1a28"); R(bx + 6, y + 11, 12, 2, "#6a2434"); R(bx + 2, y + 36, 71, 3, "#ffc82a"); R(bx + 2, y + 41, 72, 1, "#ffc82a");
       R(x - 7, y + 48, 6, 5, O); R(x - 6, y + 49, 5, 3, "#fffac0");
     }
 
