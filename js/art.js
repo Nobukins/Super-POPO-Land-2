@@ -153,6 +153,15 @@
       pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
       lift: "#c0c0c8", liftDark: "#5a5a68",
     },
+    city: { // 8-1: 夕やけと ネオンの ポポシティ
+      bands: ["#2e1a56", "#5a2868", "#a03a70", "#de5c54", "#ffa05a"],
+      ground: "#4a3a78", groundDark: "#2a2050", groundLight: "#7a66b0",
+      top: "#4ae8f8", topDark: "#ff5ab0", topLight: "#d8ffff",
+      brick: "#a04a3a", brickDark: "#5a2428", brickLight: "#e08a6a",
+      hard: "#7a6aa8", hardDark: "#3e3268", hardLight: "#bcaee4",
+      pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
+      lift: "#c0c0c8", liftDark: "#5a5a68",
+    },
     sakasa: { // 7-5: むらさきの 水しょうの どうくつ
       bands: ["#241a48", "#2c2054", "#34265e", "#2c2054", "#241a48"],
       ground: "#5e5088", groundDark: "#322a58", groundLight: "#8a7ab8",
@@ -766,6 +775,27 @@
     });
   }
 
+  function cityLayer(k) { // ポポシティ (0: あやしい 雲と 夕日 / 1: とおくの 街と つり橋 / 2: ネオンの ビル)
+    const h1 = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+    return paint(512, 224, (g, p, r) => {
+      const disc = (x, y, rx, ry, c) => { for (let d = -ry; d <= ry; d++) { const w = Math.round(rx * Math.sqrt(1 - (d / (ry + 0.5)) ** 2)); r(Math.round(x - w), Math.round(y + d), w * 2, 1, c); } };
+      if (k === 0) {
+        disc(330, 128, 34, 34, "#ffb05a"); disc(330, 128, 30, 30, "#ffe08a"); for (let i = 0; i < 6; i++) r(292, 128 + i * 6, 76, 1 + (i >> 1), "#f4824a");
+        for (const [y0, c, hi, n, w] of [[20, "#36204e", "#8a3478", 6, 58], [54, "#5c2a5c", "#d84e78", 6, 46], [88, "#94405a", "#ff9a58", 6, 34]]) for (let i = 0; i < n; i++) { const x = 60 + i * 78 + h1(i, y0) * 14 - 20, y = y0 + h1(y0, i) * 14; if (x - w < 0 || x + w > 511) continue; disc(x, y, w, 6, c); disc(x - w * 0.35, y - 5, w * 0.45, 6, c); disc(x + w * 0.3, y - 3, w * 0.4, 5, c); r(Math.round(x - w * 0.7), Math.round(y + 6), Math.round(w * 1.4), 1, hi); }
+      } else if (k === 1) {
+        const B = "#6a3058"; for (const x of [150, 250]) { r(x, 82, 4, 142, B); r(x + 12, 82, 4, 142, B); for (let y = 86; y < 150; y += 14) r(x, y, 16, 3, B); r(x - 2, 79, 20, 4, B); } for (let x = 50; x < 366; x++) { const y = x < 158 ? 82 + (158 - x) / 108 * 66 : x < 258 ? 134 - ((x - 208) / 50) ** 2 * 52 : 82 + (x - 258) / 108 * 66; r(x, Math.round(y), 1, 2, B); if (x % 7 === 0) r(x, Math.round(y), 1, Math.max(0, 148 - Math.round(y)), "#7e3e60"); } r(40, 146, 336, 4, B);
+        for (let i = 0; i < 32; i++) { const x = i * 16, w = 17, h = 50 + Math.floor(h1(i, 3) * 44), c = i % 2 ? "#74346a" : "#662e62"; r(x, 224 - h, Math.min(w, 512 - x), h, c); if (i % 4 === 1) { r(x + 4, 218 - h, 8, 6, c); r(x + 7, 206 - h, 2, 12, c); } for (let y = 230 - h; y < 222; y += 6) for (let q = 3; q < 14; q += 4) if (h1(x + q, y) < 0.3) r(x + q, y, 2, 2, "#ffc07a"); }
+      } else for (let i = 0; i < 11; i++) {
+        const x = 4 + i * 46, w = 34 + Math.floor(h1(i, 7) * 8), h = 58 + Math.floor(h1(i, 9) * 70), y = 224 - h, n = ["#ff5ab0", "#4ae8f8", "#ffe14a", "#b08aff"][i % 4], c = ["#3a2458", "#4a2a50", "#2e2a5e"][i % 3]; r(x - 1, y - 1, w + 2, h + 1, "#1a1030"); r(x, y, w, h, c); r(x, y, w, 1, n); r(x, y, 1, h, n); r(x + w - 1, y, 1, h, n);
+        for (let v = y + 7; v < 220; v += 8) for (let q = x + 4; q < x + w - 5; q += 7) r(q, v, 4, 5, h1(q, v) < 0.34 ? "#ffd86a" : h1(v, q) < 0.1 ? n : "#241a40");
+        if (i % 3 === 0) { for (const q of [6, 12, 18]) r(x + q, y - 7, 1, 7, "#1a1030"); r(x + 4, y - 18, 17, 12, "#1a1030"); r(x + 5, y - 17, 15, 10, "#6a4048"); for (let q = 0; q < 6; q++) r(x + 4 + q, y - 19 - q, 17 - q * 2, 1, "#1a1030"); } // 水タンク
+        else if (i % 3 === 1) for (const q of [0.3, 0.7]) { r(Math.round(x + w * q), y - 12, 1, 12, "#d8a8f0"); r(Math.round(x + w * q) - 1, y - 15, 3, 3, "#ff5ab0"); } // しょっかく
+        else { const s = Math.round(x + w / 2); for (let q = 0; q < 8; q++) r(s - 8 + q, y - q * 2 - 2, 16 - q * 2, 2, c); r(s, y - 28, 1, 14, "#1a1030"); r(s, y - 29, 1, 2, "#ff5a4a"); }
+        if (i % 4 === 2) { r(x + 8, y + 14, 14, 30, "#1a1030"); r(x + 9, y + 15, 12, 28, "#c8302a"); r(x + 12, y + 19, 7, 2, "#ffc82a"); r(x + 18, y + 19, 1, 11, "#ffc82a"); r(x + 11, y + 21, 1, 5, "#ffc82a"); } // クレイン軍の はた
+      }
+    });
+  }
+
   function sakasaLayer(k) { // さかさま どうくつ: 上と 下が かがみの ように 同じ 形 (0: とおい 岩と うかぶ 島 / 1: ちかい 水しょう)
     const h1 = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
     return paint(512, 224, (g, p, r) => {
@@ -1224,6 +1254,10 @@
     } else if (themeName === "kouzan") {
       layers.push({ c: kouzanLayer(0), par: 0.14, y: 0 });
       layers.push({ c: kouzanLayer(1), par: 0.34, y: 0 });
+    } else if (themeName === "city") {
+      layers.push({ c: cityLayer(0), par: 0.05, y: 0 });
+      layers.push({ c: cityLayer(1), par: 0.14, y: 0 });
+      layers.push({ c: cityLayer(2), par: 0.32, y: 0 });
     } else if (themeName === "sakasa") {
       layers.push({ c: sakasaLayer(0), par: 0.12, y: 0 });
       layers.push({ c: sakasaLayer(1), par: 0.3, y: 0 });

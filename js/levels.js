@@ -1544,6 +1544,32 @@
     b.goal(406);
   }
 
+  // 8-1: ネオン ハイウェイの カーチェイス (js/race.js)
+  const RACE_PATH = [
+    // 1. ならいごと: さか・パネルで ループ
+    ["flat", 12], ["to", 160, 7], ["to", 192, 7], ["flat", 6], ["pad"], ["flat", 5], ["loop", 46], ["flat", 12],
+    // 2. タクシーと みちの 切れ目
+    ["taxi", 3], ["taxi", 11], ["flat", 46], ["gap", 3], ["flat", 11], ["bomb", 0], ["flat", 11], ["cp"], ["flat", 5],
+    // 3. パトロールカーが 来た!
+    ["cop", 0, 1], ["to", 144, 10], ["flat", 8], ["to", 192, 10], ["flat", 16], ["bar", 0], ["flat", 10], ["pad"], ["ramp", 34, 5], ["gap", 9], ["flat", 12],
+    // 4. こんどは じぶんで ダッシュ
+    ["heart", 0], ["cp", 2], ["flat", 20], ["loop", 50], ["flat", 14], ["cop", 0, 2], ["flat", 10], ["to", 152, 8], ["to", 192, 8], ["flat", 14], ["taxi", 0], ["flat", 32], ["gap", 3], ["flat", 14], ["bar", 0], ["flat", 8], ["bomb", 0], ["flat", 14],
+    // 5. 3れんぞく ループと 大ジャンプ
+    ["cp"], ["heart", 5], ["flat", 14], ["pad"], ["flat", 5], ["loop", 42], ["flat", 7], ["pad"], ["flat", 5], ["loop", 48], ["flat", 7], ["pad"], ["flat", 5], ["loop", 56], ["flat", 9], ["pad"], ["ramp", 38, 5], ["gap", 11], ["flat", 20],
+  ];
+  function levelRace(b) {
+    const X0 = 15, tr = window.PopoRace.track(X0, RACE_PATH), end = Math.ceil(tr.end / 16), cps = tr.things.filter((q) => q.k === "cp").map((q) => Math.round(q.x / 16));
+    b.start = { x: 3, y: 10 }; b.ground(0, X0 - 1); b.ground(end - 1, end + 32); b.goal(end + 17);
+    b.tip(6, 10, ["ポポの 車で にげるポ!", "Bで ダッシュ、Aで ジャンプ!"]);
+    for (const x of cps) b.checkpoint(x);
+    const yAt = (x) => tr.ys[Math.floor((x * 16 + 8 - tr.x0) / 2)];
+    for (let x = X0 + 5; x < end - 4; x++) { // 道に そって コイン。切れ目の 上は アーチ
+      const y = yAt(x), near = tr.loops.some((l) => x * 16 > l.x - 40 && x * 16 < l.x + 70); if (near || cps.some((c) => Math.abs(c - x) < 3)) continue;
+      if (y === null || y === undefined) b.set(x, 7, T.COIN); else if (Math.floor(x / 5) % 3 === 0) b.set(x, Math.floor(y / 16) - (Math.floor(x / 15) % 2 ? 2 : 4), T.COIN);
+    }
+    const last = tr.loops.length - 3; b.race = { park: 11, x0: X0, path: RACE_PATH, chase: Math.round(tr.loops[last].x / 16) - 14, end: end + 2 };
+  }
+
   // 7-6: トゲキングの しろと ドラゴン (js/toge.js)。前半は いかだ・間けつせん・じゅうりょくの おさらい
   function levelToge(b) {
     b.start = { x: 3, y: 10 };
@@ -1831,6 +1857,7 @@
     { name: "7-4", title: "NIGHT LAVA SEA", jp: "アイスポポと よるの ようがん海", theme: "yogan", width: 366, time: 400, music: "yogan", world: 7, build: levelYogan },
     { name: "7-5", title: "UPSIDE-DOWN CAVE", jp: "ひっくりかえる! さかさま どうくつ", theme: "sakasa", width: 244, time: 400, music: "sakasa", world: 7, build: levelSakasa },
     { name: "7-6", title: "SPIKE KING", jp: "トゲキングの しろと ドラゴン!", theme: "castle", width: 268, time: 500, music: "castle", world: 7, build: levelToge },
+    { name: "8-1", title: "NEON HIGHWAY", jp: "ネオン ハイウェイ! カーチェイス", theme: "city", width: 560, time: 400, music: "race", world: 8, build: levelRace },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1890,6 +1917,7 @@
       senkan: b.senkan || null, // 2-4 の せんかん
       surf: b.surf || null, // 2-3 の サーフィン
       kouzan: b.kouzan || null, // 7-3 の トロッコ
+      race: b.race || null, // 8-1 の カーチェイス
       toge: b.toge || null, // 7-6 の トゲキングと ドラゴン
       sakasa: b.sakasa || null, // 7-5 の じゅうりょく
       yogan: b.yogan || null, // 7-4 の ようがん海

@@ -296,6 +296,10 @@
   const kouzan = window.PopoKouzan.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, die, sparkle, addScore, oneUp, collectCoins, sprite: (name) => popoSprite(name), hanabi: (...a) => senkan.drawHanabi(...a), bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#d83a3a", false, x),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
+  // ---- 8-1 ネオン ハイウェイの カーチェイス (js/race.js)
+  const race = window.PopoRace.create({ ctx, W, H, A, Input, Snd, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, die, addScore, collectCoins,
+      say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   // ---- 7-6 トゲキングの しろと ドラゴン (js/toge.js)
   const toge = window.PopoToge.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, sparkle, addScore, stompBounce, collectCoins, bossTalk: (...a) => bossTalk(...a), bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#d85a24", false, x),
@@ -537,6 +541,7 @@
     senkan.init(lv); // 2-4 の せんかん (js/senkan.js)
     surf.init(lv); // 2-3 の サーフィン (js/surf.js)
     kouzan.init(lv); // 7-3 の トロッコ (js/kouzan.js)
+    race.init(lv); // 8-1 の カーチェイス (js/race.js)
     toge.init(lv); // 7-6 の トゲキングと ドラゴン (js/toge.js)
     sakasa.init(lv); // 7-5 の じゅうりょく (js/sakasa.js)
     yogan.init(lv); // 7-4 の ようがん海 (js/yogan.js)
@@ -2630,6 +2635,7 @@
   function updatePlayer(dt) {
     const p = player;
     if (L.ride && L.ride.on) { updateRidePlayer(dt); return; }
+    if (L.race && race.ride(dt)) return; // ポポの 車
     if (L.toge && toge.ride(dt)) return; // ドラゴンの せなか
     if (L.senkan && senkan.ride(dt)) return; // ポポたいほう
     if (L.kouzan && kouzan.ride(dt)) return; // トロッコの 中
@@ -3626,6 +3632,7 @@
     if (L.surf && L.surf.on) target = surf.camX();
     if (L.kouzan && L.kouzan.on) target = kouzan.camX();
     if (L.yogan && L.yogan.big) target = yogan.camX();
+    if (L.race && L.race.car) target = race.camX();
     // 前方向はすぐ追従、戻りはゆっくり
     const want = clampCam(target);
     L.cam += (want - L.cam) * (want > L.cam ? 0.2 : 0.06);
@@ -3920,6 +3927,7 @@
           if (L.yogan) yogan.update(dt);
           if (L.sakasa) sakasa.update(dt);
           if (L.toge) toge.update(dt);
+          if (L.race) race.update(dt);
           if (L.onsen) onsen.update(dt);
           if (L.kichi) kichi.update(dt);
           if (L.obake) obake.update(dt);
@@ -4980,6 +4988,7 @@
     if (L.yogan) yogan.hud();
     if (L.sakasa) sakasa.hud();
     if (L.toge) toge.hud();
+    if (L.race) race.hud();
     if (L.ride) goro.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
@@ -5043,6 +5052,7 @@
     if (L.yogan) yogan.draw();
     if (L.sakasa) sakasa.draw();
     if (L.toge) toge.draw();
+    if (L.race) race.draw();
     if (L.onsen) onsen.draw();
     if (L.obake) obake.draw();
     if (L.zudons.length) iseki.draw();

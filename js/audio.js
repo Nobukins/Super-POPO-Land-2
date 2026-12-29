@@ -786,6 +786,12 @@
       bass: "E2 E2 E3 E2 E2 E2 E3 E2 C2 C2 C3 C2 C2 C2 C3 C2 A1 A1 A2 A1 A1 A1 A2 A1 B1 B1 B2 B1 B1 B1 B2 B1",
       drums: "k h s h k s s h",
     },
+    race: { // 8-1: ネオン ハイウェイ
+      bpm: 172,
+      lead: "A4 . C5 E5 A5 - G5 E5 G5 - E5 D5 E5 - . . F4 . A4 C5 F5 - E5 C5 D5 - B4 G4 B4 D5 G5 . A5 . A5 G5 E5 - D5 C5 D5 E5 G5 E5 D5 - C5 . F5 - E5 D5 C5 - A4 C5 B4 - D5 E5 G#5 - B5 .",
+      bass: "A2 A2 A3 A2 A2 A2 A3 A2 A2 A2 A3 A2 G2 G2 G3 G2 F2 F2 F3 F2 F2 F2 F3 F2 G2 G2 G3 G2 G2 G2 G3 G2 A2 A2 A3 A2 A2 A2 A3 A2 C3 C3 C4 C3 G2 G2 G3 G2 F2 F2 F3 F2 F2 F2 F3 F2 E2 E2 E3 E2 E2 E2 E3 E2",
+      drums: "k h s h k k s h",
+    },
     dragon: { // 7-6: ドラゴンに のって 空へ
       bpm: 158,
       lead: "C5 - E5 G5 C6 - B5 G5 A5 - G5 E5 F5 - G5 . A4 - C5 F5 A5 - G5 F5 E5 - D5 C5 D5 - - . C5 - E5 G5 C6 - D6 E6 D6 - B5 G5 A5 - B5 . C6 - A5 F5 G5 - E5 C5 D5 - B4 D5 C5 - - .",

@@ -526,6 +526,10 @@
         if (h > 1) { R(ctx, x - 4, y - 4 - h, 9, h, "#4ac0d8"); R(ctx, x - 2, y - 4 - h, 4, h, "#b8f4f8"); for (let k = -1; k < 2; k++) ell(ctx, x + k * 5, y - 4 - h, 4, 3, "#ffffff"); }
         else for (let k = 0; k < 3; k++) ell(ctx, x - 4 + k * 4, y - 6 - ((t * 14 + k * 3) % 7), 1, 1, "#c8f8f8");
       }
+      else if (world === 8 && i === 0) { // 8-1: ループを 走る 車
+        for (let k = 0; k < 44; k++) { const a = k / 44 * Math.PI * 2; ell(ctx, x + Math.sin(a) * 12, y - 17 + Math.cos(a) * 12, 3, 3, O); } for (let k = 0; k < 60; k++) { const a = k / 60 * Math.PI * 2; ell(ctx, x + Math.sin(a) * 12, y - 17 + Math.cos(a) * 12, 1, 1, "#ff5ab0"); R(ctx, x + Math.sin(a) * 10, y - 17 + Math.cos(a) * 10, 1, 1, "#8af4ff"); }
+        const a = t * 3; ctx.save(); ctx.translate(Math.round(x + Math.sin(a) * 9), Math.round(y - 17 + Math.cos(a) * 9)); ctx.rotate(-a); ctx.scale(0.6, 0.6); ctx.imageSmoothingEnabled = false; ctx.drawImage(carImg(7), -15, -16); ctx.restore();
+      }
       else if (world === 7 && i === 5) { // 7-6: トゲキングの しろ
         for (const [q, w, h] of [[-12, 7, 24], [6, 7, 24], [-7, 15, 17]]) { R(ctx, x + q - 1, y - h - 3, w + 2, h + 2, O); R(ctx, x + q, y - h - 2, w, h, "#5a4a78"); for (let k = 0; k < w; k += 4) { R(ctx, x + q + k, y - h - 6, 3, 4, O); R(ctx, x + q + k + 1, y - h - 5, 1, 3, "#f0ecf4"); } } ell(ctx, x, y - 6, 4, 6, "#1a0e16"); R(ctx, x - 10, y - 18, 2, 3, "#ffd23a"); R(ctx, x + 9, y - 18, 2, 3, "#ffd23a");
         R(ctx, x, y - 32, 1, 12, O); R(ctx, x + 1, y - 32, 7 + Math.round(Math.sin(t * 5)), 5, "#3a68d8");
