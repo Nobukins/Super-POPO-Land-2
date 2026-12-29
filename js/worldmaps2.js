@@ -334,6 +334,12 @@
       const fx = x + (w >> 1) - 5; for (let y = base - h + 13, n = 0; y < base - 8; y += 9, n++) { R(g, fx, y, 12, 1, O); R(g, fx, y - 3, 1, 3, O); R(g, fx + 11, y - 3, 1, 3, O); R(g, fx, y - 3, 12, 1, O); if (y + 9 < base - 8) for (let q = 0; q < 9; q++) R(g, n % 2 ? fx + 10 - q : fx + 1 + q, y + q, 1, 1, O); }
       R(g, x + 3, base - 8, 5, 8, "#3a2430"); R(g, x + 4, base - 7, 3, 3, "#ffd86a"); if (k % 2 === 0) waterTank(g, x + w - 13, base - h - 2);
     }
+    function midBuilding(g, x, base, w, h, k) { // 大通りの 間の、かんばんの ない ふつうの ビル
+      const [c, d] = [["#8a7888", "#64566e"], ["#7a5450", "#5a3c40"], ["#6a6a8a", "#4c4c6c"], ["#a0685a", "#784a48"]][k]; R(g, x - 1, base - h - 1, w + 2, h + 2, O); R(g, x, base - h, w, h, c); R(g, x + w - 3, base - h, 3, h, d); R(g, x, base - h, w, 5, d); R(g, x + 1, base - h + 1, w - 2, 3, mix(c, "#1a1030", 0.35)); R(g, x, base - h, w, 1, mix(c, "#ffd0a0", 0.6)); // 屋上
+      for (let q = x + 7; q < x + w - 12; q += 23) { R(g, q, base - h - 2, 9, 5, O); R(g, q + 1, base - h - 1, 7, 3, "#a8a0b8"); R(g, q + 2, base - h, 5, 1, "#5a5470"); }
+      for (let r = 0; r < 2; r++) for (let q = x + 3; q < x + w - 5; q += 6) { const y = base - h + 7 + r * 7; R(g, q, y, 4, 5, O); R(g, q, y, 3, 4, lit(q, y + k) ? "#ffd86a" : "#4a4660"); }
+      const m = x + (w >> 1) - 4; R(g, m, base - 10, 9, 10, O); R(g, m + 1, base - 9, 3, 9, "#8ac0d8"); R(g, m + 5, base - 9, 3, 9, "#8ac0d8"); R(g, x, base - 1, w, 1, d);
+    }
     function spire(g, x, base, w, h, k) { // だんだんに ほそくなる とんがり ビル
       const [c, d] = k % 2 ? ["#8a7888", "#64566e"] : ["#a88a78", "#7a6060"]; let y = base, ww = w; const cut = [0.52, 0.26, 0.14];
       for (const q of cut) { const hh = Math.round(h * q), xx = x + ((w - ww) >> 1); R(g, xx - 1, y - hh - 1, ww + 2, hh + 1, O); R(g, xx, y - hh, ww, hh, c); R(g, xx + ww - 3, y - hh, 3, hh, d); R(g, xx, y - hh, ww, 1, mix(c, "#ffd0a0", 0.6)); for (let v = xx + 2; v < xx + ww - 3; v += 4) for (let u = y - hh + 4; u < y - 3; u += 5) R(g, v, u, 2, 3, lit(v, u + k) ? "#ffd86a" : "#4a4660"); y -= hh; ww = Math.max(6, ww - 8); }
@@ -459,8 +465,9 @@
       add(119.1, (t) => { for (const [x, y, w, h, c] of [[-7, 75, 23, 43, PINK], [57, 81, 25, 38, CYAN], [84, 78, 28, 40, PINK], [121, 79, 25, 39, "#ffe14a"], [200, 65, 19, 53, CYAN], [221, 87, 23, 32, PINK], [246, 82, 26, 36, "#b08aff"], [273, 77, 24, 41, CYAN], [299, 71, 19, 47, PINK]]) neonEdge(x, y - 1, w, h, c, t); horns(68, 78, t); horns(209, 60, t); horns(231, 84, t); horns(308, 66, t); }); add(119.5, traffic);
       for (const [f, x, w, h, k] of [[apart, -7, 23, 44, 0], [apart, 57, 25, 38, 1], [spire, 84, 28, 78, 0], [apart, 121, 25, 40, 2], [glass, 200, 19, 54, 1], [apart, 221, 23, 32, 3], [spire, 246, 26, 70, 1], [apart, 273, 24, 42, 0], [glass, 299, 19, 48, 2]]) add(119, () => f(ctx, x, 119, w, h, k));
       add(119.2, (t) => { banner(92, 62, 24, t); banner(204, 70, 20, t, 1); banner(253, 66, 22, t); banner(303, 76, 20, t, 1); neonSign(122, 104, 24, "DELI", "#e8402a", t); neonSign(221, 103, 23, "TAXI", "#e0a020", t); neonSign(58, 103, 23, "CAFE", "#3a8ac8", t); neonSign(274, 103, 23, "SHOW", "#a03ac8", t); });
-      for (const [x, y, w, c, kind] of [[8, 161, 24, "#e85a4a", "pizza"], [36, 161, 25, "#4a8ad8", "cafe"], [74, 161, 22, "#e87aa8", "donut"], [125, 161, 26, "#4aa86a", "cafe"], [176, 161, 24, "#f09a3a", "donut"], [275, 161, 28, "#8a6ac8", "pizza"], [14, 203, 24, "#4aa86a", "donut"], [82, 203, 24, "#f09a3a", "pizza"]]) add(y, () => shop(ctx, x, y, w, c, kind));
+      for (const [x, y, w, c, kind] of [[14, 203, 24, "#4aa86a", "donut"], [82, 203, 24, "#f09a3a", "pizza"]]) add(y, () => shop(ctx, x, y, w, c, kind));
       for (const [x, y, r] of [[226, 160, 5], [249, 158, 5], [101, 161, 4], [204, 161, 3], [6, 203, 4], [316, 203, 5], [376, 203, 4]]) add(y, () => cityTree(ctx, x, y, r));
+      for (const [x, w, k] of [[3, 93, 0], [124, 29, 2], [175, 26, 3], [274, 33, 1]]) add(161, () => midBuilding(ctx, x, 161, w, 23, k)); // 大通りの 間の ビル
       for (const c of CROSS) add(141, (t) => signal(ctx, c + 13, 141, t + c * 0.02));
       // クレイン軍: 戦車・ゼロツー・ボム・ドクロボム・こうしん する グミたち
       add(203.1, (t) => trooper("tanker", 222, 204, t, -1, 0.85)); add(162, (t) => trooper("zerotwo", 350, 161, t, -1, 1)); add(161.5, (t) => trooper("dokurobom", 238, 163, t, Math.sin(t * 0.7) > 0 ? 1 : -1, 0.66)); add(203.2, (t) => trooper("bomb", 292, 204, t, -1, 0.75));
