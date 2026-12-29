@@ -46,7 +46,7 @@
 
   // ------------------------------------------------------------ 共通アセット
   // ステージのテーマで敵の見た目が変わる (毒沼 / 溶岩城)
-  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", surf: "beach", senkan: "beach", obake: "obake", icecave: "snow", yama: "snow", volcano: "lava", onsen: "lava", kouzan: "lava", yogan: "lava" };
+  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", surf: "beach", senkan: "beach", obake: "obake", icecave: "snow", yama: "snow", volcano: "lava", onsen: "lava", kouzan: "lava", yogan: "lava", sakasa: "lava" };
   const enemyArtSets = {};
   const enemyArtFor = (theme) => {
     const v = ENEMY_VARIANT[theme] || "normal";
@@ -295,6 +295,10 @@
   const kouzan = window.PopoKouzan.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, die, sparkle, addScore, oneUp, collectCoins, sprite: (name) => popoSprite(name), hanabi: (...a) => senkan.drawHanabi(...a), bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#d83a3a", false, x),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
+  // ---- 7-5 さかさま どうくつ (js/sakasa.js)
+  const sakasa = window.PopoSakasa.create({ ctx, W, H, A, Snd, TILE, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, sparkle, addScore, stompBounce, tiles: () => tilesets[L.theme], bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#6a4ac8", true, x),
+      big: (s, c, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, W / 2 + a, y + b); ctx.fillStyle = c; ctx.fillText(s, W / 2, y); ctx.textAlign = "left"; } } });
   // ---- 7-4 よるの ようがん海 (js/yogan.js)
   const yogan = window.PopoYogan.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, die, sparkle, addScore, tileAt, LAVA: T.LAVA, bigWave: (...a) => surf.bigWave(...a), bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#c8381a", false, x),
@@ -527,6 +531,7 @@
     senkan.init(lv); // 2-4 の せんかん (js/senkan.js)
     surf.init(lv); // 2-3 の サーフィン (js/surf.js)
     kouzan.init(lv); // 7-3 の トロッコ (js/kouzan.js)
+    sakasa.init(lv); // 7-5 の じゅうりょく (js/sakasa.js)
     yogan.init(lv); // 7-4 の ようがん海 (js/yogan.js)
     onsen.init(lv); // 7-2 の 間けつせん (js/onsen.js)
     kichi.init(lv); // 6-5 の きち (js/kichi.js)
@@ -3898,6 +3903,7 @@
           if (L.surf) surf.update(dt);
           if (L.kouzan) kouzan.update(dt);
           if (L.yogan) yogan.update(dt);
+          if (L.sakasa) sakasa.update(dt);
           if (L.onsen) onsen.update(dt);
           if (L.kichi) kichi.update(dt);
           if (L.obake) obake.update(dt);
@@ -4270,6 +4276,7 @@
   // ポポの となりに いる ぼうけんしゃ (いなければ null)
   function nearTip() {
     const cx = player.x + player.w / 2;
+    if (L.sakasa && L.sakasa.flip) return null; // さかさまの ときは とどかない
     for (const tp of L.tips) if (Math.abs(tp.x * TILE + 8 - cx) < 22 && player.y + player.h > (tp.gy || 0) - 40) return tp;
     return null;
   }
@@ -4494,6 +4501,7 @@
       ctx.globalAlpha = 1;
     }
     if (p.ice > 2.5 && p.star <= 0) { yogan.icePopo(img, popoSprite(null, true), x, y, game.frame / 60); return; }
+    if (L.sakasa && L.sakasa.turn > 0) { ctx.save(); ctx.translate(x + 16, y + 17); ctx.rotate(sakasa.spin()); ctx.drawImage(img, -16, -17); ctx.restore(); return; } // くるっ
     ctx.drawImage(img, x, y);
   }
 
@@ -4935,6 +4943,7 @@
         ctx.fillStyle = "#ffe878"; ctx.fillText(pp.text, Math.round(pp.x - L.cam), Math.round(pp.y));
         continue;
       }
+      if (L.sakasa && L.sakasa.flip) { sakasa.free(() => A.drawText(ctx, pp.text, Math.round(pp.x - L.cam), Math.round(H - pp.y - 8), "#ffffff", { shadow: A.OUTLINE })); continue; }
       A.drawText(ctx, pp.text, Math.round(pp.x - L.cam), Math.round(pp.y), "#ffffff", { shadow: A.OUTLINE });
     }
   }
@@ -4953,6 +4962,7 @@
     if (L.surf) surf.hud();
     if (L.kouzan) kouzan.hud();
     if (L.yogan) yogan.hud();
+    if (L.sakasa) sakasa.hud();
     if (L.ride) goro.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
@@ -4989,6 +4999,7 @@
     ctx.save();
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
     if (L.camY) ctx.translate(0, -Math.round(L.camY));
+    if (L.sakasa) sakasa.begin(); // さかさまの ときは ぜんぶ 上下 さかさまに かく
     if (L.gira) gira.drawBack();
     if (L.kawa) kawa.drawFar();
     if (L.train) train.drawFar();
@@ -4998,7 +5009,7 @@
     if (L.kouzan) kouzan.drawFar();
     if (L.yogan) yogan.drawFar();
     if (L.iseki) iseki.drawFar();
-    drawDeco();
+    if (L.sakasa) sakasa.free(drawDeco); else drawDeco();
     drawTiles();
     for (const w of L.warps) if (w.side) drawSidePipe(w);
     drawNises();
@@ -5012,6 +5023,7 @@
     if (L.surf) surf.draw();
     if (L.kouzan) kouzan.draw();
     if (L.yogan) yogan.draw();
+    if (L.sakasa) sakasa.draw();
     if (L.onsen) onsen.draw();
     if (L.obake) obake.draw();
     if (L.zudons.length) iseki.draw();
@@ -5042,13 +5054,14 @@
     if (L.surf) surf.front();
     if (L.kouzan) kouzan.front();
     if (L.yogan) yogan.front();
+    if (L.sakasa) sakasa.front();
     if (L.onsen) onsen.front();
     if (L.world === 6) jungle.drawFront();
     if (L.senya) senya.drawFront();
     if (L.bossTalk) drawBossTalk();
     { // お話ちゅうは ふきだし、となりに いると「A」、ほかは「…」
       const near = nearTip();
-      for (const tp of L.tips) if (tp === L.talk || !(tp.bath && player.crouch)) drawTip(tp, L.cam, tp === L.talk ? true : tp === near ? "a" : "dots");
+      if (!(L.sakasa && L.sakasa.flip)) for (const tp of L.tips) if (tp === L.talk || !(tp.bath && player.crouch)) drawTip(tp, L.cam, tp === L.talk ? true : tp === near ? "a" : "dots");
     }
     if (player.ski && !player.hidden) drawSkis();
     if (L.skis.length) drawSkiSigns();

@@ -1544,6 +1544,31 @@
     b.goal(406);
   }
 
+  // 7-5: ひっくりかえる! さかさま どうくつ (js/sakasa.js)
+  function levelSakasa(b) {
+    const G = (x0, x1, y0, y1) => b.fill(x0, y0, x1, y1, T.GROUND);
+    b.start = { x: 3, y: 10 };
+    G(0, 218, 0, 1); // 天じょう
+    // 1: はじめての さかさま
+    b.ground(0, 20); b.tip(7, 10, ["青い スイッチを ふむと", "じゅうりょくが さかさまだポ!"]);
+    b.lava(21, 33); b.coins(20, 3, 5); b.coins(27, 3, 5);
+    b.ground(34, 53); b.checkpoint(40); b.row(43, 8, "?P?"); b.enemy("gumi", 48, 11);
+    // 2: 上の だんさと、下の トゲ
+    b.lava(54, 71); G(59, 60, 2, 3); G(65, 66, 2, 2); b.coins(56, 3, 2); b.coins(61, 3, 4); b.coins(68, 3, 3);
+    b.ground(72, 97); b.checkpoint(78); b.enemy("kara", 88, 11); G(96, 97, 6, 11); b.coins(95, 3, 4);
+    // 3: くねくね: 上の かべと 下の かべ
+    b.ground(98, 152); b.checkpoint(106);
+    G(114, 115, 2, 7); G(126, 127, 6, 11); G(138, 139, 2, 7); b.coins(112, 10, 6); b.coins(124, 3, 6); b.coins(136, 10, 6);
+    b.row(110, 8, "?S?"); b.enemy("gumi", 132, 11);
+    // 4: あばれ じゅうりょく
+    b.checkpoint(148); b.tip(152, 10, ["この さきは じゅうりょくが", "かってに ひっくりかえるポ!"]);
+    b.ground(153, 163); b.lava(164, 173); b.coins(165, 3, 8);
+    b.ground(174, 193); b.coins(182, 10, 6); b.lava(194, 204); b.coins(196, 3, 7);
+    b.ground(205, 243); b.goal(229); b.coins(214, 9, 4);
+    b.sakasa = { pads: [[17, "up"], [36, "down"], [50, "up"], [74, "down"], [92, "up"], [101, "down"], [121, "up"], [130, "down"], [135, "down"]],
+      spikes: [[83, 86, "ceil"], [143, 143, "floor"], [180, 189, "ceil"]], bats: [46, 82, 131, 176, 212], wild: { x0: 155, x1: 208, per: 3.3 }, folk: [30] };
+  }
+
   // 7-4: アイスポポと よるの ようがん海 (js/yogan.js)
   function levelYogan(b) {
     b.start = { x: 3, y: 10 };
@@ -1780,6 +1805,7 @@
     { name: "7-2", title: "GEYSER VALLEY", jp: "あちち! 間けつせんの 谷", theme: "onsen", width: 170, rows: 44, time: 500, music: "onsen", world: 7, build: levelOnsen },
     { name: "7-3", title: "MAGMA MINE CART", jp: "トロッコで GO! マグマこうざん", theme: "kouzan", width: 420, time: 400, music: "kouzan", world: 7, build: levelKouzan },
     { name: "7-4", title: "NIGHT LAVA SEA", jp: "アイスポポと よるの ようがん海", theme: "yogan", width: 366, time: 400, music: "yogan", world: 7, build: levelYogan },
+    { name: "7-5", title: "UPSIDE-DOWN CAVE", jp: "ひっくりかえる! さかさま どうくつ", theme: "sakasa", width: 244, time: 400, music: "sakasa", world: 7, build: levelSakasa },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1839,6 +1865,7 @@
       senkan: b.senkan || null, // 2-4 の せんかん
       surf: b.surf || null, // 2-3 の サーフィン
       kouzan: b.kouzan || null, // 7-3 の トロッコ
+      sakasa: b.sakasa || null, // 7-5 の じゅうりょく
       yogan: b.yogan || null, // 7-4 の ようがん海
       onsen: b.onsen || null, // 7-2 の 間けつせん
       funka: b.funka || null, // 7-1 の ふんか

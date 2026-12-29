@@ -481,6 +481,10 @@
         if (h > 1) { R(ctx, x - 4, y - 4 - h, 9, h, "#4ac0d8"); R(ctx, x - 2, y - 4 - h, 4, h, "#b8f4f8"); for (let k = -1; k < 2; k++) ell(ctx, x + k * 5, y - 4 - h, 4, 3, "#ffffff"); }
         else for (let k = 0; k < 3; k++) ell(ctx, x - 4 + k * 4, y - 6 - ((t * 14 + k * 3) % 7), 1, 1, "#c8f8f8");
       }
+      else if (world === 7 && i === 4) { // 7-5: さかさまの ポポと 上下の やじるし
+        const up = Math.floor(t * 0.8) % 2; ell(ctx, x, y - 3, 13, 4, O); ell(ctx, x, y - 4, 12, 3, "#8a7ab8"); R(ctx, x - 12, y - 39, 25, 5, O); R(ctx, x - 11, y - 38, 23, 3, "#8a7ab8"); for (const s of [-9, 7]) R(ctx, x + s, y - 34, 3, 30, "#5e5088");
+        ctx.save(); ctx.translate(Math.round(x), up ? y - 14 - 20 : y - 5); if (up) ctx.scale(1, -1); ctx.drawImage(A.popoFrame("idle"), -10, up ? -19 : -19, 20, 20); ctx.restore();
+      }
       else if (world === 7 && i === 3) { // 7-4: いかだの 上の アイスポポ
         const b = Math.sin(t * 2) * 1.5; ell(ctx, x, y - 3, 17, 5, O); ell(ctx, x, y - 3, 16, 4, "#e8481c"); ell(ctx, x - 3, y - 4, 9, 1, "#ffb03a"); R(ctx, x - 9, y - 9 + b, 19, 6, O); R(ctx, x - 8, y - 8 + b, 17, 3, "#a89cb0"); R(ctx, x - 8, y - 5 + b, 17, 1, "#4a4054");
         ctx.drawImage(A.popoFrame("idle", "ice", { 0: "#9ae4ff", 1: "#1c3a6e", 2: "#4aa8e8", 4: "#d8f8ff", 5: "#3a78c8" }), Math.round(x - 10), Math.round(y - 28 + b), 20, 20); const q = Math.floor(t * 4) % 4; R(ctx, x - 13 + q * 8, y - 26 + (q % 2) * 7, 2, 2, "#ffffff");

@@ -153,6 +153,15 @@
       pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
       lift: "#c0c0c8", liftDark: "#5a5a68",
     },
+    sakasa: { // 7-5: むらさきの 水しょうの どうくつ
+      bands: ["#241a48", "#2c2054", "#34265e", "#2c2054", "#241a48"],
+      ground: "#5e5088", groundDark: "#322a58", groundLight: "#8a7ab8",
+      top: "#4ac0b0", topDark: "#1e6a78", topLight: "#a8f4dc",
+      brick: "#b86a9a", brickDark: "#5a2850", brickLight: "#f0a8d0",
+      hard: "#7a76a8", hardDark: "#3e3a68", hardLight: "#bcb8e4",
+      pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
+      lift: "#c0c0c8", liftDark: "#5a5a68",
+    },
     yogan: { // 7-4: ほしぞらの 夜と、赤く ひかる ようがんの 海
       bands: ["#0e0c2a", "#1a1238", "#301846", "#541e48", "#8a2c3e"],
       ground: "#5a4a66", groundDark: "#2e2440", groundLight: "#84709a",
@@ -757,6 +766,17 @@
     });
   }
 
+  function sakasaLayer(k) { // さかさま どうくつ: 上と 下が かがみの ように 同じ 形 (0: とおい 岩と うかぶ 島 / 1: ちかい 水しょう)
+    const h1 = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+    return paint(512, 224, (g, p, r) => {
+      const both = (x, y, w, h, c) => { r(x, y, w, h, c); r(x, 224 - y - h, w, h, c); };
+      for (let x = 0; x < 512; x++) { const a = x / 512 * Math.PI * 2, u = (x * (k ? 9 : 6) / 512) % 1, h = Math.round((k ? 34 : 50) + (1 - Math.abs(u * 2 - 1)) ** 2 * (k ? 24 : 36) + Math.sin(a * 5) * 5); both(x, 224 - h, 1, h, k ? "#1c1440" : "#3e2e70"); both(x, 224 - h, 1, 2, k ? "#3c2c70" : "#5a469a"); }
+      if (!k) for (const [cx, cy, w] of [[70, 104, 30], [230, 120, 40], [400, 100, 34]]) for (let d = -w; d <= w; d++) { const h = Math.round((1 - Math.abs(d) / w) * 13 + h1(d >> 2, cx) * 3); r(cx + d, cy - h, 1, h * 2, "#4a3a86"); r(cx + d, cy - h, 1, 2, "#7a66c0"); r(cx + d, cy + h - 2, 1, 2, "#7a66c0"); }
+      if (k) for (let i = 0; i < 13; i++) { const x = 18 + i * 39, c = ["#6ae0ff", "#ff8ae0", "#b49aff"][i % 3], n = 12 + Math.floor(h1(i, 4) * 12); for (let d = 0; d < n; d++) { const w = Math.min(4, 1 + (n - d) * 0.4); both(Math.round(x - w / 2), 224 - 40 - d, Math.round(w), 1, d % 5 === 4 ? "#ffffff" : c); } }
+      if (!k) for (let i = 0; i < 40; i++) r(Math.floor(h1(i, 1) * 512), 80 + Math.floor(h1(i, 2) * 64), 1, 1, i % 2 ? "#b49aff" : "#6ae0ff");
+    });
+  }
+
   function yoganLayer(k) { // よるの ようがん海 (0: ほしと 月 / 1: とおくの 火山 / 2: ようがんの 海の ひかり)
     const h1 = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
     return paint(512, 224, (g, p, r) => {
@@ -1204,6 +1224,9 @@
     } else if (themeName === "kouzan") {
       layers.push({ c: kouzanLayer(0), par: 0.14, y: 0 });
       layers.push({ c: kouzanLayer(1), par: 0.34, y: 0 });
+    } else if (themeName === "sakasa") {
+      layers.push({ c: sakasaLayer(0), par: 0.12, y: 0 });
+      layers.push({ c: sakasaLayer(1), par: 0.3, y: 0 });
     } else if (themeName === "yogan") {
       layers.push({ c: yoganLayer(0), par: 0.03, y: 0 });
       layers.push({ c: yoganLayer(1), par: 0.1, y: 0 });
