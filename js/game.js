@@ -126,6 +126,7 @@
       wani: (open) => kawa.waniImg(true, open),
       ship: (x, y, t) => metal.drawShip(x, y, t), // クレインぐんの かいしゅうき
       crane: (t) => window.PopoChars && PopoChars.img("crane", Math.floor(t * 2) % 2),
+      blimp: (t) => dog.blimpImg(-1, 0, Math.floor(t * 8) % 2),
     });
   }
   // ---- せかいの ちず (js/travel.js)。ワールドの あいだを うつる とき ポポが すすむ

@@ -322,41 +322,51 @@
     function frontVolcano(t) { for (let k = 0; k < 46; k++) { const y = 18 + (hash(k, 62) * 190 + (k % 3 ? t * 9 : -t * 16) + 4000) % 188, x = (hash(k, 61) * W + Math.sin(t + k) * 7 + t * 5) % W; R(ctx, x, y, 1 + k % 2, 1, k % 3 ? "#a89098" : Math.floor(t * 5 + k) % 2 ? "#ffd06a" : "#ff7a3a"); } } // はいと 火のこ
 
     // ================================================================ ワールド 8 のっとられた ポポシティ (湊の アイデア)
-    // ひるまの ふつうの 大きな 街。大通り・交差点・電車・お店・公園。クレインぐんが のっとっている
-    const CROSS = N.map((n) => n[0]).slice(1), AVE = [130, 172];
-    const WALLS = [["#e8dcc8", "#c4b49c"], ["#b8c8d8", "#90a4b8"], ["#d0846a", "#a8604c"], ["#8ab0cc", "#6488a8"], ["#f0ece4", "#c8c4bc"], ["#a8a8b4", "#84848f"]];
-    function building(g, x, base, w, h, k) { // ふつうの ビル。k で かたちが かわる
-      const [c, d] = WALLS[k % 6]; R(g, x - 1, base - h - 1, w + 2, h + 1, O); R(g, x, base - h, w, h, c); R(g, x + w - 4, base - h, 4, h, d); R(g, x, base - h, w, 2, mix(c, "#ffffff", 0.5));
-      if (k % 6 === 3) for (let y = base - h + 5; y < base - 9; y += 4) { R(g, x + 2, y, w - 5, 3, "#4a7ca4"); R(g, x + 2 + ((y * 3) % 5), y, 3, 1, "#d8f4ff"); } // ガラスばりの ビル
-      else for (let y = base - h + 6; y < base - 11; y += 7) for (let q = x + 3; q < x + w - 5; q += 5) { R(g, q, y, 3, 4, hash(q, y + k) > 0.8 ? "#ffe8a0" : "#5a86a8"); R(g, q, y, 3, 1, "#b8e0f0"); }
-      R(g, x + (w >> 1) - 2, base - 7, 5, 7, "#4a5468"); R(g, x + (w >> 1) - 1, base - 6, 3, 6, "#a8dcf0");
-      if (k % 4 === 0) { R(g, x + 4, base - h - 7, 8, 7, O); R(g, x + 5, base - h - 6, 6, 5, "#c8ccd4"); R(g, x + 3, base - h - 8, 10, 2, "#7a8090"); } else if (k % 4 === 1) { R(g, x + w - 8, base - h - 10, 1, 10, O); R(g, x + w - 10, base - h - 8, 5, 1, O); } else if (k % 4 === 2) for (let q = 0; q < 2; q++) { R(g, x + 3 + q * 7, base - h - 4, 6, 4, O); R(g, x + 4 + q * 7, base - h - 3, 4, 2, "#d8dce4"); }
+    // ニューヨークみたいな 大きな 街 (湊: あやしく くもった オレンジの 夕やけ、クレイン軍 いっぱい)。レンガの アパート・とんがり ビル・つり橋・黄色い タクシー
+    const CROSS = N.map((n) => n[0]).slice(1), AVE = [130, 172], STEAM = [[144, 133], [92, 176], [292, 176], [238, 133]];
+    const BRICK = [["#a04a3a", "#7a3430"], ["#8a4a48", "#663438"], ["#b0683e", "#884a32"], ["#7a5450", "#5a3c40"]];
+    const lit = (a, b, k = 0.42) => hash(a, b) < k;
+    function waterTank(g, x, y) { for (const q of [0, 4, 8]) R(g, x + q, y - 5, 1, 5, O); R(g, x - 1, y - 14, 11, 10, O); R(g, x, y - 13, 9, 8, "#8a5a3c"); R(g, x, y - 13, 3, 8, "#b87a4c"); R(g, x, y - 9, 9, 1, "#5a3828"); for (let q = 0; q < 5; q++) R(g, x + q - 1, y - 15 - q, 11 - q * 2, 1, q ? "#5a4048" : O); } // 屋上の 水タンク
+    function apart(g, x, base, w, h, k) { // レンガの アパートと 外の ひじょう階だん
+      const [c, d] = BRICK[k % 4]; R(g, x - 1, base - h - 1, w + 2, h + 1, O); R(g, x, base - h, w, h, c); R(g, x + w - 3, base - h, 3, h, d); for (let y = base - h + 5; y < base; y += 3) for (let q = (y % 2) * 3; q < w - 4; q += 6) R(g, x + q, y, 3, 1, d);
+      R(g, x - 2, base - h - 2, w + 4, 5, O); R(g, x - 1, base - h - 1, w + 2, 3, mix(c, "#ffd0a0", 0.45)); for (let q = 1; q < w; q += 4) R(g, x + q, base - h + 1, 2, 2, d);
+      for (let y = base - h + 7; y < base - 11; y += 9) for (let q = x + 3; q < x + w - 5; q += 6) { R(g, q, y, 4, 5, O); R(g, q, y, 3, 4, lit(q, y + k) ? "#ffd86a" : "#4a4660"); R(g, q - 1, y + 5, 5, 1, "#d8a888"); }
+      const fx = x + (w >> 1) - 5; for (let y = base - h + 13, n = 0; y < base - 8; y += 9, n++) { R(g, fx, y, 12, 1, O); R(g, fx, y - 3, 1, 3, O); R(g, fx + 11, y - 3, 1, 3, O); R(g, fx, y - 3, 12, 1, O); if (y + 9 < base - 8) for (let q = 0; q < 9; q++) R(g, n % 2 ? fx + 10 - q : fx + 1 + q, y + q, 1, 1, O); }
+      R(g, x + 3, base - 8, 5, 8, "#3a2430"); R(g, x + 4, base - 7, 3, 3, "#ffd86a"); if (k % 2 === 0) waterTank(g, x + w - 13, base - h - 2);
     }
-    function shop(g, x, base, w, c, kind) { // 1かいだての お店
-      R(g, x - 1, base - 17, w + 2, 18, O); R(g, x, base - 16, w, 16, "#f4ead8"); R(g, x, base - 16, w, 4, mix(c, "#ffffff", 0.3)); R(g, x + 2, base - 15, w - 4, 2, "#ffffff");
-      for (let q = 0; q < w; q++) R(g, x + q, base - 12, 1, 4, (q >> 1) % 2 ? "#ffffff" : c); R(g, x + 2, base - 7, w - 10, 5, "#7ac0dc"); R(g, x + 3, base - 7, 3, 1, "#ffffff"); R(g, x + w - 6, base - 8, 4, 8, "#7a5238");
-      if (kind === "cafe") { R(g, x + 5, base - 23, 9, 6, O); R(g, x + 6, base - 22, 6, 4, "#ffffff"); R(g, x + 12, base - 21, 3, 3, O); R(g, x + 12, base - 20, 1, 1, "#ffffff"); }
-      if (kind === "bread") { ell(g, x + 9, base - 20, 6, 3, O); ell(g, x + 9, base - 20, 5, 2, "#e8a850"); R(g, x + 6, base - 21, 2, 1, "#fff0c0"); R(g, x + 10, base - 21, 2, 1, "#fff0c0"); }
-      if (kind === "flower") for (let q = 0; q < 4; q++) { R(g, x + 2 + q * 4, base - 3, 3, 3, "#5aa84a"); R(g, x + 2 + q * 4, base - 4, 3, 2, ["#ff6a8a", "#ffd23a", "#ffffff", "#c88af0"][q]); }
+    function spire(g, x, base, w, h, k) { // だんだんに ほそくなる とんがり ビル
+      const [c, d] = k % 2 ? ["#8a7888", "#64566e"] : ["#a88a78", "#7a6060"]; let y = base, ww = w; const cut = [0.52, 0.26, 0.14];
+      for (const q of cut) { const hh = Math.round(h * q), xx = x + ((w - ww) >> 1); R(g, xx - 1, y - hh - 1, ww + 2, hh + 1, O); R(g, xx, y - hh, ww, hh, c); R(g, xx + ww - 3, y - hh, 3, hh, d); R(g, xx, y - hh, ww, 1, mix(c, "#ffd0a0", 0.6)); for (let v = xx + 2; v < xx + ww - 3; v += 4) for (let u = y - hh + 4; u < y - 3; u += 5) R(g, v, u, 2, 3, lit(v, u + k) ? "#ffd86a" : "#4a4660"); y -= hh; ww = Math.max(6, ww - 8); }
+      const m = x + (w >> 1); for (let q = 0; q < 6; q++) R(g, m - 3 + (q >> 1), y - q - 1, 7 - (q >> 1) * 2, 1, q % 2 ? d : c); R(g, m, y - 17, 1, 12, O); R(g, m, y - 18, 1, 2, "#ff5a4a");
     }
-    function cityTree(g, x, y, r = 5) { R(g, x - 1, y - 6, 3, 7, O); R(g, x, y - 6, 1, 6, "#8a5a38"); ell(g, x, y - 8 - r / 2, r + 1, r + 1, O); ell(g, x, y - 8 - r / 2, r, r, "#4a9a48"); ell(g, x - 1, y - 10 - r / 2, r - 2, r - 3, "#7ac860"); }
-    function signal(g, x, y, t) { const q = t % 6; R(g, x, y - 18, 1, 18, O); R(g, x - 8, y - 20, 12, 5, O); R(g, x - 7, y - 19, 2, 3, q < 3 ? "#4af08a" : "#2a4a3a"); R(g, x - 3, y - 19, 2, 3, q >= 3 && q < 3.6 ? "#ffd23a" : "#4a4428"); R(g, x + 1, y - 19, 2, 3, q >= 3.6 ? "#ff4a4a" : "#4a2a2a"); }
+    function glass(g, x, base, w, h, k) { R(g, x - 1, base - h - 1, w + 2, h + 1, O); R(g, x, base - h, w, h, "#4a5a7a"); for (let y = base - h + 2; y < base - 9; y += 4) { R(g, x + 1, y, w - 5, 3, mix("#e8885a", "#5a6a92", (y - base + h) / h)); if (hash(y, k) > 0.5) R(g, x + 2 + hash(y, k + 3) * (w - 9), y, 4, 3, "#ffd86a"); } R(g, x + w - 4, base - h, 4, h, "#343e5c"); R(g, x + 4, base - h - 4, w - 10, 4, O); R(g, x + 5, base - h - 3, w - 12, 3, "#6a7490"); }
+    function banner(x, y, h, t, k = 0) { R(ctx, x - 1, y - 1, 12, h + 2, O); R(ctx, x, y, 10, h, k ? "#ffc82a" : "#c8302a"); const c = k ? "#c8302a" : "#ffc82a"; R(ctx, x + 2, y + 3, 7, 2, c); R(ctx, x + 7, y + 3, 1, 9, c); R(ctx, x + 2, y + 5, 1, 4, c); ell(ctx, x + 2, y + 10, 1, 1, c); for (let q = 0; q < 10; q += 4) R(ctx, x + q + (Math.floor(t * 3) % 2), y + h - 1, 2, 2, O); } // クレイン軍の はた
+    function neonSign(x, y, w, s, c, t) { const on = Math.floor(t * 2.5 + x) % 6; R(ctx, x - 1, y - 1, w + 2, 12, O); R(ctx, x, y, w, 10, on ? c : mix(c, "#1a1030", 0.5)); A.drawText(ctx, s, x + (w >> 1), y + 2, "#ffffff", { align: "center" }); }
+    function shop(g, x, base, w, c, kind) { // レンガの たてものの 1かいの お店
+      R(g, x - 1, base - 20, w + 2, 21, O); R(g, x, base - 19, w, 19, "#8a4a48"); for (let y = base - 18; y < base - 12; y += 2) for (let q = (y % 4) ? 0 : 2; q < w; q += 5) R(g, x + q, y, 3, 1, "#a86258"); R(g, x, base - 19, w, 1, "#e0a888");
+      for (let q = 0; q < w; q++) R(g, x + q, base - 12, 1, 4, (q >> 1) % 2 ? "#fff0d8" : c); R(g, x + 2, base - 7, w - 10, 6, "#ffd86a"); R(g, x + 3, base - 6, 4, 4, "#fff2b8"); R(g, x + w - 6, base - 8, 4, 8, "#3a2430"); R(g, x + w - 5, base - 7, 2, 3, "#ffd86a");
+      if (kind === "cafe") { R(g, x + 5, base - 26, 9, 6, O); R(g, x + 6, base - 25, 6, 4, "#ffffff"); R(g, x + 12, base - 24, 3, 3, O); R(g, x + 12, base - 23, 1, 1, "#ffffff"); }
+      if (kind === "donut") { ell(g, x + 9, base - 24, 5, 4, O); ell(g, x + 9, base - 24, 4, 3, "#ff8ab0"); R(g, x + 8, base - 24, 3, 1, O); R(g, x + 6, base - 25, 1, 1, "#ffffff"); R(g, x + 12, base - 23, 1, 1, "#fff06a"); }
+      if (kind === "pizza") for (let q = 0; q < 7; q++) { R(g, x + 4 + q * 0.5 - 1, base - 27 + q, 12 - q * 1.6, 1, O); R(g, x + 4 + q * 0.5, base - 27 + q, 10 - q * 1.6, 1, q ? (q === 3 ? "#e8402a" : "#ffd23a") : "#c8803a"); }
+    }
+    function cityTree(g, x, y, r = 5) { R(g, x - 1, y - 6, 3, 7, O); R(g, x, y - 6, 1, 6, "#6a4030"); ell(g, x, y - 8 - r / 2, r + 1, r + 1, O); ell(g, x, y - 8 - r / 2, r, r, "#a85a2a"); ell(g, x - 1, y - 10 - r / 2, r - 2, r - 3, "#e08a3a"); }
+    function signal(g, x, y, t) { const q = t % 6; R(g, x, y - 17, 1, 17, O); R(g, x - 3, y - 26, 6, 13, O); R(g, x - 2, y - 25, 4, 11, "#e8a82a"); R(g, x - 1, y - 24, 2, 2, q >= 3.6 ? "#ff4a3a" : "#5a2a2a"); R(g, x - 1, y - 21, 2, 2, q >= 3 && q < 3.6 ? "#fff06a" : "#5a4a20"); R(g, x - 1, y - 18, 2, 2, q < 3 ? "#5affa0" : "#2a4a3a"); } // 黄色い 信号
     function groundCity(g) {
-      bands(g, 0, 122, "#5ab0ec", "#dcf2fa", W, 6); ell(g, 354, 36, 9, 9, "#fff6c8");
-      for (const [x, y, r] of [[40, 34, 9], [150, 28, 7], [236, 44, 10], [306, 30, 6]]) { ell(g, x, y + 3, r * 2.4, r * 0.5, "#ffffff"); ell(g, x - r * 0.6, y, r, r * 0.8, "#ffffff"); ell(g, x + r * 0.7, y + 1, r * 0.8, r * 0.6, "#ffffff"); }
-      // とおくの 街なみ (うすい 色)
-      for (let k = 0; k < 28; k++) { const w = 12 + hash(k, 5) * 9 | 0, h = 24 + hash(k, 73) * 40 | 0, x = k * 14 - 6, c = k % 2 ? "#a8c8dc" : "#98bad2"; R(g, x, 122 - h, w, h, c); R(g, x, 122 - h, 2, h, "#bcd8e6"); for (let y = 126 - h; y < 112; y += 5) for (let q = x + 3; q < x + w - 2; q += 4) R(g, q, y, 2, 2, "#84a8c4"); }
-      for (let k = 0; k < 58; k++) { const w = 1 + k * k * 0.0042, c = (k >> 3) % 2 ? "#f4f0ec" : "#e86a4a", x = 140, y = 34 + k; R(g, x - w, y, 2, 1, c); R(g, x + w - 1, y, 2, 1, c); if (k % 6 === 0) R(g, x - w, y, w * 2, 1, c); } R(g, 139, 22, 2, 13, "#e86a4a"); R(g, 131, 60, 19, 4, "#f4f0ec"); R(g, 131, 63, 19, 1, "#b8b4b0"); // でんぱとう
-      // 高架の 線路
-      R(g, 0, 93, W, 8, "#7a8494"); R(g, 0, 93, W, 1, "#c8d0d8"); R(g, 0, 99, W, 2, "#5a6474"); for (let x = 8; x < W; x += 34) { R(g, x, 101, 6, 22, "#8a94a4"); R(g, x + 5, 101, 1, 22, "#5a6474"); }
+      const sky = ["#5a3048", "#7a3a48", "#9c4844", "#c05c3e", "#e07a3c", "#f49a48", "#ffbc62", "#ffd68a"]; for (let k = 0; k < 8; k++) { R(g, 0, k * 15, W, 16, sky[k]); if (k) for (let x = 0; x < W; x += 4) R(g, x + (k % 2) * 2, k * 15 - 2, 2, 2, sky[k]); }
+      ell(g, 256, 96, 20, 20, "#ffe08a"); ell(g, 256, 96, 16, 16, "#fff4c0");
+      // とおくの とんがった 街なみ と つり橋
+      for (let k = 0; k < 34; k++) { const w = 9 + hash(k, 5) * 8 | 0, h = 22 + hash(k, 73) * 34 | 0, x = k * 12 - 6, c = k % 2 ? "#a85a4e" : "#964e4c"; R(g, x, 122 - h, w, h, c); if (k % 3 === 0) { R(g, x + 2, 118 - h, w - 4, 4, c); R(g, x + (w >> 1), 109 - h, 1, 10, c); } for (let y = 126 - h; y < 112; y += 5) for (let q = x + 2; q < x + w - 1; q += 3) if (lit(q, y, 0.3)) R(g, q, y, 1, 2, "#ffd08a"); }
+      const B = "#6a3448"; for (const x of [98, 158]) { R(g, x, 56, 3, 60, B); R(g, x + 8, 56, 3, 60, B); for (let y = 58; y < 92; y += 9) R(g, x, y, 11, 2, B); R(g, x - 1, 54, 13, 3, B); } for (let x = 40; x < 222; x++) { const u = x < 103 ? (103 - x) / 63 : x < 163 ? Math.abs(x - 133) / 30 : (x - 163) / 59, y = x < 103 ? 56 + u * 34 : x < 163 ? 86 - u * u * 30 : 56 + u * 34; R(g, x, y, 1, 2, B); if (x % 5 === 0) R(g, x, y, 1, 92 - y, "#84464e"); } R(g, 30, 90, 200, 3, B);
+      R(g, 0, 93, W, 8, "#4a5a50"); R(g, 0, 93, W, 1, "#8aa08a"); for (let x = 0; x < W; x += 6) { R(g, x, 95, 1, 4, "#2e3a38"); R(g, x + 1, 96, 4, 1, "#36443e"); } for (let x = 8; x < W; x += 34) { R(g, x, 101, 5, 22, "#4a5a50"); R(g, x + 4, 101, 1, 22, "#2e3a38"); } // みどりの 鉄の 高架
       // 歩道・公園・大通り
-      R(g, 0, 118, W, H - 118, "#cfc8bc"); for (let y = 118; y < H; y += 6) for (let x = (y % 12) ? 0 : 5; x < W; x += 10) R(g, x, y, 9, 1, "#c2baac");
-      for (const y of AVE) { R(g, 0, y - 10, W, 1, "#f0ece4"); R(g, 0, y - 9, W, 18, "#5c6270"); R(g, 0, y + 9, W, 2, "#a09888"); }
-      for (const x of CROSS) { R(g, x - 10, 139, 1, 25, "#f0ece4"); R(g, x + 9, 139, 1, 25, "#a09888"); R(g, x - 9, 130, 18, 42, "#5c6270"); for (let y = 143; y < 162; y += 6) R(g, x, y, 1, 3, "#e8e4dc"); }
-      for (const y of AVE) for (let x = 2; x < W; x += 12) if (!CROSS.some((c) => Math.abs(c - x - 3) < 20)) R(g, x, y, 6, 1, "#e8e4dc");
-      for (const c of CROSS) for (const y of AVE) { for (const s of [-15, 11]) for (let q = 0; q < 5; q++) R(g, c + s, y - 8 + q * 4, 5, 2, "#f4f2ee"); const v = y < 150 ? 140 : 159; for (let q = 0; q < 5; q++) R(g, c - 8 + q * 4, v, 2, 4, "#f4f2ee"); } // おうだん歩道
-      R(g, 222, 142, 30, 20, "#8ac868"); for (let k = 0; k < 14; k++) R(g, 223 + hash(k, 3) * 28, 143 + hash(k, 9) * 18, 2, 1, "#a8dc80"); ell(g, 237, 153, 8, 4, "#4a90b8"); ell(g, 237, 152, 7, 3, "#8ad8f0"); // 公園の いけ
-      R(g, 304, 184, 76, 20, "#8ac868"); for (let k = 0; k < 20; k++) R(g, 305 + hash(k, 13) * 72, 185 + hash(k, 19) * 18, 2, 1, "#a8dc80");
+      R(g, 0, 118, W, H - 118, "#9a7e78"); for (let y = 118; y < H; y += 6) for (let x = (y % 12) ? 0 : 5; x < W; x += 10) R(g, x, y, 9, 1, "#8a6e6c");
+      for (const y of AVE) { R(g, 0, y - 10, W, 1, "#d8b098"); R(g, 0, y - 9, W, 18, "#443a4c"); R(g, 0, y + 9, W, 2, "#6a5458"); }
+      for (const x of CROSS) { R(g, x - 10, 139, 1, 25, "#d8b098"); R(g, x + 9, 139, 1, 25, "#6a5458"); R(g, x - 9, 130, 18, 42, "#443a4c"); for (let y = 143; y < 162; y += 6) R(g, x, y, 1, 3, "#f0c04a"); }
+      for (const y of AVE) for (let x = 2; x < W; x += 12) if (!CROSS.some((c) => Math.abs(c - x - 3) < 20)) R(g, x, y, 6, 1, "#f0c04a");
+      for (const c of CROSS) for (const y of AVE) { for (const s of [-15, 11]) for (let q = 0; q < 5; q++) R(g, c + s, y - 8 + q * 4, 5, 2, "#d8c8c0"); const v = y < 150 ? 140 : 159; for (let q = 0; q < 5; q++) R(g, c - 8 + q * 4, v, 2, 4, "#d8c8c0"); }
+      for (const [x, y] of STEAM) { ell(g, x, y, 4, 1, "#2a2434"); R(g, x - 2, y, 5, 1, "#6a6070"); }
+      R(g, 222, 142, 30, 20, "#6a6a3a"); for (let k = 0; k < 16; k++) R(g, 223 + hash(k, 3) * 28, 143 + hash(k, 9) * 18, 2, 1, k % 2 ? "#8a8a48" : "#d8843a"); ell(g, 237, 153, 8, 4, "#4a4a68"); ell(g, 237, 152, 7, 3, "#e89a6a"); // 公園の いけ
+      R(g, 304, 184, 76, 20, "#6a6a3a"); for (let k = 0; k < 22; k++) R(g, 305 + hash(k, 13) * 72, 185 + hash(k, 19) * 18, 2, 1, k % 2 ? "#8a8a48" : "#d8843a");
     }
     let cars = null;
     function carImg(k) { // 0 = ポポシティの 車 (しょっかくつき)、1 = クレインぐんの パトロールカー、2 = ポポの 車 (大)
@@ -373,13 +383,19 @@
         for (const x of [9, 20]) { ell(g, x, 13, 2, 2, O); R(g, x, 13, 1, 1, "#c8ccd4"); } }
       return (cars[k] = c);
     }
+    const puff = (x, y, r, c, a) => { ctx.globalAlpha = a; ell(ctx, x, y, r, r * 0.7, c); ctx.globalAlpha = 1; };
     function backCity(t) {
-      { const x = Math.round((t * 46) % (W + 420)) - 170; for (let k = 0; k < 4; k++) { const X = x + k * 38; R(ctx, X, 80, 37, 13, O); R(ctx, X + 1, 81, 35, 11, "#eef2f4"); R(ctx, X + 1, 88, 35, 2, "#4ab06a"); for (let q = 0; q < 5; q++) R(ctx, X + 3 + q * 7, 83, 5, 4, "#5a8aac"); } } // でんしゃ
-      if (env.ship) { const x = (t * 13) % (W + 200) - 70; ctx.save(); ctx.translate(Math.round(x), 30 + Math.round(Math.sin(t) * 2)); ctx.scale(0.5, 0.5); env.ship(0, 0, t); ctx.restore(); line(ctx, x, 53, x, 61, 1, "#5a6474"); ctx.drawImage(window.PopoChars.img("metalpopo", 0), Math.round(x - 8), 59, 17, 17); } // かいしゅうきが メタルポポを はこんで いく
-      for (let k = 0; k < 2; k++) { const x = W + 40 - (t * 26 + k * 230) % (W + 80), im = window.PopoChars.img("zeroone", Math.floor(t * 10) % 2); ctx.drawImage(im, Math.round(x), Math.round(26 + k * 14 + Math.sin(t * 2 + k) * 3)); } // みはりの ゼロワン
+      for (const [y, v, col, hi, n, r] of [[26, 3, "#4a2a44", "#8a4448", 9, 34], [46, 6, "#6a3646", "#c0603e", 7, 26], [66, 9, "#a04e42", "#f09a50", 5, 18]]) for (let k = 0; k < n; k++) { const L = W + 120, x = ((k * L / n + hash(k, y) * 30 - t * v) % L + L) % L - 60, Y = y + hash(k, y + 1) * 9; ell(ctx, x, Y, r, r * 0.22, col); ell(ctx, x - r * 0.4, Y - r * 0.15, r * 0.5, r * 0.22, col); ell(ctx, x + r * 0.35, Y - r * 0.1, r * 0.42, r * 0.18, col); ell(ctx, x + r * 0.1, Y + r * 0.2, r * 0.7, 1, hi); } // あやしい 雲
+      { const x = Math.round((t * 46) % (W + 420)) - 170; for (let k = 0; k < 4; k++) { const X = x + k * 38; R(ctx, X, 80, 37, 13, O); R(ctx, X + 1, 81, 35, 11, "#b8b0b8"); R(ctx, X + 1, 82, 35, 1, "#ffe0c0"); R(ctx, X + 1, 89, 35, 1, "#6a6474"); for (let q = 0; q < 5; q++) R(ctx, X + 3 + q * 7, 84, 5, 4, "#ffd86a"); } } // ちかてつ (ぎんいろ)
+      if (env.blimp) { const im = env.blimp(t), x = (t * 7 + 40) % (W + 160) - 80; ctx.save(); ctx.translate(Math.round(W - x), 24 + Math.round(Math.sin(t * 0.8) * 2)); ctx.scale(0.6, 0.6); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, -im.width >> 1, 0); ctx.restore(); } // ブリンプ
+      for (const [k, x] of [[0, 100], [1, 300]]) { const a = -Math.PI / 2 + Math.sin(t * 0.5 + k * 2) * 0.7; ctx.globalAlpha = 0.16; ctx.fillStyle = "#fff0b0"; ctx.beginPath(); ctx.moveTo(x, 110); ctx.lineTo(x + Math.cos(a - 0.1) * 130, 110 + Math.sin(a - 0.1) * 130); ctx.lineTo(x + Math.cos(a + 0.1) * 130, 110 + Math.sin(a + 0.1) * 130); ctx.fill(); ctx.globalAlpha = 1; } // サーチライト
+      if (env.ship) { const x = (t * 13) % (W + 200) - 70; ctx.save(); ctx.translate(Math.round(x), 34 + Math.round(Math.sin(t) * 2)); ctx.scale(0.5, 0.5); env.ship(0, 0, t); ctx.restore(); line(ctx, x, 57, x, 65, 1, "#5a6474"); ctx.drawImage(window.PopoChars.img("metalpopo", 0), Math.round(x - 8), 63, 17, 17); } // かいしゅうき
+      for (let k = 0; k < 3; k++) { const x = W + 40 - (t * 24 + k * 158) % (W + 90), im = window.PopoChars.img("zeroone", Math.floor(t * 10 + k) % 2); ctx.drawImage(im, Math.round(x), Math.round([22, 50, 34][k] + Math.sin(t * 2 + k) * 3)); } // ゼロワンの たいれつ
+      for (let k = 0; k < 3; k++) { const u = (t * 0.07 + k * 0.37) % 1, x = [70, 152, 286][k] + Math.sin(t * 1.4 + k * 2) * 7, im = window.PopoChars.img("paragumi", 0); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, Math.round(x - 10), Math.round(16 + u * 84), 20, 28); ctx.restore(); } // パラグミが おりてくる
     }
-    function traffic(t) { // 大通りの 車。右がわ 左がわで むきが ちがう
-      for (let k = 0; k < 8; k++) { const y = AVE[k >> 2], d = k % 2 ? 1 : -1, x = ((hash(k, 81) * 60 + (k >> 1) % 2 * 210 + d * t * (24 + (k % 4) * 3)) % (W + 50) + W + 50) % (W + 50) - 25; ctx.save(); ctx.translate(Math.round(x), y + (d > 0 ? 7 : -1)); if (d < 0) ctx.scale(-1, 1); ctx.scale(0.8, 0.8); ctx.imageSmoothingEnabled = false; ctx.drawImage(carImg([3, 5, 4, 1, 0, 6, 5, 1][k]), -15, -16); ctx.restore(); }
+    function traffic(t) { // 大通り: 黄色い タクシーが いっぱい、クレイン軍の パトロールカーも
+      for (let k = 0; k < 8; k++) { const y = AVE[k >> 2], d = k % 2 ? 1 : -1, x = ((hash(k, 81) * 60 + (k >> 1) % 2 * 210 + d * t * (24 + (k % 4) * 3)) % (W + 50) + W + 50) % (W + 50) - 25; ctx.save(); ctx.translate(Math.round(x), y + (d > 0 ? 7 : -1)); if (d < 0) ctx.scale(-1, 1); ctx.scale(0.8, 0.8); ctx.imageSmoothingEnabled = false; ctx.drawImage(carImg([3, 5, 1, 3, 3, 1, 5, 3][k]), -15, -16); ctx.restore(); }
+      for (const [x, y] of STEAM) for (let k = 0; k < 4; k++) { const u = (t * 0.5 + k / 4 + x * 0.01) % 1; puff(x + Math.sin(u * 5 + k) * 3 + u * 5, y - u * 22, 2 + u * 5, "#ffe8d8", 0.55 * (1 - u)); } // マンホールの ゆげ
     }
     function popoTower(x, y, t) { // ポポの 形の ビル。目が バツじるしに されている
       R(ctx, x - 14, y - 34, 29, 35, O); ell(ctx, x, y - 34, 14, 10, O); ell(ctx, x, y - 34, 13, 9, "#ff69b4"); R(ctx, x - 13, y - 34, 27, 34, "#ff69b4"); R(ctx, x - 13, y - 34, 3, 34, "#ffb0d8"); R(ctx, x + 10, y - 34, 4, 34, "#c83a86");
@@ -393,16 +409,16 @@
       const im = env.crane && env.crane(t); if (im) { ctx.save(); ctx.beginPath(); ctx.rect(x - 18, y - 39, 37, 23); ctx.clip(); ctx.drawImage(im, Math.round(x + 5 - im.width * 0.82), Math.round(y - 37 + Math.sin(t * 2))); ctx.restore(); }
       ctx.globalAlpha = 0.2; for (let k = 0; k < 8; k++) R(ctx, x - 18, y - 39 + (k * 3 + Math.floor(t * 9)) % 23, 37, 1, "#ffb0b0"); ctx.globalAlpha = 1;
     }
-    function statue(x, y, t) { // くさりで しばられた ポポの どうぞう
-      R(ctx, x - 13, y - 7, 27, 8, O); R(ctx, x - 12, y - 6, 25, 6, "#8a84b8"); R(ctx, x - 12, y - 6, 25, 2, "#c0bae0");
-      ctx.drawImage(A.popoFrame("idle", "statue8", { 0: "#e8c04a", 2: "#a87a20" }), Math.round(x - 16), y - 38, 32, 32);
-      for (const [a, b] of [[-19, -12], [-12, -18]]) for (let k = 0; k < 9; k++) { const u = k / 8; R(ctx, x - 11 + u * 22, y + a + (b - a) * u, 3, 2, k % 2 ? "#5a5a72" : "#c8c8d8"); }
+    function statue(x, y, t) { // たいまつを もった ポポの ぞう。くさりで しばられている
+      R(ctx, x - 14, y - 9, 29, 10, O); R(ctx, x - 13, y - 8, 27, 8, "#8a7a80"); R(ctx, x - 13, y - 8, 27, 2, "#d0b8a8"); R(ctx, x + 12, y - 36, 3, 16, O); R(ctx, x + 13, y - 36, 1, 15, "#8ad0b0"); R(ctx, x + 10, y - 40, 7, 4, O); R(ctx, x + 11, y - 39, 5, 2, "#5aa088"); const f = Math.floor(t * 8) % 3; ell(ctx, x + 13, y - 43 - (f & 1), 3, 3 + (f & 1), "#ff8a2a"); ell(ctx, x + 13, y - 42, 1, 2, "#fff0a0");
+      ctx.drawImage(A.popoFrame("idle", "statue8b", { 0: "#7ac8a8", 1: "#1c4a44", 2: "#4a9080" }), Math.round(x - 16), y - 39, 32, 32); for (let q = -2; q < 3; q++) R(ctx, x + q * 4 - 1, y - 42 + Math.abs(q), 2, 5, "#8ad0b0"); R(ctx, x - 9, y - 38, 19, 2, "#5aa088");
+      for (const [a, b] of [[-20, -13], [-13, -19]]) for (let k = 0; k < 9; k++) { const u = k / 8; R(ctx, x - 11 + u * 22, y + a + (b - a) * u, 3, 2, k % 2 ? "#4a4458" : "#c8c0cc"); }
     }
-    function barrier(x, y, t) { // とおせんぼと みはりの ドクロボム
-      const im = window.PopoChars.img("dokurobom", Math.floor(t * 2) % 2); ctx.drawImage(im, Math.round(x + 8), Math.round(y - im.height * 0.7), Math.round(im.width * 0.7), Math.round(im.height * 0.7));
+    function barrier(x, y, t) { // とおせんぼ
       for (const d of [-16, 3]) { R(ctx, x + d, y - 12, 4, 13, O); R(ctx, x + d + 1, y - 12, 2, 12, "#c8c8d8"); } R(ctx, x - 20, y - 14, 31, 8, O); for (let q = 0; q < 29; q++) for (let r = 0; r < 6; r++) R(ctx, x - 19 + q, y - 13 + r, 1, 1, (q + r) % 10 < 5 ? "#ffc82a" : "#2a2038");
       const on = Math.floor(t * 4) % 2; for (const d of [-18, 6]) { ell(ctx, x + d, y - 16, 2, 2, O); ell(ctx, x + d, y - 16, 1, 1, on === (d > 0 ? 1 : 0) ? "#ff3a3a" : "#7a2a3a"); }
     }
+    function trooper(name, x, y, t, dir = -1, k = 1) { const im = window.PopoChars.img(name, Math.floor(t * 3 + x) % 2), w = Math.round(im.width * k), h = Math.round(im.height * k); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(x), Math.round(y)); if (dir > 0) ctx.scale(-1, 1); ctx.drawImage(im, -(w >> 1), -h, w, h); ctx.restore(); }
     function krainTower(x, y, t) { // クレインの ビル: 街で いちばん 目だつ。やねの 上に クレイン
       const im = env.crane && env.crane(t); if (im) ctx.drawImage(im, Math.round(x - im.width * 0.62), Math.round(y - 60 - im.height + 3));
       R(ctx, x - 22, y - 60, 45, 61, O); R(ctx, x - 21, y - 59, 43, 59, "#78808e"); R(ctx, x + 14, y - 59, 8, 59, "#5c6472"); R(ctx, x - 21, y - 59, 43, 2, "#a8b0bc");
@@ -411,12 +427,17 @@
       R(ctx, x - 7, y - 9, 15, 9, O); R(ctx, x - 6, y - 8, 6, 8, "#8ac0d8"); R(ctx, x + 1, y - 8, 6, 8, "#8ac0d8");
     }
     function propsCity() {
-      const list = [[36, 121, popoTower], [174, 121, screen], [342, 203, statue], [212, 203, barrier]].map(([x, y, f]) => ({ y, f: (t) => f(x, y, t) }));
-      list.push({ y: 119, f: (t) => krainTower(350, 119, t) }, { y: 119.5, f: traffic });
-      for (const [x, y, w, h, k] of [[-6, 119, 22, 46, 1], [58, 119, 21, 40, 2], [82, 119, 19, 58, 3], [122, 119, 24, 36, 4], [198, 119, 20, 50, 5], [221, 119, 23, 34, 2], [247, 119, 20, 62, 3], [270, 119, 22, 42, 0], [295, 119, 24, 30, 4]]) list.push({ y, f: () => building(ctx, x, y, w, h, k) });
-      for (const [x, y, w, c, kind] of [[8, 161, 24, "#e85a4a", "bread"], [38, 161, 26, "#4a8ad8", "cafe"], [70, 161, 24, "#e87aa8", "flower"], [125, 161, 26, "#4aa86a", "cafe"], [176, 161, 24, "#f09a3a", "bread"], [275, 161, 28, "#8a6ac8", "flower"], [332, 161, 24, "#4a8ad8", "bread"], [14, 202, 24, "#4aa86a", "bread"], [240, 202, 24, "#e87aa8", ""], [268, 202, 24, "#4a8ad8", "flower"], [82, 202, 24, "#f09a3a", "flower"], [114, 202, 26, "#e85a4a", "cafe"]]) list.push({ y, f: () => shop(ctx, x, y, w, c, kind) });
-      for (const [x, y, r] of [[226, 160, 5], [249, 158, 5], [246, 148, 4], [101, 161, 4], [156, 161, 3], [204, 161, 3], [309, 161, 4], [364, 161, 5], [377, 161, 4], [6, 202, 5], [44, 202, 5], [70, 202, 5], [296, 202, 4], [314, 202, 5], [372, 202, 5], [152, 202, 5], [172, 203, 5]]) list.push({ y, f: () => cityTree(ctx, x, y, r) });
-      for (const c of CROSS) list.push({ y: 141, f: (t) => signal(ctx, c + 13, 141, t + c * 0.02) });
+      const list = [[36, 121, popoTower], [174, 121, screen], [350, 203, statue], [192, 203, barrier], [252, 203, barrier]].map(([x, y, f]) => ({ y, f: (t) => f(x, y, t) }));
+      const add = (y, f) => list.push({ y, f });
+      add(119, (t) => krainTower(350, 119, t)); add(119.5, traffic);
+      for (const [f, x, w, h, k] of [[apart, -7, 23, 44, 0], [apart, 57, 25, 38, 1], [spire, 84, 28, 78, 0], [apart, 121, 25, 40, 2], [glass, 200, 19, 54, 1], [apart, 221, 23, 32, 3], [spire, 246, 26, 70, 1], [apart, 273, 24, 42, 0], [glass, 299, 19, 48, 2]]) add(119, () => f(ctx, x, 119, w, h, k));
+      add(119.2, (t) => { banner(92, 62, 24, t); banner(204, 70, 20, t, 1); banner(253, 66, 22, t); banner(303, 76, 20, t, 1); neonSign(122, 104, 24, "DELI", "#e8402a", t); neonSign(221, 103, 23, "TAXI", "#e0a020", t); neonSign(58, 103, 23, "CAFE", "#3a8ac8", t); neonSign(274, 103, 23, "SHOW", "#a03ac8", t); });
+      for (const [x, y, w, c, kind] of [[8, 161, 24, "#e85a4a", "pizza"], [36, 161, 25, "#4a8ad8", "cafe"], [74, 161, 22, "#e87aa8", "donut"], [125, 161, 26, "#4aa86a", "cafe"], [176, 161, 24, "#f09a3a", "donut"], [275, 161, 28, "#8a6ac8", "pizza"], [14, 203, 24, "#4aa86a", "donut"], [82, 203, 24, "#f09a3a", "pizza"]]) add(y, () => shop(ctx, x, y, w, c, kind));
+      for (const [x, y, r] of [[226, 160, 5], [249, 158, 5], [101, 161, 4], [204, 161, 3], [6, 203, 4], [316, 203, 5], [376, 203, 4]]) add(y, () => cityTree(ctx, x, y, r));
+      for (const c of CROSS) add(141, (t) => signal(ctx, c + 13, 141, t + c * 0.02));
+      // クレイン軍: 戦車・ゼロツー・ボム・ドクロボム・こうしん する グミたち
+      add(203.1, (t) => trooper("tanker", 222, 204, t, -1, 0.85)); add(162, (t) => trooper("zerotwo", 350, 161, t, -1, 1)); add(161.5, (t) => trooper("dokurobom", 238, 163, t, Math.sin(t * 0.7) > 0 ? 1 : -1, 0.66)); add(203.2, (t) => trooper("bomb", 292, 204, t, -1, 0.75));
+      for (let k = 0; k < 4; k++) add(203.3 + k * 0.1, (t) => { const v = 14, u = (t * 9) % (v * 2), x = 111 + k * 15 + (u < v ? u : v * 2 - u); trooper(k === 0 ? "dokurobom" : "bomb", x, 204 - Math.abs(Math.sin(t * 7 + k)) * 2, t, u < v ? 1 : -1, k ? 0.62 : 0.72); });
       return list;
     }
     function frontCity() {}
