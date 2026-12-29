@@ -174,6 +174,16 @@
       liquid: { base: "#3a8a2a", spot: "#b070e0", fill: "#6ad040", crest: "#d0ff8a" },
     },
     // ポポビーチ (ワールド 2): ゆうやけの 空、白い すな浜、あなは 海 (溶岩タイルの 色ちがい)
+    surf: { // 2-3: まっさおな 夏の 海
+      bands: ["#3aa0f0", "#5ab4f6", "#80c8fa", "#a8dcfc", "#d0f0ff"],
+      ground: "#f0cf8a", groundDark: "#c8a060", groundLight: "#fff0c4",
+      top: "#fff0c4", topDark: "#d8b070", topLight: "#ffffff",
+      brick: "#ff8a7a", brickDark: "#a04a48", brickLight: "#ffc0b0",
+      hard: "#e0b8a0", hardDark: "#8a6a5a", hardLight: "#fff0e0",
+      pipe: "#5ac8c0", pipeDark: "#1a6a6a", pipeLight: "#b0f0e8",
+      lift: "#ffffff", liftDark: "#c08a70",
+      liquid: { base: "#2a6ac0", spot: "#4a8ad8", fill: "#3a8ad8", crest: "#ffffff" },
+    },
     beach: {
       bands: ["#ff8a7a", "#ff9e88", "#ffb498", "#ffc8aa", "#ffdcbc"],
       ground: "#f0cf8a", groundDark: "#c8a060", groundLight: "#fff0c4",
@@ -879,6 +889,18 @@
     });
   }
 
+  function summerSeaLayer() { // 夏の 海: 入道雲と みどりの 島
+    return paint(384, 224, (g, p, r) => {
+      const hz = 128, e = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+      e(60, 40, 17, 17, "#fff2a0"); e(60, 40, 13, 13, "#fffbe0");
+      for (const [k, c] of [[3, "#c8e4f8"], [0, "#ffffff"]]) for (const [x, y, q] of [[230, 116, 24], [256, 104, 26], [284, 92, 28], [306, 76, 22], [326, 96, 24], [350, 112, 22], [200, 122, 14]]) e(x + k, y + k, q, q * 0.8, c);
+      r(0, hz - 1, 384, 97, "#4ab4ec"); 
+      for (const [x, w, h] of [[112, 44, 24], [360, 34, 15]]) { g.fillStyle = "#4aa87a"; g.beginPath(); g.ellipse(x, hz, w, h, 0, Math.PI, 0); g.fill(); g.fillStyle = "#6ac890"; g.beginPath(); g.ellipse(x - 8, hz, w * 0.6, h * 0.75, 0, Math.PI, 0); g.fill(); r(x - w, hz - 2, w * 2, 2, "#ffeab0"); }
+      for (let y = hz; y < 224; y++) { const k = (y - hz) / 96; r(0, y, 384, 1, k < 0.12 ? "#6ad0f4" : k < 0.35 ? "#4abaf0" : k < 0.65 ? "#38a4e8" : "#2c90dc"); }
+      for (let i = 0; i < 70; i++) r(hash(i, 7) % 384, hz + 3 + (hash(7, i) % 90), 4 + (i % 3) * 3, 1, "rgba(255,255,255,0.5)");
+    });
+  }
+
   // 雪山: とがった 山に 白い 雪の ぼうし、ふもとに もみの木の かげ
   function snowPeaksLayer() {
     return paint(512, 152, (g, p, r) => {
@@ -1136,6 +1158,8 @@
     } else if (themeName === "beach") {
       layers.push({ c: seaLayer(), par: 0.05, y: 0 });
       layers.push({ c: cloudsLayer("#ffe0e8", "#ffb0c0", 4, 11, 60), par: 0.12, y: 6 });
+    } else if (themeName === "surf") {
+      layers.push({ c: summerSeaLayer(), par: 0.06, y: 0 });
     } else if (themeName === "pond") {
       layers.push({ c: pondLayer(), par: 0.3, y: 0 });
     } else if (themeName === "pyramid") {

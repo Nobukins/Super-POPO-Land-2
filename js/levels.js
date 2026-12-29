@@ -1518,6 +1518,32 @@
       spots: [[37.5, 0], [62, 0], [95, 0], [99.6, 0.35], [104.2, 0.7], [122.5, 0]] };
   }
 
+  // 2-3: サーフィンで GO! (js/surf.js)
+  function levelSurf(b) {
+    b.start = { x: 3, y: 10 };
+    b.ground(0, 15);
+    b.tip(6, 10, ["海に 入ると サーフィンだポ!", "A: ジャンプ  空中で A: くるりん!"]);
+    b.row(10, 8, "?P?");
+    const items = [];
+    const put = (type, ...xs) => { for (const x of xs) items.push(Array.isArray(x) ? [type, x[0], x[1]] : [type, x]); };
+    // 1: おだやかな 波で れんしゅう
+    b.coins(25, 9, 4); b.coins(34, 9, 4); b.coins(46, 6, 3); b.coins(77, 9, 4); b.coins(98, 6, 3);
+    put("rock", 47, 70, 99); put("gumi", 59); put("ring", [71, 6.3], [85, 6.3]);
+    b.ground(112, 126); b.checkpoint(114); b.row(118, 8, "?S?");
+    b.tip(122, 10, ["波の 上り坂で とぶと", "たか〜く とべるポ!"]);
+    // 2: 大きな 波
+    b.coins(133, 9, 3); b.coins(180, 5, 3); b.coins(206, 5, 3);
+    put("ring", [143, 5.6], [157, 5.4], [194, 5.4], [219, 5.4]); put("bui", 156, 193, 232); put("kara", 164, 202); put("gumi", 181, 218); put("pata", [246, 5]);
+    b.ground(243, 258); b.checkpoint(245); b.row(249, 8, "?P?");
+    b.tip(254, 10, ["うしろから おおなみが くるポ!", "→ で にげるポ!!"]);
+    // 3: おおなみ ザブーンから にげろ!
+    b.coins(276, 9, 4); b.coins(298, 6, 3); b.coins(331, 9, 4); b.coins(353, 6, 3);
+    put("rock", 286, 312, 354); put("gumi", 299, 367); put("ring", [287, 6], [313, 6], [341, 6], [368, 6]); put("kara", 322); put("bui", 340, 380);
+    b.ground(392, 419);
+    b.surf = { legs: [{ x0: 16, x1: 112, amp: 6, len: 250 }, { x0: 127, x1: 243, amp: 22, len: 330 }, { x0: 259, x1: 392, amp: 10, len: 280, chase: true }], items };
+    b.goal(406);
+  }
+
   // 7-2: お湯の はしらに のって、谷を のぼる (js/onsen.js)
   function levelOnsen(b) {
     const G = (x0, x1, top) => b.fill(x0, top, x1, 43, T.GROUND), lake = (x0, x1, top) => b.fill(x0, top, x1, 43, T.LAVA);
@@ -1613,6 +1639,7 @@
     { name: "2-1", title: "KURAGE BEACH", theme: "beach", width: 170, time: 300, music: "beach", world: 2, build: levelKurage },
     { name: "2-2", title: "TIDE BEACH", theme: "beach", width: 222, time: 300, music: "beach", world: 2, tide: { low: 13.3, high: 8.75 }, build: levelTide },
     { name: "2-B", title: "SEKISHO BOSS", theme: "beach", width: 62, time: 300, music: "beach", world: 2, gateBoss: true, build: levelSekisho },
+    { name: "2-3", title: "SURFIN\' GO!", theme: "surf", width: 420, time: 400, music: "surf", world: 2, build: levelSurf },
     { name: "3-1", title: "ICE ROAD", theme: "snow", width: 160, time: 300, music: "snow", world: 3, build: levelIce },
     { name: "3-2", title: "KARATREE FOREST", theme: "snow", width: 180, time: 300, music: "snow", world: 3, forest: true, build: levelForest },
     { name: "3-3", title: "OBAKE YASHIKI", theme: "obake", width: 180, time: 300, music: "obake", world: 3, dark: true, build: levelObake },
@@ -1695,6 +1722,7 @@
       iseki: b.iseki || null, // 6-3 の いせき
       goalRows: b.goalRows || 0,
       train: b.train || null, // 6-4 の 電車
+      surf: b.surf || null, // 2-3 の サーフィン
       onsen: b.onsen || null, // 7-2 の 間けつせん
       funka: b.funka || null, // 7-1 の ふんか
       kichi: b.kichi || null, // 6-5 の きち

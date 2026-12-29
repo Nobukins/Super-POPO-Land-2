@@ -404,6 +404,15 @@
       bass: "A2 A2 . A2 C3 . A2 . A2 A2 . A2 G2 . E2 . A2 A2 . A2 C3 . D3 . D#3 D3 . C3 A2 . G2 . F2 F2 . F2 A2 . F2 . F2 F2 . F2 G2 . A2 . E2 E2 . E2 G#2 . B2 . E3 D3 . B2 G#2 . E2 .",
       drums: "k h k k s h k h",
     },
+    // 2-3 サーフィンで GO!: かけぬける 夏の 海の 曲
+    surf: {
+      bpm: 176,
+      lead: "E5 E5 . E5 G5 . A5 . B5 . A5 G5 E5 - . . D5 D5 . D5 F#5 . A5 . B5 A5 F#5 D5 E5 - . . " +
+        "C6 . B5 A5 G5 . E5 . A5 . G5 E5 D5 - . . E5 G5 A5 B5 C6 B5 A5 G5 A5 . B5 . E5 - . .",
+      bass: "E2 . E3 E2 G2 . A2 . E2 . E3 E2 G2 . B2 . D2 . D3 D2 F#2 . A2 . E2 . E3 E2 G2 . B2 . " +
+        "C2 . C3 C2 E2 . G2 . A2 . A3 A2 G2 . D3 . C2 . C3 C2 D2 . D3 D2 E2 . B2 . E2 E3 B2 .",
+      drums: "k h s h k k s h",
+    },
     // 7-2 間けつせんの 谷: ポカポカ、はずむ 曲
     onsen: {
       bpm: 138,

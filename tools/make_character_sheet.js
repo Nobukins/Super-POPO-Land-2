@@ -108,6 +108,8 @@ const ROOT = path.join(__dirname, "..");
     { const yu = (pal, n) => () => { ctx.drawImage(A.popoFrame("idle", "yu" + n, pal), 174, 84, 32, 32); E.onsen("towel")(190, 84); }; D("おんせんの ポポ", yu({ 0: "#7ac8ff", 2: "#3a7ac8" }, "blue")); D("おんせんの ポポ", yu({ 0: "#ffe06a", 2: "#d09a20" }, "yellow")); }
     D("おんせんの グミ", () => { ctx.drawImage(A.buildEnemies(undefined).gumi[0].l, 182, 92); E.onsen("towel")(190, 91); });
 
+    lev("2-3"); { const sf = E.onsen ? window.PEEK.surf : null; G.level.cam = 0; const foe = (type) => () => window.PEEK.surf("foe")({ type, t: 0, y: 110, st: "ok", ang: 0 }, 190); D("サーファーカラ", foe("kara")); D("トゲブイ", () => window.PEEK.surf("bui")({ t: 0, y: 108 }, 190)); }
+
     // ---------------------------------------------------------------- ボス
     S("ポポランドIIの ボス", "#ff5a5a");
     { const k = A.gumiKingFrames(); D("グミキング", () => { ctx.drawImage(k[0].walk1.l, 160, 90, 64, 64); }); }

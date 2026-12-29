@@ -46,7 +46,7 @@
 
   // ------------------------------------------------------------ 共通アセット
   // ステージのテーマで敵の見た目が変わる (毒沼 / 溶岩城)
-  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", obake: "obake", icecave: "snow", yama: "snow", volcano: "lava", onsen: "lava" };
+  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", surf: "beach", obake: "obake", icecave: "snow", yama: "snow", volcano: "lava", onsen: "lava" };
   const enemyArtSets = {};
   const enemyArtFor = (theme) => {
     const v = ENEMY_VARIANT[theme] || "normal";
@@ -78,7 +78,7 @@
     sekisho.open(fromRight);
   }
   // ---- ワールド 2 ポポ諸島 (js/beachmap.js)
-  const W2_JP = ["ゆうやけ クラゲかいがん", "しおの みちひき"];
+  const W2_JP = ["ゆうやけ クラゲかいがん", "しおの みちひき", "サーフィンで GO!"];
   const beachMap = window.PopoBeachMap.create({
     ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
@@ -88,7 +88,7 @@
       index: Levels.byName("2-B"), name: "2-B", title: "SEKISHO BOSS", jp: "せきしょの ドクロボム たいちょう",
       open: () => w2Cleared || snowMap.isOpen, beaten: () => gateBeaten,
     },
-    east: { open: () => eastOpen(), title: "EAST BEACH", jp: "ひがしの はま" }, // くもの にじが おりる はま (ジャングルへの ふねが ある)
+    east: { open: () => eastOpen(), boat: () => maps2[6].isOpen || surfDone, title: "EAST BEACH", jp: "ひがしの はま" }, // くもの にじが おりる はま (ジャングルへの ふねが ある)
     // ひみつの うみの そこ (2-2 の ひみつの はたで 道が ひらく)
     secret: { index: Levels.byName("2-?"), name: "2-?", title: "SECRET REEF", jp: "ひみつの うみの そこ" },
   });
@@ -294,6 +294,12 @@
   // ---- 7-2 間けつせんの 谷 (js/onsen.js)
   const onsen = window.PopoOnsen.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, killEnemy, addScore, stompBounce, oneUp, gumi: () => enemyArtFor("normal").gumi[0].l } });
+  // ---- 2-3 サーフィンで GO! (js/surf.js)
+  const surf = window.PopoSurf.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, puff, sparkle, addScore, oneUp, collectCoins, art: () => enemyArtFor("surf"), sprite: (name) => popoSprite(name), sayBubble: (lines, x, y) => drawSayBubble(lines, x, y, "#1e6cc0", false, x),
+      big: (s, c, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, W / 2 + a, y + b); ctx.fillStyle = c; ctx.fillText(s, W / 2, y); ctx.textAlign = "left"; } } });
+  let surfDone = false; // 2-3 を クリアした (ジャングルへの ふねが 出る)
+  try { surfDone = localStorage.getItem("popo2.surf") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- 5-3 の かみなり雲と ゴロゴロ大王 (js/goro.js)
   const goro = window.PopoGoro.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { puff, addCoin, hurt, tileAt, isSolid: (t) => isSolid(t), overlap: (a, b) => overlap(a, b), bossTalk: (...a) => bossTalk(...a), shake: (s) => { L.shake = s; } } });
@@ -503,6 +509,7 @@
     iseki.init(lv); // ズドンブロック (js/iseki.js)
     train.init(lv); // 6-4 の 電車 (js/train.js)
     funka.init(lv); // 7-1 の ふんか (js/funka.js)
+    surf.init(lv); // 2-3 の サーフィン (js/surf.js)
     onsen.init(lv); // 7-2 の 間けつせん (js/onsen.js)
     kichi.init(lv); // 6-5 の きち (js/kichi.js)
     obake.init(lv); // 6-6 の おばけフラワー (js/obake.js)
@@ -2586,6 +2593,7 @@
   function updatePlayer(dt) {
     const p = player;
     if (L.ride && L.ride.on) { updateRidePlayer(dt); return; }
+    if (L.surf && surf.ride(dt)) return; // サーフィン中
     if (L.vines.length && jungle.hang(dt)) return; // ツタに つかまっている
     const left = Input.held("left");
     const right = Input.held("right");
@@ -3572,6 +3580,7 @@
     }
     let target = player.x + player.w / 2 - W * 0.42 + player.facing * 12;
     if (L.kawa && L.kawa.big && L.kawa.big.state !== "stop") target -= 72; // おおワニカーが 見える ように
+    if (L.surf && L.surf.on) target = surf.camX();
     // 前方向はすぐ追従、戻りはゆっくり
     const want = clampCam(target);
     L.cam += (want - L.cam) * (want > L.cam ? 0.2 : 0.06);
@@ -3691,11 +3700,16 @@
         } else if (L.world === 2) {
           game.checkpoint = null;
           const k = w2Local(game.levelIndex);
-          if (k === Levels.WORLD2.length - 1 && !w2Cleared) {
+          if (k === 1 && !w2Cleared) {
             w2Cleared = true;
             try { localStorage.setItem("popo2.w2clear", "1"); } catch (e) { /* storage unavailable */ }
           }
           openBeach(k, k + 1);
+          if (game.levelIndex === Levels.byName("2-3") && !surfDone) { // ジャングルへの ふねが 出る
+            surfDone = true;
+            try { localStorage.setItem("popo2.surf", "1"); } catch (e) { /* storage unavailable */ }
+            beachMap.walkEast();
+          }
         } else if (L.world === 3) {
           game.checkpoint = null;
           const k = w3Local(game.levelIndex);
@@ -3849,6 +3863,7 @@
           if (L.zudons.length) iseki.update(dt);
           if (L.train) train.update(dt);
           if (L.funka) funka.update(dt);
+          if (L.surf) surf.update(dt);
           if (L.onsen) onsen.update(dt);
           if (L.kichi) kichi.update(dt);
           if (L.obake) obake.update(dt);
@@ -4025,7 +4040,7 @@
           else if (w === 7) travelTo(7, 6, () => openWorld(6, maps2[6].LAST));
           else openWorld(w - 1, maps2[w - 1].LAST);
         } else if (pick === -4) { // つぎの ワールドへ
-          if (w === 5) travelTo(5, 2, () => openBeach(beachMap.EAST, undefined, "sky")); // にじを すべって ポポ諸島へ
+          if (w === 5) travelTo(5, 2, () => openBeach(beachMap.EAST_FROM, undefined, "sky")); // にじを すべって ポポ諸島へ
           else if (w === 6) travelTo(6, 7, () => openWorld(7, -1, true));
           else openWorld(w + 1, -1, true);
         }
@@ -4395,7 +4410,7 @@
     }
   }
 
-  function popoSprite() {
+  function popoSprite(pose) {
     const p = player;
     let name = "idle";
     const fast = Math.abs(p.vx) > 125;
@@ -4409,6 +4424,7 @@
       const side = p.vx > 0 ? "right" : "left";
       name = (fast ? "" : "walk_") + side + f;
     }
+    if (pose) name = pose;
     const flip = (name === "idle" || name === "jump" || name === "crouch") && p.facing < 0;
     let key = "normal";
     let pal = null;
@@ -4426,6 +4442,7 @@
   function drawPlayer() {
     const p = player;
     if (p.hidden) return;
+    if (L.surf && L.surf.on && game.mode === "play") { surf.drawPopo(); return; }
     if (p.invuln > 0 && Math.floor(game.frame / 3) % 2 === 0) return;
     const img = popoSprite();
     const x = Math.round(p.x + p.w / 2 - 16 - L.cam);
@@ -4894,6 +4911,7 @@
     if (L.train) train.drawHud();
     if (L.kichi) kichi.drawHud();
     if (L.obake) obake.drawHud();
+    if (L.surf) surf.hud();
     if (L.ride) goro.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
@@ -4946,6 +4964,7 @@
     if (L.train) train.draw();
     if (L.kichi) kichi.draw();
     if (L.funka) funka.draw();
+    if (L.surf) surf.draw();
     if (L.onsen) onsen.draw();
     if (L.obake) obake.draw();
     if (L.zudons.length) iseki.draw();
@@ -4972,6 +4991,7 @@
     if (L.kawa) kawa.drawFront();
     if (L.train) train.drawFront();
     if (L.kichi) kichi.drawFront();
+    if (L.surf) surf.front();
     if (L.onsen) onsen.front();
     if (L.world === 6) jungle.drawFront();
     if (L.senya) senya.drawFront();
