@@ -786,6 +786,12 @@
       bass: "E2 E2 E3 E2 E2 E2 E3 E2 C2 C2 C3 C2 C2 C2 C3 C2 A1 A1 A2 A1 A1 A1 A2 A1 B1 B1 B2 B1 B1 B1 B2 B1",
       drums: "k h s h k s s h",
     },
+    metro: { // 8-2: まっくら 地下鉄
+      bpm: 148,
+      lead: "D4 . D4 F4 . D4 A4 - G4 F4 . D4 C4 - D4 . D4 . D4 F4 . A4 C5 - D5 C5 . A4 G4 - A4 . A#4 - A4 G4 - F4 G4 . A4 - G4 F4 - D4 E4 . F4 E4 D4 . C#4 - E4 A4 . G4 . E4 C#4 - . .",
+      bass: "D2 . D3 D2 . D2 D3 . D2 . D3 D2 . C2 C#2 . D2 . D3 D2 . D2 D3 . F2 . F3 F2 . E2 D#2 . A#1 . A#2 A#1 . A#1 A#2 . F2 . F3 F2 . F2 F3 . G2 . G3 G2 . G2 G3 . A1 . A2 A1 . B1 C#2 .",
+      drums: "k h s h k k s h",
+    },
     race: { // 8-1: ネオン ハイウェイ
       bpm: 172,
       lead: "A4 . C5 E5 A5 - G5 E5 G5 - E5 D5 E5 - . . F4 . A4 C5 F5 - E5 C5 D5 - B4 G4 B4 D5 G5 . A5 . A5 G5 E5 - D5 C5 D5 E5 G5 E5 D5 - C5 . F5 - E5 D5 C5 - A4 C5 B4 - D5 E5 G#5 - B5 .",

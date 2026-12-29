@@ -300,6 +300,11 @@
   const race = window.PopoRace.create({ ctx, W, H, A, Input, Snd, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, die, addScore, collectCoins,
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
+  // ---- 8-2 まっくら 地下鉄 (js/metro.js)
+  const metro = window.PopoMetro.create({ ctx, W, H, A, Snd, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, addScore, tileAt, isSolid: (t) => isSolid(t), HARD: T.HARD, get font() { return PRO_FONT; }, spark: (...a) => senkan.drawSpark(...a),
+      say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
+  window.PEEK_METRO = metro;
   window.PEEK_RACE = race; // マップと 図かんでも 同じ 絵を つかう
   // ---- 7-6 トゲキングの しろと ドラゴン (js/toge.js)
   const toge = window.PopoToge.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
@@ -542,6 +547,7 @@
     senkan.init(lv); // 2-4 の せんかん (js/senkan.js)
     surf.init(lv); // 2-3 の サーフィン (js/surf.js)
     kouzan.init(lv); // 7-3 の トロッコ (js/kouzan.js)
+    metro.init(lv); // 8-2 の 地下鉄 (js/metro.js)
     race.init(lv); // 8-1 の カーチェイス (js/race.js)
     toge.init(lv); // 7-6 の トゲキングと ドラゴン (js/toge.js)
     sakasa.init(lv); // 7-5 の じゅうりょく (js/sakasa.js)
@@ -3561,6 +3567,7 @@
     for (const lf of L.lifts) {
       lf.t += dt;
       if (lf.axis === "rocketter") { dog.moveLong(lf, dt); continue; }
+      if (lf.axis === "metro") { metro.move(lf, dt); continue; }
       if (lf.axis === "blimp") { dog.moveBlimp(lf, dt); continue; }
       if (lf.axis === "carpet") { senya.moveCarpet(lf, dt); continue; }
       const period = (lf.range * 2) / lf.speed;
@@ -3929,6 +3936,7 @@
           if (L.sakasa) sakasa.update(dt);
           if (L.toge) toge.update(dt);
           if (L.race) race.update(dt);
+          if (L.metro) metro.update(dt);
           if (L.onsen) onsen.update(dt);
           if (L.kichi) kichi.update(dt);
           if (L.obake) obake.update(dt);
@@ -4990,6 +4998,7 @@
     if (L.sakasa) sakasa.hud();
     if (L.toge) toge.hud();
     if (L.race) race.hud();
+    if (L.metro) metro.hud();
     if (L.ride) goro.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
@@ -5054,6 +5063,7 @@
     if (L.sakasa) sakasa.draw();
     if (L.toge) toge.draw();
     if (L.race) race.draw();
+    if (L.metro) metro.draw();
     if (L.onsen) onsen.draw();
     if (L.obake) obake.draw();
     if (L.zudons.length) iseki.draw();
@@ -5108,6 +5118,7 @@
     if (L.funka) funka.front();
     ctx.restore();
     if (L.dark) drawDark();
+    if (L.metro) metro.dark();
     if (L.bake) drawBakeTalk();
   }
 

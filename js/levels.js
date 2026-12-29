@@ -1570,6 +1570,33 @@
     const last = tr.loops.length - 3; b.race = { park: 11, x0: X0, path: RACE_PATH, chase: Math.round(tr.loops[last].x / 16) - 14, end: end + 2 };
   }
 
+  // 8-2: まっくら 地下鉄を 走れ! (js/metro.js)
+  function levelMetro(b) {
+    b.start = { x: 3, y: 8 };
+    // 1. はじめの 駅 → 電車の やね
+    b.ground(0, 20, 10); b.tip(6, 8, ["クレイン軍が 地下鉄を のっとったポ!", "つかまった ポポを たすけてほしいポ!"]); b.row(9, 5, "?P?");
+    for (const [x, y] of [[50, 9], [56, 9], [64, 6], [72, 9], [78, 6], [84, 6], [91, 9], [97, 6]]) b.coins(x, y, 3);
+    // 2. のりつぎの 駅 → 右へ 行く 電車と 左へ 行く モノレール
+    b.ground(104, 118, 10); b.checkpoint(105, 8); b.clouds(110, 7, 4); b.row(107, 5, "P");
+    b.fill(136, 8, 136, 9, T.HARD); b.fill(154, 8, 154, 9, T.HARD); b.clouds(137, 10, 3); b.clouds(155, 10, 3); b.clouds(169, 10, 3); b.coins(135, 5, 3); b.coins(153, 5, 3); b.coins(126, 8, 3); b.coins(144, 8, 4); b.clouds(143, 4, 4); b.coins(161, 8, 4);
+    // 3. 停電の 地下道
+    b.ground(172, 186, 10); b.checkpoint(173, 8); b.row(177, 5, "?P?"); b.tip(180, 8, ["この先は まっくらだポ!", "きいろい レバーを さがすポ!"]);
+    b.ground(187, 202); b.ground(206, 221); b.ground(225, 242); b.ground(246, 276);
+    b.enemy("gumi", 196); b.coins(199, 10, 3); b.row(203, 9, "==="); b.coins(203, 8, 3); b.enemy("kara", 212); b.clouds(213, 9, 4); b.coins(213, 8, 4); b.row(222, 9, "==="); b.coins(222, 8, 3);
+    b.clouds(228, 9, 3); b.clouds(232, 6, 5); b.enemy("gumi", 239); b.row(243, 9, "==="); b.coins(243, 8, 3); b.enemy("gumi", 253); b.coins(256, 10, 4);
+    // 4. あばれ電車から にげろ!
+    b.checkpoint(264); b.row(268, 7, "?P?"); b.sign(274, 11, 1); b.ground(277, 312); b.ground(316, 332); b.ground(336, 400);
+    b.fill(292, 11, 292, 11, T.HARD); b.fill(303, 10, 303, 11, T.HARD); b.fill(325, 11, 325, 11, T.HARD); b.fill(343, 11, 343, 11, T.HARD);
+    b.coins(284, 11, 4); b.coins(291, 8, 3); b.coins(302, 7, 3); b.coins(312, 8, 4); b.coins(319, 11, 3); b.coins(332, 8, 4); b.coins(338, 11, 3);
+    b.clouds(349, 10, 3); b.clouds(352, 8, 3); b.fill(356, 7, 366, 11, T.GROUND); b.coins(359, 5, 5); b.goal(384);
+    b.metro = {
+      train: { x: 21, w: 18, y: 10, to: 86, obs: [["low", 53], ["low", 61], ["post", 69], ["low", 76], ["post", 83], ["low", 90], ["post", 96]] },
+      lines: [{ x0: 119, x1: 172, w: 9, gap: 2, y: 160, v: 64, col: "#4ac06a" }, { x0: 119, x1: 172, w: 7, gap: 5, y: 104, v: -40, col: "#b06ae0" }],
+      rails: [[21, 104], [119, 172]], dark: [184, 262], breakers: [[191, 12], [216, 12], [236, 12], [250, 12]], sparks: [[206, 214, 12, "yellow"], [226, 233, 12, "green"], [252, 260, 12, "yellow"]],
+      cages: [[19, 10], [112, 7], [145, 4], [234, 6], [320, 12]], run: { x0: 281, x1: 356 }, exit: 370,
+    };
+  }
+
   // 7-6: トゲキングの しろと ドラゴン (js/toge.js)。前半は いかだ・間けつせん・じゅうりょくの おさらい
   function levelToge(b) {
     b.start = { x: 3, y: 10 };
@@ -1857,7 +1884,8 @@
     { name: "7-4", title: "NIGHT LAVA SEA", jp: "アイスポポと よるの ようがん海", theme: "yogan", width: 366, time: 400, music: "yogan", world: 7, build: levelYogan },
     { name: "7-5", title: "UPSIDE-DOWN CAVE", jp: "ひっくりかえる! さかさま どうくつ", theme: "sakasa", width: 244, time: 400, music: "sakasa", world: 7, build: levelSakasa },
     { name: "7-6", title: "SPIKE KING", jp: "トゲキングの しろと ドラゴン!", theme: "castle", width: 268, time: 500, music: "castle", world: 7, build: levelToge },
-    { name: "8-1", title: "NEON HIGHWAY", jp: "ネオン ハイウェイ! カーチェイス", theme: "city", width: 560, time: 400, music: "race", world: 8, build: levelRace },
+    { name: "8-1", title: "NEON HIGHWAY", jp: "ネオン ハイウェイ!", theme: "city", width: 560, time: 400, music: "race", world: 8, build: levelRace },
+    { name: "8-2", title: "DARK SUBWAY", jp: "まっくら 地下鉄を 走れ!", theme: "subway", width: 400, time: 400, music: "metro", world: 8, build: levelMetro },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1917,6 +1945,7 @@
       senkan: b.senkan || null, // 2-4 の せんかん
       surf: b.surf || null, // 2-3 の サーフィン
       kouzan: b.kouzan || null, // 7-3 の トロッコ
+      metro: b.metro || null, // 8-2 の 地下鉄
       race: b.race || null, // 8-1 の カーチェイス
       toge: b.toge || null, // 7-6 の トゲキングと ドラゴン
       sakasa: b.sakasa || null, // 7-5 の じゅうりょく

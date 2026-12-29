@@ -526,6 +526,11 @@
         if (h > 1) { R(ctx, x - 4, y - 4 - h, 9, h, "#4ac0d8"); R(ctx, x - 2, y - 4 - h, 4, h, "#b8f4f8"); for (let k = -1; k < 2; k++) ell(ctx, x + k * 5, y - 4 - h, 4, 3, "#ffffff"); }
         else for (let k = 0; k < 3; k++) ell(ctx, x - 4 + k * 4, y - 6 - ((t * 14 + k * 3) % 7), 1, 1, "#c8f8f8");
       }
+      else if (world === 8 && i === 1) { // 8-2: 地下鉄の 入口。中から ポポが のぞく
+        const X = x - 7;
+        R(ctx, X - 14, y - 26, 28, 24, O); R(ctx, X - 13, y - 25, 26, 22, "#8a86a8"); R(ctx, X - 10, y - 17, 20, 14, "#0e0a18"); for (let k = 0; k < 4; k++) R(ctx, X - 9 + k * 2, y - 6 - k * 3, 18 - k * 4, 2, "#5a5678"); R(ctx, X - 13, y - 25, 26, 7, "#3aa858"); R(ctx, X - 13, y - 25, 26, 1, "#8af0a0"); for (const k of [-8, -2, 4]) R(ctx, X + k, y - 23, 4, 3, "#ffffff");
+        const on = Math.sin(t * 2) > -0.3; if (on) { R(ctx, X - 4, y - 14, 3, 4, "#ffe14a"); R(ctx, X + 2, y - 14, 3, 4, "#ffe14a"); } for (const k of [-15, 14]) { R(ctx, X + k, y - 32, 2, 30, O); ell(ctx, X + k + 0.5, y - 33, 3, 3, O); ell(ctx, X + k + 0.5, y - 33, 2, 2, on ? "#6aff8a" : "#2a7a3a"); }
+      }
       else if (world === 8 && i === 0) { // 8-1: ループを 走る 車
         for (let k = 0; k < 44; k++) { const a = k / 44 * Math.PI * 2; ell(ctx, x + Math.sin(a) * 12, y - 17 + Math.cos(a) * 12, 3, 3, O); } for (let k = 0; k < 60; k++) { const a = k / 60 * Math.PI * 2; ell(ctx, x + Math.sin(a) * 12, y - 17 + Math.cos(a) * 12, 1, 1, "#ff5ab0"); R(ctx, x + Math.sin(a) * 10, y - 17 + Math.cos(a) * 10, 1, 1, "#8af4ff"); }
         const a = t * 3; ctx.save(); ctx.translate(Math.round(x + Math.sin(a) * 9), Math.round(y - 17 + Math.cos(a) * 9)); ctx.rotate(-a); ctx.scale(0.6, 0.6); ctx.imageSmoothingEnabled = false; ctx.drawImage(carImg(7), -15, -16); ctx.restore();

@@ -153,6 +153,15 @@
       pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
       lift: "#c0c0c8", liftDark: "#5a5a68",
     },
+    subway: { // 8-2: 地下鉄の トンネルと 駅
+      bands: ["#1a1830", "#201e3a", "#262444", "#201e3a", "#1a1830"],
+      ground: "#5a5878", groundDark: "#34324e", groundLight: "#86849e",
+      top: "#d8dcea", topDark: "#c8a02a", topLight: "#ffffff",
+      brick: "#3a8a9a", brickDark: "#1e4e5e", brickLight: "#8ad8e0",
+      hard: "#8a86a8", hardDark: "#46445e", hardLight: "#c8c4e0",
+      pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
+      lift: "#c0c0c8", liftDark: "#5a5a68",
+    },
     city: { // 8-1: 夕やけと ネオンの ポポシティ
       bands: ["#2e1a56", "#5a2868", "#a03a70", "#de5c54", "#ffa05a"],
       ground: "#4a3a78", groundDark: "#2a2050", groundLight: "#7a66b0",
@@ -775,6 +784,24 @@
     });
   }
 
+  function subwayLayer(k) { // 地下鉄 (0: タイルの かべ・ポスター・まど / 1: 鉄の はしらと 天じょうの ライト)
+    return paint(512, 224, (g, p, r) => {
+      if (k === 0) {
+        r(0, 0, 512, 224, "#2a2a4a"); for (let y = 24, j = 0; y < 184; y += 8, j++) for (let x = -(j % 2) * 8; x < 512; x += 16) { const q = hash(x + 40, y); r(x + 1, y + 1, 14, 6, q > 0.75 ? "#3c4268" : q > 0.4 ? "#363a5e" : "#313556"); r(x + 1, y + 1, 14, 1, "#474d76"); }
+        r(0, 60, 512, 10, "#1a1830"); r(0, 61, 512, 8, "#b84a8a"); r(0, 61, 512, 1, "#ff8ac8"); r(0, 184, 512, 40, "#17162a"); r(0, 184, 512, 2, "#4a4a72");
+        const post = (x, c, f) => { r(x, 88, 52, 70, "#14122a"); r(x + 2, 90, 48, 66, c); f(x + 2, 90); };
+        post(40, "#ffb8d8", (x, y) => { for (let d = -15; d <= 15; d++) { const w = Math.round(Math.sqrt(225 - d * d)); r(x + 24 - w, y + 34 + d, w * 2, 1, "#ff69b4"); } r(x + 17, y + 26, 14, 14, "#ffffff"); r(x + 23, y + 29, 4, 8, "#16121e"); r(x + 15, y + 12, 2, 10, "#7a3ab8"); r(x + 31, y + 12, 2, 10, "#7a3ab8"); r(x + 6, y + 54, 36, 4, "#ffffff"); r(x + 38, y + 4, 3, 44, "#d82a2a"); });
+        post(212, "#c8302a", (x, y) => { r(x + 14, y + 14, 22, 4, "#ffc82a"); r(x + 34, y + 14, 3, 26, "#ffc82a"); r(x + 12, y + 18, 3, 12, "#ffc82a"); r(x + 9, y + 30, 9, 8, "#16121e"); r(x + 6, y + 50, 36, 4, "#ffc82a"); });
+        post(384, "#8ad8f0", (x, y) => { r(x, y + 40, 48, 26, "#f4d890"); r(x, y + 34, 48, 6, "#3a9ac8"); for (let d = -7; d <= 7; d++) { const w = Math.round(Math.sqrt(49 - d * d)); r(x + 36 - w, y + 12 + d, w * 2, 1, "#ffe14a"); } r(x + 12, y + 22, 3, 26, "#8a5a34"); r(x + 4, y + 18, 20, 5, "#4aa84a"); });
+        for (const x of [40, 212, 384]) r(x + 2, 90, 48, 66, "rgba(26,24,54,0.5)"); // ポスターは くらめに
+        for (const x of [128, 300, 470]) { r(x, 84, 26, 40, "#14122a"); r(x + 2, 86, 22, 36, "#0c0a18"); for (let y = 90; y < 120; y += 6) r(x + 3, y, 20, 2, "#3a3a5a"); }
+      } else for (const x of [30, 158, 286, 414]) {
+        r(x, 0, 14, 224, "#0e0c1c"); r(x + 1, 0, 12, 224, "#4a4a6e"); r(x + 1, 0, 3, 224, "#6e6e96"); r(x + 10, 0, 3, 224, "#32324e"); for (let y = 10; y < 220; y += 18) { r(x + 5, y, 2, 2, "#8a8ab0"); } r(x - 5, 26, 24, 6, "#0e0c1c"); r(x - 4, 27, 22, 4, "#5a5a80");
+        r(x + 48, 0, 40, 5, "#0e0c1c"); r(x + 50, 4, 36, 4, "#fffbd8"); r(x + 46, 8, 44, 2, "rgba(255,250,200,0.35)"); for (let d = 0; d < 46; d += 2) r(x + 48 - (d >> 1), 10 + d, 40 + d, 2, "rgba(255,250,200," + (0.09 * (1 - d / 46)).toFixed(3) + ")");
+      }
+    });
+  }
+
   function cityLayer(k) { // ポポシティ (0: あやしい 雲と 夕日 / 1: とおくの 街と つり橋 / 2: ネオンの ビル)
     const h1 = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
     return paint(512, 224, (g, p, r) => {
@@ -1254,6 +1281,9 @@
     } else if (themeName === "kouzan") {
       layers.push({ c: kouzanLayer(0), par: 0.14, y: 0 });
       layers.push({ c: kouzanLayer(1), par: 0.34, y: 0 });
+    } else if (themeName === "subway") {
+      layers.push({ c: subwayLayer(0), par: 0.35, y: 0 });
+      layers.push({ c: subwayLayer(1), par: 0.62, y: 0 });
     } else if (themeName === "city") {
       layers.push({ c: cityLayer(0), par: 0.05, y: 0 });
       layers.push({ c: cityLayer(1), par: 0.14, y: 0 });
