@@ -109,7 +109,7 @@ const ROOT = path.join(__dirname, "..");
     D("ホネウオ", () => { lev("7-2"); G.level.cam = 0; E.onsen("drawFish")({ x: 190, y: 100, row: 90, dir: -1, t: 0.1, a: 0, st: "jump" }); });
     { const yu = (pal, n) => () => { ctx.drawImage(A.popoFrame("idle", "yu" + n, pal), 174, 84, 32, 32); E.onsen("towel")(190, 84); }; D("おんせんの ポポ", yu({ 0: "#7ac8ff", 2: "#3a7ac8" }, "blue")); D("おんせんの ポポ", yu({ 0: "#ffe06a", 2: "#d09a20" }, "yellow")); }
     D("おんせんの グミ", () => { ctx.drawImage(A.buildEnemies(undefined).gumi[0].l, 182, 92); E.onsen("towel")(190, 91); });
-    lev("7-3"); { const kz = window.PEEK.kouzan; G.level.cam = 0; D("トロッコの ポポ", () => { ctx.save(); kz("cart")(190, 118, 0, "#ff69b4", "#ffb0d8", "#c83a80", () => { ctx.drawImage(A.popoFrame("idle"), -16, -42, 32, 32); kz("helmet")(-29); }); ctx.restore(); }); D("トロッコの ボム", () => kz("foeCart")("bomb", 190, 118, 0, 0)); D("トロッコの ハナビー", () => kz("foeCart")("hanabi", 190, 118, 0, 0)); D("こうざんの ゼロワン", () => kz("worker")(184, 118, 0.2, window.PopoChars.img("zeroone", 0, true))); }
+    lev("7-3"); { const kz = window.PEEK.kouzan; G.level.cam = 0; D("トロッコの ポポ", () => { ctx.save(); kz("cart")(190, 118, 0, "#ff69b4", "#ffb0d8", "#c83a80", () => { ctx.drawImage(A.popoFrame("idle"), -16, -42, 32, 32); kz("helmet")(-29); }); ctx.restore(); }); D("トロッコの ボム", () => kz("foeCart")("bomb", 190, 118, 0, 0)); D("トロッコの ハナビー", () => kz("foeCart")("hanabi", 190, 118, 0, 0)); D("こうざんの ゼロワン", () => kz("worker")(196, 118, 0.2, window.PopoChars.img("zeroone", 0, false))); }
 
 
     // ---------------------------------------------------------------- ボス

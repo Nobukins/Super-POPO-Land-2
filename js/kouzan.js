@@ -189,12 +189,12 @@
         const lx = X + 64 + Math.sin(t * 1.6 + k) * 3; ctx.globalAlpha = 0.16 + Math.sin(t * 9 + k * 2) * 0.03; ell(lx, 52, 34, 28, "#ffd070"); ctx.globalAlpha = 1; R(X + 64, 34, 1, 10, O); R(lx - 5, 43, 11, 14, O); R(lx - 4, 46, 9, 9, "#ffe88a"); R(lx - 1, 48, 3, 6, "#ffffff"); R(lx - 4, 44, 9, 2, "#8a90a4"); }
       for (let x = 0; x < W; x++) { const wx = x + cam; if (wx > ex + 6) break; const near = Math.max(0, 1 - (ex - wx) / 60), h = 13 + Math.sin(wx * 0.045) * 4 + hash(wx >> 3) * 7 + (hash(wx >> 5, 3) > 0.8 ? (16 - Math.abs((wx & 31) - 16)) * 1.1 : 0) + near * near * 60; R(x, 0, 1, h + 2, O); R(x, 0, 1, h, "#3a222c"); R(x, h - 3, 1, 3, "#5a3642"); }
       if (ex - cam < W + 40 && ex - cam > -40) for (let y = 0; y < 216; y += 2) { const u = Math.abs(y - 116) / 100, w = 8 + u * u * 30 + hash(y >> 3) * 9, x = ex - cam; R(x - 34, y, 34 + w + 2, 2, O); R(x - 34, y, 34 + w, 2, "#3a222c"); R(x + w - 5, y, 5, 2, "#7a4a4e"); } // でぐちの 岩
-      for (const [x, y] of S.D.work) { const X = x * TILE - cam; if (X < -50 || X > W + 50) continue; const im = window.PopoChars.img("zeroone", Math.floor(t * 5) % 2, true); if (im) worker(X, y * TILE, t + x, im); }
+      for (const [x, y] of S.D.work) { const X = x * TILE - cam; if (X < -50 || X > W + 50) continue; const im = window.PopoChars.img("zeroone", Math.floor(t * 5) % 2, false); if (im) worker(X, y * TILE, t + x, im); }
     }
     function worker(x, y, t, im) { // クレインぐんの ほる 人 (ゼロワン。うしろに いるだけ)
       ctx.globalAlpha = 0.8; ctx.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height + 1)); ctx.globalAlpha = 1; R(x - 7, y - im.height - 2, 14, 5, O); R(x - 6, y - im.height - 1, 12, 3, "#ffc82a");
-      const a = -1.5 + Math.abs(Math.sin(t * 4)) * 1.5; ctx.save(); ctx.translate(Math.round(x + 17), y - 8); ctx.rotate(a); R(-1, -18, 3, 20, O); R(0, -17, 1, 18, "#c88a4a"); for (let k = -8; k < 9; k++) R(k, -19 + k * k * 0.07, 1, 3, k % 3 ? "#c8d0de" : O); ctx.restore();
-      ell(x + 34, y - 3, 7, 6, O); ell(x + 34, y - 3, 6, 5, "#7a5a62"); if (Math.sin(t * 4) ** 2 > 0.9) { R(x + 28, y - 12, 2, 2, "#ffd23a"); R(x + 36, y - 14, 2, 2, "#ffffff"); }
+      const a = 1.5 - Math.abs(Math.sin(t * 4)) * 1.5; ctx.save(); ctx.translate(Math.round(x - 17), y - 8); ctx.rotate(a); R(-1, -18, 3, 20, O); R(0, -17, 1, 18, "#c88a4a"); for (let k = -8; k < 9; k++) R(k, -19 + k * k * 0.07, 1, 3, k % 3 ? "#c8d0de" : O); ctx.restore();
+      ell(x - 34, y - 3, 7, 6, O); ell(x - 34, y - 3, 6, 5, "#7a5a62"); if (Math.sin(t * 4) ** 2 > 0.9) { R(x - 30, y - 12, 2, 2, "#ffd23a"); R(x - 38, y - 14, 2, 2, "#ffffff"); }
     }
     function drawRail(r, cam) { // 木の あしばと レール
       const a = Math.max(r[0][0] * TILE, cam - 4), b = Math.min(r[r.length - 1][0] * TILE, cam + W + 4); if (b <= a) return; const end = r[r.length - 1][0] * TILE;
