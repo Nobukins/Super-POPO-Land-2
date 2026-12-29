@@ -164,7 +164,7 @@
       for (const d of S.drones) drone(d, cam, S); if (S.hide && S.drones.some((d) => Math.abs(d.x - env.player.x) < 260)) A.drawText(ctx, "SAFE", env.player.x + 9 - cam, env.player.y - 24, "#8affa0", { align: "center", outline: O });
     }
     function hud() {
-      const S = env.L.okujo; if (S.says) fn.say(S.says.s, W / 2, H - 22); if (S.alarm > 0 && Math.floor(S.t * 6) % 2) A.drawText(ctx, "ALERT!", W / 2, 34, "#ff5a4a", { align: "center", outline: O });
+      const S = env.L.okujo; if (S.says) { ctx.globalAlpha = 0.72; R(0, H - 27, W, 22, "#1a1030"); ctx.globalAlpha = 1; } if (S.says) fn.say(S.says.s, W / 2, H - 22); if (S.alarm > 0 && Math.floor(S.t * 6) % 2) A.drawText(ctx, "ALERT!", W / 2, 34, "#ff5a4a", { align: "center", outline: O });
       if (S.neon > 0 && S.neon < 1.2) { ctx.globalAlpha = 0.5 * (1 - S.neon / 1.2); R(0, 0, W, H, "#ffb0dc"); ctx.globalAlpha = 1; }
     }
     return { init, move, update, draw, front, hud, tank, drone };
