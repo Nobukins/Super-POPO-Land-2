@@ -267,6 +267,7 @@
     hurry() { seq(["C6", "G5", "C6", "G5", "C6", "G5"], 0.07, "square", 0.2); },
     // ポチッとスイッチの のこり 3・2・1
     pochiTick() { const t = ac.currentTime; tone("square", 880, t, 0.08, 0.2, sfxGain); tone("square", 1320, t + 0.08, 0.06, 0.15, sfxGain); },
+    honk() { const t = ac.currentTime; for (const [d, n] of [[0, 0.1], [0.15, 0.22]]) for (const f of [392, 494]) tone("square", f, t + d, n, 0.1, sfxGain); }, // 車の クラクション
     tick() { tone("square", 1760, ac.currentTime, 0.02, 0.12, sfxGain); },
     shoot() { tone("square", 1200, ac.currentTime, 0.08, 0.14, sfxGain, 500); },
     laser() { tone("sawtooth", 500, ac.currentTime, 0.12, 0.08, sfxGain, 160); },
@@ -785,6 +786,12 @@
       lead: "E5 F5 E5 D#5 E5 . B4 . C5 C#5 C5 B4 C5 . G4 . A4 Bb4 A4 G#4 A4 . E5 . F#5 - D#5 - B4 - - .",
       bass: "E2 E2 E3 E2 E2 E2 E3 E2 C2 C2 C3 C2 C2 C2 C3 C2 A1 A1 A2 A1 A1 A1 A2 A1 B1 B1 B2 B1 B1 B1 B2 B1",
       drums: "k h s h k s s h",
+    },
+    odori: { // 8-4: ネオンの 大通り
+      bpm: 152,
+      lead: "G4 . C5 E5 . G5 E5 C5 D5 - E5 D5 C5 . A4 . G4 . C5 E5 . G5 A5 G5 E5 - D5 C5 D5 - . . A5 . G5 E5 . C5 E5 G5 F5 - E5 D5 E5 . C5 . D5 . D5 E5 F5 . A5 . G5 - F5 D5 C5 - . .",
+      bass: "C2 . C3 G2 C2 . C3 G2 G2 . D3 G2 A2 . E3 A2 C2 . C3 G2 C2 . C3 G2 G2 . D3 G2 G2 . B2 D3 A2 . E3 A2 A2 . E3 A2 F2 . C3 F2 C2 . G2 C3 D2 . A2 D3 D2 . A2 D3 G2 . D3 G2 C2 . G2 B2",
+      drums: "k h s h k h s k",
     },
     okujo: { // 8-3: 夕やけの 屋上
       bpm: 160,

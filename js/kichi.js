@@ -264,7 +264,7 @@
       for (let i = 0; i < 3; i++) { const x = W / 2 - 22 + i * 16; R(x - 1, 43, 12, 8, O); R(x, 44, 10, 6, i < B.hp ? "#ff5a4a" : "#3a3650"); }
       if (B.st === "fire" && B.hp > 1) banner(B.hp === 3 ? "黒い たまを ふんで はねかえすポ!" : "赤い たまは ふめないポ!", 56, "#ffe08a", "#2a2458");
     }
-    return { init, update, drawFar, draw, drawFront, drawHud };
+    return { drawTank, init, update, drawFar, draw, drawFront, drawHud };
   }
   window.PopoKichi = { create };
 })();

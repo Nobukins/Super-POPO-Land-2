@@ -526,6 +526,10 @@
         if (h > 1) { R(ctx, x - 4, y - 4 - h, 9, h, "#4ac0d8"); R(ctx, x - 2, y - 4 - h, 4, h, "#b8f4f8"); for (let k = -1; k < 2; k++) ell(ctx, x + k * 5, y - 4 - h, 4, 3, "#ffffff"); }
         else for (let k = 0; k < 3; k++) ell(ctx, x - 4 + k * 4, y - 6 - ((t * 14 + k * 3) % 7), 1, 1, "#c8f8f8");
       }
+      else if (world === 8 && i === 3) { // 8-4: ポポの バスと 信号
+        R(ctx, x - 19, y - 23, 30, 19, O); R(ctx, x - 18, y - 22, 28, 17, "#ff69b4"); R(ctx, x - 18, y - 22, 28, 2, "#ffc0dc"); R(ctx, x - 18, y - 11, 28, 2, "#ffffff"); for (let k = 0; k < 3; k++) { R(ctx, x - 16 + k * 9, y - 19, 7, 6, O); R(ctx, x - 15 + k * 9, y - 18, 5, 4, "#8ad8f0"); } for (const k of [-12, 4]) { ell(ctx, x + k, y - 4, 3, 3, O); ell(ctx, x + k, y - 4, 1, 1, "#c8ccd8"); }
+        R(ctx, x + 14, y - 16, 2, 14, O); R(ctx, x + 11, y - 32, 8, 17, O); ["#ff4a4a", "#ffd23a", "#5aff8a"].forEach((c, k) => R(ctx, x + 13, y - 30 + k * 5, 4, 4, Math.floor(t) % 3 === k ? c : "#3a3450"));
+      }
       else if (world === 8 && i === 2) { // 8-3: 屋上の 水タンクと ものほし
         for (const k of [-9, 6]) R(ctx, x + k, y - 14, 3, 12, O); R(ctx, x - 11, y - 28, 22, 15, O); R(ctx, x - 10, y - 27, 20, 13, "#9a6444"); for (let k = -7; k < 10; k += 5) R(ctx, x + k, y - 27, 1, 13, "#6a4030"); R(ctx, x - 10, y - 23, 20, 1, "#c8ccd8"); for (let q = 0; q < 7; q++) R(ctx, x - 12 + q * 2, y - 29 - q, 24 - q * 4, 1, q ? "#6a4858" : O);
         const u = t * 1.5 % 1; for (let k = 0; k < 4; k++) ell(ctx, x + 12 + k + u, y - 14 + ((k * 3 + t * 14) % 12), 2, 2, k % 2 ? "#6ac8f8" : "#c8f4ff");

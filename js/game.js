@@ -309,6 +309,12 @@
     fn: { hurt, addScore, stompBounce, tileAt, isSolid: (t) => isSolid(t), CLOUD: T.CLOUD, para: (...a) => yusou.drawParagumi(...a), blimp: (...a) => dog.blimpImg(...a),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   window.PEEK_OKUJO = okujo;
+  // ---- 8-4 大通りを とりかえせ (js/odori.js)
+  const odori = window.PopoOdori.create({ ctx, W, H, A, Snd, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, addScore, tileAt, isSolid: (t) => isSolid(t), bossTalk: (...a) => bossTalk(...a), building: okujo.building, tank: (...a) => kichi.drawTank(...a), car: (...a) => race.car(...a), popo: (...a) => metro.popo(...a),
+      bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#d8408a", false, x),
+      say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
+  window.PEEK_ODORI = odori;
   window.PEEK_METRO = metro;
   window.PEEK_RACE = race; // マップと 図かんでも 同じ 絵を つかう
   // ---- 7-6 トゲキングの しろと ドラゴン (js/toge.js)
@@ -552,6 +558,7 @@
     senkan.init(lv); // 2-4 の せんかん (js/senkan.js)
     surf.init(lv); // 2-3 の サーフィン (js/surf.js)
     kouzan.init(lv); // 7-3 の トロッコ (js/kouzan.js)
+    odori.init(lv); // 8-4 の 大通り (js/odori.js)
     okujo.init(lv); // 8-3 の 屋上と タワー (js/okujo.js)
     metro.init(lv); // 8-2 の 地下鉄 (js/metro.js)
     race.init(lv); // 8-1 の カーチェイス (js/race.js)
@@ -1572,6 +1579,8 @@
     obakeEnd: { name: "おばけフラワー", col: "#c81a4a", up: 50, pages: [["あれれ…? いままで", "なにを していたの…?"], ["まほうを といてくれたんだね。", "ポポ、ありがとう!"], ["あんしんしたら ねむく…", "ふわぁ〜…"]] },
     senkan: { name: "ドッカーンたいしょう", col: "#4a5a88", up: 24, pages: [["ドドーン! われこそは せんかんの", "ドッカーンたいしょうで あるドン!"], ["クレインさまの 海は とおさんドン!", "うちまくって やるドーン!!"]] },
     senkanEnd: { name: "ドッカーンたいしょう", col: "#4a5a88", up: 24, pages: [["ア、アチチ… うちすぎたドン…", "クレインさま〜 ごめんなさいドン〜!!"]] },
+    odoriTank: { name: "タンカー", col: "#4a6a2a", up: 24, pages: [["また おまえで ありますか!", "きちでの うらみ、わすれないで あります!"], ["この 大通りは クレインさまの もの!", "車 1だい とおさないで あります!!"]] },
+    odoriTankEnd: { name: "タンカー", col: "#4a6a2a", up: 40, pages: [["バ、バスは つよいで あります〜…"], ["しんごうは まもるで あります…", "大通りは かえすで あります〜!"]] },
     tankerEnd: { name: "タンカー", col: "#4a6a2a", up: 40, pages: [["じ、じぶんの たまに", "やられたで あります〜…"], ["こうさん! こうさんで あります!", "門を あけるで あります…"]] },
     djEnd: { name: "DJ", col: "#d83a3a", up: 20, pages: [["ま、まいったゼ…", "おまえ、いい リズム してるゼ!"], ["きに いった! 駅まで", "オレさまが のせてやるゼ!"]] },
     metalShip: { name: "クレインぐんの かいしゅうき", col: "#c85a1a", up: 0, above: true, pages: [["メタルポポを かいしゅう する!"], ["クレインさまの きちで なおすのだ。", "おぼえていろ、ポポ!!"]] },
@@ -3573,6 +3582,7 @@
     for (const lf of L.lifts) {
       lf.t += dt;
       if (lf.axis === "rocketter") { dog.moveLong(lf, dt); continue; }
+      if (lf.axis === "odori") { odori.move(lf, dt); continue; }
       if (lf.axis === "okujo") { okujo.move(lf, dt); continue; }
       if (lf.axis === "metro") { metro.move(lf, dt); continue; }
       if (lf.axis === "blimp") { dog.moveBlimp(lf, dt); continue; }
@@ -3945,6 +3955,7 @@
           if (L.race) race.update(dt);
           if (L.metro) metro.update(dt);
           if (L.okujo) okujo.update(dt);
+          if (L.odori) odori.update(dt);
           if (L.onsen) onsen.update(dt);
           if (L.kichi) kichi.update(dt);
           if (L.obake) obake.update(dt);
@@ -5008,6 +5019,7 @@
     if (L.race) race.hud();
     if (L.metro) metro.hud();
     if (L.okujo) okujo.hud();
+    if (L.odori) odori.hud();
     if (L.ride) goro.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
@@ -5042,6 +5054,7 @@
     if (L.metal) metal.back();
     if (L.funka) funka.back();
     if (L.toge) toge.back();
+    if (L.odori) odori.back();
     ctx.save();
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
     if (L.camY) ctx.translate(0, -Math.round(L.camY));
@@ -5074,6 +5087,7 @@
     if (L.race) race.draw();
     if (L.metro) metro.draw();
     if (L.okujo) okujo.draw();
+    if (L.odori) odori.draw();
     if (L.onsen) onsen.draw();
     if (L.obake) obake.draw();
     if (L.zudons.length) iseki.draw();

@@ -1631,6 +1631,29 @@
       tower: { x0: 264, x1: 302, roof: 14, top: 24, floors: [44, 39, 34, 29], in: [265, 283], left: [[24, 26], [29, 41]], ele: [270, 7], gon: [257, 7, 29], x: [271, 7.375], gate, ledges, roofCp: 266, topCp: 265 } };
   }
 
+  // 8-4: のっとられた 大通りを とりかえせ! (js/odori.js)
+  function levelOdori(b) {
+    const blds = [], C = ["#5a2f52", "#46305e", "#6a3a4a", "#3e3464"], N = ["#ff5ab0", "#4ae8f8", "#ffe14a", "#b08aff"];
+    const bld = (x0, x1, top) => { b.fill(x0, top, x1, 13, T.GROUND); blds.push([x0, x1, top, C[blds.length % 4], N[blds.length % 4]]); };
+    const ledge = (x0, x1) => b.fill(x0, 9, x1, 13, T.GROUND);
+    b.start = { x: 3, y: 10 }; b.ground(0, 271);
+    // 1. 車の 屋根に のろう
+    b.tip(6, 10, ["クレイン軍に 大通りを とられたポ!", "みんなを たすけて ネオンを つけるポ!"]); b.row(9, 8, "?P?"); b.fill(14, 11, 15, 11, T.GROUND); b.fill(16, 10, 17, 11, T.GROUND); ledge(18, 23);
+    b.tip(20, 7, ["赤しんごう: 車が 止まる", "青しんごう: 屋根に のるポ!"]); b.coins(27, 5, 4); b.coins(43, 5, 4); b.coins(51, 6, 3);
+    // 2. マンホールの ゆげ
+    ledge(60, 64); b.checkpoint(61, 7); b.tip(68, 10, ["マンホールの ゆげに のると", "たか〜く とべるポ!"]);
+    bld(76, 82, 5); b.coins(77, 4, 4); b.enemy("kara", 88, 11); b.row(86, 8, "?B?"); bld(98, 102, 4); b.coins(98, 3, 4); b.enemy("gumi", 107, 11);
+    // 3. コントロールカーが まざる
+    b.fill(110, 11, 110, 11, T.GROUND); b.fill(111, 10, 111, 11, T.GROUND); ledge(112, 117); b.checkpoint(113, 7); b.tip(115, 7, ["アンテナの 車に のると ドカン!", "すぐ つぎへ とびうつるポ!"]);
+    b.coins(122, 5, 3); b.coins(140, 5, 4); ledge(152, 157); b.checkpoint(153, 7); b.row(155, 5, "P"); b.coins(161, 5, 4); b.coins(176, 3, 4); b.coins(186, 5, 4);
+    ledge(196, 199); b.checkpoint(202, 10); b.enemy("kara", 207, 11); bld(212, 215, 5); b.coins(212, 4, 4); b.row(219, 8, "?P?");
+    // 4. タンカー
+    b.checkpoint(223, 10); b.fill(251, 4, 251, 11, T.HARD); b.goal(262);
+    const shops = []; const nm = ["CAFE", "TOYS", "PIZZA", "MUSIC", "HOTEL", "BOOKS", "GAMES", "CINEMA", "BAKERY", "FLOWER"]; let x = 1, k = 0; while (x < 268) { const w = [6, 7, 6, 8][k % 4]; shops.push([x, w, [104, 128, 92, 116, 136][k % 5], nm[k % 10], k % 6]); x += w + [1, 3, 0, 2][k % 4]; k++; }
+    b.odori = { blds, shops, cuts: [0, 60, 104, 152, 199], cages: [[38, 6], [100, 4], [133, 6], [178, 4], [214, 5]], steams: [[74, 128, 0], [96, 144, 1.2], [174, 120, 0.6], [210, 128, 1.8]],
+      roads: [{ x0: 24, x1: 60, v: 62, cars: [["bus", 62], ["taxi", 50], ["truck", 58], ["taxi", 48], ["bus", 60]] }, { x0: 118, x1: 152, v: 70, cars: [["taxi", 46], ["bus", 52], ["ctrl", 44], ["truck", 56], ["taxi", 46], ["ctrl", 50]] }, { x0: 158, x1: 196, v: 72, cars: [["bus", 50], ["taxi", 46], ["ctrl", 44], ["truck", 50], ["taxi", 46]] }], boss: { x0: 227, btn: 84, gate: 251 } };
+  }
+
   // 7-6: トゲキングの しろと ドラゴン (js/toge.js)。前半は いかだ・間けつせん・じゅうりょくの おさらい
   function levelToge(b) {
     b.start = { x: 3, y: 10 };
@@ -1921,6 +1944,7 @@
     { name: "8-1", title: "NEON HIGHWAY", jp: "ネオン ハイウェイ!", theme: "city", width: 560, time: 400, music: "race", world: 8, build: levelRace },
     { name: "8-2", title: "DARK SUBWAY", jp: "まっくら 地下鉄を 走れ!", theme: "subway", width: 400, time: 400, music: "metro", world: 8, build: levelMetro },
     { name: "8-3", title: "SUNSET ROOFTOPS", jp: "屋上 ダッシュ! ポポタワー", theme: "city", width: 303, rows: 64, time: 500, music: "okujo", world: 8, build: levelOkujo },
+    { name: "8-4", title: "NEON AVENUE", jp: "大通りを とりかえせ!", theme: "city", width: 272, time: 500, music: "odori", world: 8, build: levelOdori },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1980,6 +2004,7 @@
       senkan: b.senkan || null, // 2-4 の せんかん
       surf: b.surf || null, // 2-3 の サーフィン
       kouzan: b.kouzan || null, // 7-3 の トロッコ
+      odori: b.odori || null, // 8-4 の 大通り
       okujo: b.okujo || null, // 8-3 の 屋上と タワー
       metro: b.metro || null, // 8-2 の 地下鉄
       race: b.race || null, // 8-1 の カーチェイス
