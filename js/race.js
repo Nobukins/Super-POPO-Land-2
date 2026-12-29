@@ -1,7 +1,8 @@
 // 8-1 ネオン ハイウェイ! ぐるぐる カーチェイス (湊の えらんだ 案 a)
 //   車は じぶんで すすむ。B: ダッシュ (ゲージを つかう)、A: ジャンプ、←: ブレーキ
 //   ループは スピードが たりないと のぼりきれずに もどってくる。光る パネルで ダッシュ。ダッシュ中は さくを こわせる
-//   クレインぐんの パトロールカー: うしろから 来て「!」の あと たいあたり。ジャンプで よけて 上から ふむ。車の 元気は ハート 3つ
+//   クレインの コントロールカー (湊の アイデア): だれも のっていない。クラッシュテストの マークと アンテナ。うしろから 来て、ふれると ばくはつ!
+//   「!」の あと つっこんでくる。ジャンプで よけるか、上から ふむと こわれて うしろで ばくはつ。車の 元気は ハート 3つ
 // levels.js で b.race = { park, x0, path, chase, end } (マス)。path は 道の 命令 (track を 見てね)
 (() => {
   "use strict";
@@ -32,7 +33,7 @@
 
     function init(lv) {
       const L = env.L, D = lv.race; L.race = null; if (!D) return;
-      const tr = track(D.x0, D.path), S = L.race = { t: 0, D, tr, car: null, parked: { x: D.park * TILE, y: BASE }, cops: [], bits: [], says: null, chase: null, done: false };
+      const tr = track(D.x0, D.path), S = L.race = { t: 0, D, tr, car: null, parked: { x: D.park * TILE, y: BASE }, cops: [], booms: [], says: null, chase: null, done: false };
       S.obs = tr.things.filter((q) => ["taxi", "bar", "bomb"].includes(q.k)).map((q) => ({ k: q.k, x: q.x, v: q.k === "taxi" ? 62 : 0, on: false, dead: false, pop: 0 }));
       S.pads = tr.things.filter((q) => q.k === "pad").map((q) => q.x); S.calls = tr.things.filter((q) => q.k === "cop").map((q) => ({ x: q.x, n: q.n || 1, done: false })); S.hearts = tr.things.filter((q) => q.k === "heart").map((q) => ({ x: q.x, y: BASE - 34 }));
       const cp = env.game.checkpoint; if (cp) { board(cp * TILE + 10, true); for (const c of S.calls) if (c.x < cp * TILE) c.done = true; for (const o of S.obs) if (o.x < cp * TILE + 90) o.dead = true; if (cp > D.chase) S.chase = null; }
@@ -51,7 +52,7 @@
     // updatePlayer の かわり (true = 車に のっている)
     function ride(dt) {
       const L = env.L, S = L.race, p = env.player; if (!S) return false;
-      if (!S.car) { if (!S.done && S.parked && p.x + 9 > S.parked.x - 16 && (p.onGround || p.x + 9 > S.parked.x + 30)) { board(S.parked.x); Snd.play("powerup"); Snd.playMusic(L.music); say("とまれ〜! この まちは クレインさまの ものだ!", 0, 0, 3.2); } else return false; }
+      if (!S.car) { if (!S.done && S.parked && p.x + 9 > S.parked.x - 16 && (p.onGround || p.x + 9 > S.parked.x + 30)) { board(S.parked.x); Snd.play("powerup"); Snd.playMusic(L.music); say("クレイン「この まちは ワタシの ものだ!」", 0, 0, 3.2); } else return false; }
       const c = S.car; if (c.gone) return false; c.t += dt; c.inv = Math.max(0, c.inv - dt); c.pad = Math.max(0, c.pad - dt); c.spin = Math.max(0, c.spin - dt); c.sq = Math.max(0, c.sq - dt); c.py = c.y;
       if (S.done) { // ゴールの 手まえで 車を とめて おりる
         c.v = Math.max(0, c.v - 260 * dt); c.x += c.v * dt; c.y = road(c.x) || BASE; c.ang = 0; place(p, c);
@@ -92,7 +93,7 @@
     function stomp(S, y, score) { const c = S.car; c.vy = Input.held("jump") ? -330 : -250; c.air = true; c.jump = false; c.y = y - 1; Snd.play("stomp"); fn.addScore(score, c.x, y - 20); }
     const falling = (c, y) => c.air && c.vy > 0 && c.py <= y + 9;
     function update(dt) {
-      const L = env.L, S = L.race, c = S.car; S.t += dt; if (L.shake > 0) L.shake -= dt; if (S.says && (S.says.t -= dt) <= 0) S.says = null; if (!c || c.gone || S.done || env.game.mode !== "play") return;
+      const L = env.L, S = L.race, c = S.car; S.t += dt; if (L.shake > 0) L.shake -= dt; if (S.says && (S.says.t -= dt) <= 0) S.says = null; for (const q of S.booms) q.t += dt; S.booms = S.booms.filter((q) => q.t < 0.6); if (!c || c.gone || S.done || env.game.mode !== "play") return;
       for (const o of S.obs) {
         if (o.dead) continue; if (!o.on) { if (o.x < c.x + 300) o.on = true; else continue; } if (o.x < c.x - 220) { o.dead = true; continue; }
         o.x += o.v * dt; o.pop = Math.max(0, o.pop - dt); const y = road(o.x); if (y === null) { o.vy = (o.vy || 0) + G * dt; o.y += o.vy * dt; if (o.y > H + 30) o.dead = true; } else o.y = y;
@@ -102,32 +103,48 @@
         else if (falling(c, o.y - h)) { o.dead = true; stomp(S, o.y - h, 200); spray(o.x, o.y - 8, 8, ["#3a3a5a", "#ffd23a"]); }
         else { o.dead = true; Snd.play("explode"); spray(o.x, o.y - 8, 14, ["#ff7a2a", "#ffd23a", "#4a4a5a"], 160); ouch(S); }
       }
-      for (const q of S.calls) if (!q.done && c.x > q.x) { q.done = true; for (let k = 0; k < q.n; k++) S.cops.push({ x: c.x - 190 - k * 70, y: BASE, v: c.v, st: "chase", t: -k * 1.7, id: k }); Snd.play("siren"); }
+      for (const q of S.calls) if (!q.done && c.x > q.x) { q.done = true; for (let k = 0; k < q.n; k++) S.cops.push({ x: c.x - 190 - k * 70, y: BASE, v: c.v, st: "chase", t: -k * 1.7, id: k }); Snd.play("siren"); say(S.told ? "クレイン「こんどは 2だいだ!」" : "クレイン「いけ! コントロールカー!」", 0, 0, 2.6); S.told = true; }
       for (const o of S.cops) cop(S, o, dt); S.cops = S.cops.filter((o) => !o.dead);
-      if (!S.chase && c.x > S.D.chase * TILE) { S.chase = { x: c.x - 260, y: BASE, t: 0, vy: 0 }; S.cops = []; Snd.play("siren"); say("つかまえろ〜! 3れんぞく ループだと〜!?", 0, 0, 2.6); }
+      if (!S.chase && c.x > S.D.chase * TILE) { S.chase = { n: 3, x: c.x - 260, y: BASE, t: 0, vy: 0 }; S.cops = []; Snd.play("siren"); say("クレイン「コントロールカー、ぜんぶ いけ〜!」", 0, 0, 2.6); }
       if (S.chase) chase(S, dt);
     }
+    function boom(S, x, y, hit) { // ドッカーン! hit: ポポの 車に ふれた
+      const c = S.car; S.booms.push({ x, y: y - 10, t: 0 }); Snd.play("explode"); env.L.shake = hit ? 0.35 : 0.15; spray(x, y - 10, 22, ["#ff7a2a", "#ffd23a", "#ffffff", "#4a4a58"], 210);
+      if (hit && c.inv <= 0) { ouch(S, 0.8); if (!c.gone && !c.loop) { c.air = true; c.jump = false; c.vy = -210; c.y -= 2; } }
+    }
     function cop(S, o, dt) {
-      const c = S.car; o.t += dt; const back = c.x - o.x, wait = S.cops.some((q) => q.id < o.id && ["chase", "warn", "ram"].includes(q.st)); // 2だい目は うしろで まつ
+      const c = S.car; o.t += dt; if (o.st === "broken") { o.v *= 1 - dt * 2; o.x += o.v * dt; const y = road(o.x); if (y !== null) o.y = y; o.ang = Math.sin(o.t * 40) * 0.15; if (o.t > 0.55) { o.dead = true; boom(S, o.x, o.y); } return; } // ふまれて こわれた
+      const back = c.x - o.x, wait = S.cops.some((q) => q.id < o.id && ["chase", "warn", "ram"].includes(q.st)); // 2だい目は うしろで まつ
       if (o.st === "chase") { o.v = c.v + Math.max(-60, Math.min(120, (back - (wait ? 130 : 78)) * 2)); if (!wait && o.t > 1.6 && back < 96 && !c.loop && !S.tr.loops.some((l) => !l.done && l.x > c.x - 30 && l.x - c.x < 260)) { o.st = "warn"; o.t = 0; Snd.play("tick"); } }
       else if (o.st === "warn") { o.v = c.v; o.x += ((c.x - 78) - o.x) * Math.min(1, dt * 6); if (o.t > 0.75) { o.st = "ram"; o.t = 0; o.v = Math.max(150, c.v) + 120; Snd.play("ufo"); } }
       else if (o.st === "ram") { if (o.t > 0.9) { o.st = "front"; o.t = 0; } } else { o.v += (105 - o.v) * Math.min(1, dt * 1.5); if (back > 230) o.dead = true; }
       o.x += o.v * dt; const y = road(o.x); if (o.st === "fall" || y === null) { if (o.st !== "chase" && o.st !== "warn") { o.vy = (o.vy || -40) + G * dt; o.y += o.vy * dt; if (o.y > H + 40) o.dead = true; } else o.y = BASE; } else { o.y = y; o.vy = 0; }
       if (o.dead || c.loop || Math.abs(o.x - c.x) > 29 || c.y < o.y - 17 || c.y > o.y + 14) return;
-      if (falling(c, o.y - 17)) { o.dead = true; stomp(S, o.y - 17, 800); Snd.play("explode"); spray(o.x, o.y - 10, 16, ["#ff7a2a", "#ffd23a", "#4a4a68", "#ff3a3a"], 180); c.gas = Math.min(100, c.gas + 40); }
-      else if (o.st === "ram" || o.st === "front") { ouch(S, 0.75); if (o.x > c.x) o.v = c.v + 60; else { o.v = c.v - 80; o.st = "chase"; o.t = -1.5; } }
+      if (falling(c, o.y - 17)) { o.st = "broken"; o.t = 0; o.v = Math.min(o.v, c.v) * 0.6; stomp(S, o.y - 17, 800); c.gas = Math.min(100, c.gas + 40); }
+      else { o.dead = true; boom(S, o.x, o.y, true); } // ふれたら ばくはつ
     }
-    // さいごの おいかけっこ: 3だいの パトロールカーが うしろから せまってくる
+    // さいごの おいかけっこ: 3だいの コントロールカーが うしろから せまってくる
     function chase(S, dt) {
       const C = S.chase, c = S.car, y = road(C.x); C.t += dt; if (C.out) { C.vy += G * dt; C.y += C.vy * dt; C.x += 90 * dt; return; }
-      const back = c.x - C.x; C.v = Math.max(back > 230 ? 330 : 0, C.t < 1.2 ? 230 : 176); if (c.loop) C.v = Math.min(C.v, 70); if (back > 110 || !c.loop) C.x += C.v * dt; if (y !== null) C.y = y; else if (C.x > (S.D.end - 34) * TILE) { C.out = true; C.vy = -120; say("わあああ〜! みちが ない〜!!", 0, 0, 2.4); Snd.play("kingDown"); fn.addScore(3000, c.x, c.y - 40); }
-      if (back < 30 && !c.loop && !c.air) { ouch(S, 1); c.v = 270; c.pad = 0.8; C.x -= 90; }
+      const back = c.x - C.x; C.v = Math.max(back > 230 ? 330 : 0, C.t < 1.2 ? 230 : 176); if (c.loop) C.v = Math.min(C.v, 70); if (back > 110 || !c.loop) C.x += C.v * dt; if (y !== null) C.y = y; else if (C.x > (S.D.end - 34) * TILE) { C.out = true; C.vy = -120; say("クレイン「なにっ!? みちが ない〜!?」", 0, 0, 2.4); Snd.play("kingDown"); fn.addScore(3000, c.x, c.y - 40); }
+      if (back < 30 && !c.loop && !c.air) { boom(S, C.x, C.y, true); if (c.gone) return; C.n--; C.x -= 48; c.v = 270; c.pad = 0.8; if (C.n < 1) { C.n = 3; C.x = c.x - 270; } }
     }
     const camX = () => { const c = env.L.race.car, l = c.loop, x = l ? l.x + 13 + (c.x - l.x) * 0.25 : c.x; return x - 128 + Math.max(-10, Math.min(34, (c.v - 145) * 0.22)); };
 
     // ---------------------------------------------------------------- え
     let art = {};
-    function carArt(kind) { // 0 ポポの 車 / 1 パトロールカー / 2 タクシー (44 x 20、タイヤの 下が 19)
+    function target(r, x, y, q) { // クラッシュテストの マーク: きいろと くろの 4つわり
+      for (let b = -q - 1; b <= q + 1; b++) for (let a = -q - 1; a <= q + 1; a++) { const d = a * a + b * b; if (d <= (q + 0.4) ** 2) r(x + a, y + b, 1, 1, (a < 0) === (b < 0) ? "#ffd21a" : "#16121e"); else if (d <= (q + 1.4) ** 2) r(x + a, y + b, 1, 1, "#ffffff"); }
+    }
+    function ctrlArt() { // クレインの コントロールカー: まどが なくて、赤い カメラの 目と アンテナ
+      const c = document.createElement("canvas"); c.width = 44; c.height = 22; const g = c.getContext("2d"), r = (x, y, w, h, q) => { g.fillStyle = q; g.fillRect(x, y, w, h); };
+      r(9, 2, 22, 8, O); r(10, 3, 20, 7, "#5a5c74"); r(10, 3, 20, 1, "#9a9cb8"); r(24, 4, 9, 5, O); r(25, 5, 7, 3, "#5a0a14"); r(28, 5, 3, 3, "#ff3a3a"); r(29, 5, 1, 1, "#ffd0d0");
+      r(2, 8, 40, 10, O); r(3, 9, 38, 8, "#e4e6f0"); r(3, 9, 38, 1, "#ffffff"); r(3, 15, 38, 2, "#9a9cb4"); r(3, 13, 38, 1, "#ff5a3a"); r(39, 9, 4, 8, O); for (let q = 0; q < 6; q++) r(40, 10 + q, 2, 1, q % 4 < 2 ? "#ffd21a" : "#16121e"); r(0, 11, 4, 4, O); r(1, 12, 2, 2, "#8a8ca0");
+      for (const x of [10, 33]) { for (let d = -5; d <= 5; d++) { const q = Math.round(Math.sqrt(27 - d * d)); r(x - q, 16 + d, q * 2 + 1, 1, O); } r(x - 2, 14, 5, 5, "#c8ccd8"); r(x - 1, 15, 3, 3, "#7a7e90"); }
+      for (let b = -7; b <= 7; b++) { const q = Math.round(Math.sqrt(56 - b * b)); r(21 - q, 10 + b, q * 2 + 1, 1, O); } target(r, 21, 10, 5); return c;
+    }
+    function carArt(kind) { // 0 ポポの 車 / 1 コントロールカー / 2 タクシー (44 x 20、タイヤの 下が 19)
+      if (kind === 1) return art[1] || (art[1] = ctrlArt());
       if (art[kind]) return art[kind]; const c = document.createElement("canvas"); c.width = 44; c.height = 22; const g = c.getContext("2d"), r = (x, y, w, h, q) => { g.fillStyle = q; g.fillRect(x, y, w, h); };
       const P = [["#ff69b4", "#ffc0dc", "#c83a86"], ["#4a4a68", "#8a8ab0", "#2e2e48"], ["#ffc82a", "#fff0a0", "#c88a1a"]][kind];
       if (kind) { r(10, 1, 22, 9, O); r(11, 2, 20, 8, "#8ad8f0"); r(11, 2, 20, 1, "#d8f8ff"); r(20, 2, 2, 8, O); }
@@ -140,8 +157,13 @@
       ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(ang); if (o.sq > 0) ctx.scale(1.06, 0.9);
       if (o.dash) { const k = env.game.frame % 4; ctx.fillStyle = CYAN; ctx.fillRect(-32 - k * 2, -9, 11 + k * 2, 4); ctx.fillStyle = "#ffffff"; ctx.fillRect(-26 - k, -8, 5 + k, 2); }
       if (!kind && !o.empty) ctx.drawImage(A.popoFrame("idle"), -17, -37, 32, 32);
-      if (kind === 1) { const im = window.PopoChars.img("bomb", 0); ctx.drawImage(im, 0, 0, im.width, im.height, -7, -27, 15, 18); } ctx.drawImage(carArt(kind), -22, -21);
-      if (kind === 1) { const q = Math.floor(env.game.frame / 7) % 2; ctx.fillStyle = q ? "#ff3a3a" : "#4a8aff"; ctx.fillRect(-10, -24, 4, 4); } ctx.restore();
+      ctx.drawImage(carArt(kind), -22, -21);
+      if (kind === 1) { // アンテナ (ゆれる) と でんぱ
+        const f = env.game.frame, w = Math.round(Math.sin(f * 0.25) * 1.4), on = Math.floor(f / (o.hot ? 3 : 10)) % 2; if (!o.broken) { ctx.fillStyle = O; ctx.fillRect(-10, -32, 3, 14); ctx.fillStyle = "#d8dce8"; ctx.fillRect(-9, -31, 1, 13); ctx.fillStyle = O; ctx.fillRect(-11 + w, -36, 5, 5); ctx.fillStyle = on ? "#ff3a3a" : "#8a1a24"; ctx.fillRect(-10 + w, -35, 3, 3);
+          ctx.strokeStyle = on ? "#ff8a7a" : "#ffe14a"; ctx.lineWidth = 1; for (const q of [6, 10]) { ctx.beginPath(); ctx.arc(-8 + w, -33, q, -0.6, 0.6); ctx.stroke(); ctx.beginPath(); ctx.arc(-8 + w, -33, q, Math.PI - 0.6, Math.PI + 0.6); ctx.stroke(); } }
+        else { ctx.fillStyle = "#ffe14a"; for (let k = 0; k < 4; k++) ctx.fillRect(-12 + Math.random() * 10, -28 + Math.random() * 10, 2, 2); ctx.fillStyle = "#d8dce8"; ctx.fillRect(-9, -22, 5, 1); }
+        if (o.hot && on) { ctx.globalAlpha = 0.5; ctx.fillStyle = "#ff3a3a"; ctx.fillRect(-19, -12, 9, 3); ctx.fillRect(9, -12, 8, 3); ctx.globalAlpha = 1; }
+      } ctx.restore();
     }
     const TAU = Math.PI * 2;
     function drawRoad(S, cam) {
@@ -159,8 +181,9 @@
       for (const q of S.tr.things) if (q.k === "sign" && q.x > cam - 40 && q.x < cam + W + 40) { const X = q.x - cam; R(X - 2, BASE - 30, 4, 30, O); R(X - 1, BASE - 30, 2, 30, "#c8c8d8"); R(X - 17, BASE - 46, 34, 18, O); R(X - 16, BASE - 45, 32, 16, Math.floor(t * 4) % 2 ? "#ffe14a" : "#ffb02a"); A.drawText(ctx, "JUMP", X, BASE - 41, "#2a1a40", { align: "center" }); }
       for (const h of S.hearts) if (!h.got) heart(h.x - cam, h.y + Math.sin(t * 4) * 3, true);
       for (const o of S.obs) { if (o.dead || !o.on) { if (o.dead || o.x - cam > W + 40) continue; } const X = o.x - cam, y = o.y || road(o.x) || BASE; if (o.k === "taxi") car(X, y, Math.atan(slope(o.x)), 2, { sq: o.pop }); else if (o.k === "bar") barrier(X, y); else { const im = window.PopoChars.img("dokurobom", Math.floor(t * 4) % 2); ctx.drawImage(im, Math.round(X - im.width / 2), Math.round(y - im.height)); } }
-      for (const o of S.cops) { const X = o.x - cam; car(X, o.y, o.vy ? 0.4 : Math.atan(slope(o.x)), 1, { dash: o.st === "ram" }); if (o.st === "warn" && Math.floor(o.t * 10) % 2 === 0) A.drawText(ctx, "!", Math.max(8, X), o.y - 42, "#ff5a4a", { align: "center", outline: O }); }
-      if (S.chase) for (let k = 0; k < 3; k++) { const q = S.chase, x = q.x - k * 48, y = q.out ? q.y + k * 12 : road(x); if (y !== null && y < H + 40) car(x - cam, y, q.out ? 0.5 + q.t : 0, 1, {}); }
+      for (const o of S.cops) { const X = o.x - cam; car(X, o.y, (o.vy ? 0.4 : Math.atan(slope(o.x))) + (o.ang || 0), 1, { dash: o.st === "ram", hot: o.st === "ram" || o.st === "warn", broken: o.st === "broken" }); if (o.st === "warn" && Math.floor(o.t * 10) % 2 === 0) A.drawText(ctx, "!", Math.max(8, X), o.y - 42, "#ff5a4a", { align: "center", outline: O }); }
+      if (S.chase) for (let k = 0; k < S.chase.n; k++) { const q = S.chase, x = q.x - k * 48, y = q.out ? q.y + k * 12 : road(x); if (y !== null && y < H + 40) car(x - cam, y, q.out ? 0.5 + q.t : 0, 1, { hot: c && c.x - q.x < 90 }); }
+      for (const q of S.booms) { const X = q.x - cam, u = q.t / 0.6, r = 12 + u * 26; if (u < 0.75) { for (let k = 0; k < 8; k++) { const a = k * 0.785 + 0.3; ell(X + Math.cos(a) * r * 0.7, q.y + Math.sin(a) * r * 0.7, 9 * (1 - u) + 3, 9 * (1 - u) + 3, u < 0.3 ? "#ff7a2a" : u < 0.45 ? "#8a4a4a" : "#5a4a62"); } if (u < 0.45) ell(X, q.y, r * 0.7 * (1 - u * 0.5), r * 0.7 * (1 - u * 0.5), "#ffd23a"); if (u < 0.45) ell(X, q.y, r * 0.4 * (1 - u), r * 0.4 * (1 - u), "#ffffff"); } else for (let k = 0; k < 6; k++) { const a = k * 1.05; ell(X + Math.cos(a) * r * 0.8, q.y - 6 + Math.sin(a) * r * 0.7, 4, 4, "#5a4a62"); } }
       if (S.parked) car(S.parked.x - cam, S.parked.y, 0, 0, { empty: true });
       if (S.parked && !S.done && !c) { const q = S.parked.x - cam, b = Math.sin(t * 5) * 2; for (let d = 0; d < 5; d++) R(q - 5 + d, BASE - 42 + d + b, 11 - d * 2, 1, "#ffe14a"); }
       if (c && !c.gone && !(c.inv > 0 && Math.floor(c.inv * 14) % 2)) { if (c.dash || c.loop) for (let k = 1; k < 4; k++) { ctx.globalAlpha = 0.16; R(c.x - cam - 16 - k * 9 * Math.cos(c.ang), c.y - 13 - k * 9 * Math.sin(c.ang), 18, 7, k % 2 ? CYAN : PINK); ctx.globalAlpha = 1; } car(c.x - cam, c.y, c.ang + (c.spin > 0 ? c.spin * 2 * TAU : 0), 0, { dash: c.dash, sq: c.sq }); }

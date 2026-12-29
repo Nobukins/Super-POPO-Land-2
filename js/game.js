@@ -300,6 +300,7 @@
   const race = window.PopoRace.create({ ctx, W, H, A, Input, Snd, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, die, addScore, collectCoins,
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
+  window.PEEK_RACE = race; // マップと 図かんでも 同じ 絵を つかう
   // ---- 7-6 トゲキングの しろと ドラゴン (js/toge.js)
   const toge = window.PopoToge.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, sparkle, addScore, stompBounce, collectCoins, bossTalk: (...a) => bossTalk(...a), bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#d85a24", false, x),

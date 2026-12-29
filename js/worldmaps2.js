@@ -392,9 +392,9 @@
         road(4, O); road(3, "#46328a"); road(1, PINK, 2); road(0, "#8af4ff", -2);
       }
       ctx.drawImage(way, 0, 0); const total = TRACK[TRACK.length - 1][3];
-      for (let k = 0; k < 6; k++) { // ポポシティの 車を パトロールカーが おいかける
+      for (let k = 0; k < 6; k++) { // ポポシティの 車を コントロールカーが おいかける
         const kind = k % 2, d = (t * 90 + (k >> 1) * total / 3 + (kind ? 0 : 32)) % total, p = trackAt(d); ctx.globalAlpha = 0.6; for (let q = 1; q < 7; q++) { const b = trackAt(Math.max(0, d - q * 4)); R(ctx, b[0] + Math.sin(b[2]) * 5, b[1] - Math.cos(b[2]) * 5, 2, 1, kind ? "#ff5a3a" : "#8af4ff"); } ctx.globalAlpha = 1;
-        ctx.save(); ctx.translate(Math.round(p[0]), Math.round(p[1])); ctx.rotate(p[2]); ctx.scale(0.9, 0.9); ctx.imageSmoothingEnabled = false; ctx.drawImage(carImg(kind ? 1 : 7), -15, -18); ctx.restore();
+        ctx.save(); ctx.translate(Math.round(p[0]), Math.round(p[1])); ctx.rotate(p[2]); ctx.scale(0.9, 0.9); ctx.imageSmoothingEnabled = false; if (kind && window.PEEK_RACE) { ctx.scale(0.7, 0.7); window.PEEK_RACE.car(0, 0, 0, 1, {}); } else ctx.drawImage(carImg(7), -15, -18); ctx.restore();
       }
     }
     const glow = (x, y, w, h, c, t) => { ctx.globalAlpha = 0.22 + Math.sin(t * 3 + x) * 0.06; R(ctx, x - 2, y - 2, w + 4, h + 4, c); ctx.globalAlpha = 1; R(ctx, x, y, w, h, c); R(ctx, x, y, w, 1, mix(c, "#ffffff", 0.5)); };
