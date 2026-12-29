@@ -1597,6 +1597,40 @@
     };
   }
 
+  // 8-3: 夕やけの 屋上 ダッシュと ポポタワー (js/okujo.js)
+  function levelOkujo(b) {
+    const N = ["#ff5ab0", "#4ae8f8", "#ffe14a", "#b08aff"], C = ["#5a2f52", "#46305e", "#6a3a4a", "#3e3464"], blds = [], stairs = [];
+    const roof = (x0, x1, top) => { b.fill(x0, top, x1, 63, T.GROUND); blds.push([x0, x1, top, C[blds.length % 4], N[blds.length % 4]]); };
+    const stair = (x, y, dir) => { b.clouds(x, y, 3); stairs.push([x, y, 3, dir]); };
+    b.start = { x: 3, y: 57 }; b.goalRows = 16;
+    // 1. 屋上から 屋上へ、ひじょう階だん
+    roof(0, 13, 59); b.tip(6, 57, ["屋上を とびうつって", "ポポタワーを めざすポ!"]); b.row(9, 54, "?P?"); b.coins(13, 55, 4);
+    roof(16, 25, 57); b.enemy("gumi", 22, 56); b.coins(25, 53, 4); roof(29, 36, 58); b.coins(31, 57, 3);
+    stair(37, 55, 1); stair(34, 52, -1); stair(37, 49, 1); b.coins(34, 51, 3); b.coins(37, 48, 3);
+    // 2. 水タンクの すべり台
+    roof(40, 53, 47); b.checkpoint(41, 45); b.tip(45, 45, ["水タンクを 下から ドン!", "すべり台に なるポ!"]);
+    for (let k = 0; k < 5; k++) b.coins(57 + k * 4, 46 + k * 2, 2);
+    // 3. 光る ドローン
+    roof(78, 92, 56); b.checkpoint(80, 54); b.tip(83, 54, ["光に 見つかると たいへん!", "かんばんの うらは あんぜんポ!"]); b.coins(92, 52, 4); roof(96, 110, 55); b.row(104, 51, "?B?");
+    // 4. ものほし ロープ
+    b.coins(113, 49, 3); b.coins(118, 45, 3); roof(122, 136, 49); b.checkpoint(123, 47); b.row(126, 45, "P");
+    for (let k = 0; k < 6; k++) b.coins(140 + k * 4, 48 + Math.round(k * 1.6), 2);
+    roof(164, 174, 58); b.checkpoint(165, 56); b.enemy("gumi", 172, 57); stair(175, 55, 1); stair(178, 52, -1); stair(175, 49, 1); stair(178, 46, -1); b.coins(178, 51, 3); b.coins(175, 48, 3);
+    // 5. ブリンプで タワーへ
+    roof(182, 201, 44); b.checkpoint(183, 42); b.row(185, 40, "?P?"); b.coins(195, 40, 4); b.coins(212, 41, 4); b.coins(224, 39, 4); b.coins(236, 41, 4);
+    roof(253, 263, 44); b.checkpoint(254, 42); b.row(258, 40, "?P?");
+    // 6. ポポタワー: エレベーター → ゴンドラ → てっぺん
+    b.fill(264, 14, 302, 63, T.GROUND); b.fill(265, 24, 283, 43, 0); b.fill(264, 26, 264, 28, 0); b.fill(264, 41, 264, 43, 0);
+    const ledges = []; for (const y of [39, 34, 29]) for (const [p, q] of [[265, 269], [277, 283]]) { b.fill(p, y, q, y, T.GROUND); ledges.push([p, q, y]); }
+    b.coins(279, 28, 4); b.coins(279, 38, 3); b.coins(279, 33, 3); b.coins(258, 24, 4); b.coins(258, 19, 4); b.checkpoint(265, 27); b.checkpoint(266, 12);
+    const gate = []; for (let y = 4; y < 14; y++) { b.set(279, y, T.HARD); gate.push([279, y]); }
+    b.goalX = 286; b.set(286, 13, T.HARD);
+    b.okujo = { blds, stairs, tanks: [{ x: 50, roof: 47, to: [78, 56] }, { x: 133, roof: 49, to: [164, 58] }], ropes: [[112, 54, 4], [117, 51, 4]],
+      drones: [[89, 84, 91, 56], [103, 98, 109, 55], [194, 188, 200, 44]], signs: [[86, 88, 56, "#ff5ab0"], [100, 102, 55, "#e8703a"], [107, 109, 55, "#ff5ab0"], [191, 193, 44, "#e8703a"], [197, 199, 44, "#ff5ab0"]],
+      paras: [[123, 133, 44, 50, 3], [203, 246, 30, 50, 7.5], [255, 263.9, 14, 29.5, 4.2, true]], blimp: { x0: 202, y: 44, x1: 247.6 },
+      tower: { x0: 264, x1: 302, roof: 14, top: 24, floors: [44, 39, 34, 29], in: [265, 283], left: [[24, 26], [29, 41]], ele: [270, 7], gon: [257, 7, 29], x: [271, 7.375], gate, ledges, roofCp: 266, topCp: 265 } };
+  }
+
   // 7-6: トゲキングの しろと ドラゴン (js/toge.js)。前半は いかだ・間けつせん・じゅうりょくの おさらい
   function levelToge(b) {
     b.start = { x: 3, y: 10 };
@@ -1886,6 +1920,7 @@
     { name: "7-6", title: "SPIKE KING", jp: "トゲキングの しろと ドラゴン!", theme: "castle", width: 268, time: 500, music: "castle", world: 7, build: levelToge },
     { name: "8-1", title: "NEON HIGHWAY", jp: "ネオン ハイウェイ!", theme: "city", width: 560, time: 400, music: "race", world: 8, build: levelRace },
     { name: "8-2", title: "DARK SUBWAY", jp: "まっくら 地下鉄を 走れ!", theme: "subway", width: 400, time: 400, music: "metro", world: 8, build: levelMetro },
+    { name: "8-3", title: "SUNSET ROOFTOPS", jp: "屋上 ダッシュ! ポポタワー", theme: "city", width: 303, rows: 64, time: 500, music: "okujo", world: 8, build: levelOkujo },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1945,6 +1980,7 @@
       senkan: b.senkan || null, // 2-4 の せんかん
       surf: b.surf || null, // 2-3 の サーフィン
       kouzan: b.kouzan || null, // 7-3 の トロッコ
+      okujo: b.okujo || null, // 8-3 の 屋上と タワー
       metro: b.metro || null, // 8-2 の 地下鉄
       race: b.race || null, // 8-1 の カーチェイス
       toge: b.toge || null, // 7-6 の トゲキングと ドラゴン

@@ -115,6 +115,7 @@ const ROOT = path.join(__dirname, "..");
     lev("7-6"); { const to = window.PEEK.toge; G.level.cam = 0; D("ドラゴンの 子 (かり)", () => to("dragon")(188, 104, 0.9, {})); D("トゲキング (まるまり)", () => to("ball")(190, 98, 0.3, false)); D("おこった トゲキング", () => to("king")(190, 122, -1, true)); D("トゲトゲ\nひこうせん", () => { ctx.save(); ctx.translate(190, 105); ctx.scale(0.62, 0.62); to("ship")({ x: 0, y: 22, flash: 0, hp: 40, st: "fight", t: 0 }, 0); ctx.restore(); }); }
     S("ワールド8 のっとられた ポポシティ", "#ff5ab0");
     lev("8-1"); { const rc = window.PEEK_RACE; D("ポポの 車", () => rc.car(190, 118, 0, 0, {})); D("クレインの\nコントロールカー", () => rc.car(190, 118, 0, 1, {})); D("タクシー", () => rc.car(190, 118, 0, 2, {})); D("あばれ電車", () => { ctx.save(); ctx.translate(190, 118); ctx.beginPath(); ctx.rect(-42, -80, 84, 90); ctx.clip(); ctx.translate(40, -190); window.PEEK_METRO.madTrain(0); ctx.restore(); }); }
+    lev("8-3"); D("光る ドローン", () => window.PEEK_OKUJO.drone({ x: 190, y: 74, tx: 190, roof: 118, lit: false }, 0, { hide: false }));
 
 
     // ---------------------------------------------------------------- ボス

@@ -304,6 +304,11 @@
   const metro = window.PopoMetro.create({ ctx, W, H, A, Snd, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, addScore, tileAt, isSolid: (t) => isSolid(t), HARD: T.HARD, get font() { return PRO_FONT; }, spark: (...a) => senkan.drawSpark(...a),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
+  // ---- 8-3 屋上 ダッシュと ポポタワー (js/okujo.js)
+  const okujo = window.PopoOkujo.create({ ctx, W, H, A, Input, Snd, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, addScore, stompBounce, tileAt, isSolid: (t) => isSolid(t), CLOUD: T.CLOUD, para: (...a) => yusou.drawParagumi(...a), blimp: (...a) => dog.blimpImg(...a),
+      say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
+  window.PEEK_OKUJO = okujo;
   window.PEEK_METRO = metro;
   window.PEEK_RACE = race; // マップと 図かんでも 同じ 絵を つかう
   // ---- 7-6 トゲキングの しろと ドラゴン (js/toge.js)
@@ -547,6 +552,7 @@
     senkan.init(lv); // 2-4 の せんかん (js/senkan.js)
     surf.init(lv); // 2-3 の サーフィン (js/surf.js)
     kouzan.init(lv); // 7-3 の トロッコ (js/kouzan.js)
+    okujo.init(lv); // 8-3 の 屋上と タワー (js/okujo.js)
     metro.init(lv); // 8-2 の 地下鉄 (js/metro.js)
     race.init(lv); // 8-1 の カーチェイス (js/race.js)
     toge.init(lv); // 7-6 の トゲキングと ドラゴン (js/toge.js)
@@ -3567,6 +3573,7 @@
     for (const lf of L.lifts) {
       lf.t += dt;
       if (lf.axis === "rocketter") { dog.moveLong(lf, dt); continue; }
+      if (lf.axis === "okujo") { okujo.move(lf, dt); continue; }
       if (lf.axis === "metro") { metro.move(lf, dt); continue; }
       if (lf.axis === "blimp") { dog.moveBlimp(lf, dt); continue; }
       if (lf.axis === "carpet") { senya.moveCarpet(lf, dt); continue; }
@@ -3937,6 +3944,7 @@
           if (L.toge) toge.update(dt);
           if (L.race) race.update(dt);
           if (L.metro) metro.update(dt);
+          if (L.okujo) okujo.update(dt);
           if (L.onsen) onsen.update(dt);
           if (L.kichi) kichi.update(dt);
           if (L.obake) obake.update(dt);
@@ -4999,6 +5007,7 @@
     if (L.toge) toge.hud();
     if (L.race) race.hud();
     if (L.metro) metro.hud();
+    if (L.okujo) okujo.hud();
     if (L.ride) goro.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
@@ -5064,6 +5073,7 @@
     if (L.toge) toge.draw();
     if (L.race) race.draw();
     if (L.metro) metro.draw();
+    if (L.okujo) okujo.draw();
     if (L.onsen) onsen.draw();
     if (L.obake) obake.draw();
     if (L.zudons.length) iseki.draw();
@@ -5096,6 +5106,7 @@
     if (L.yogan) yogan.front();
     if (L.sakasa) sakasa.front();
     if (L.toge) toge.front();
+    if (L.okujo) okujo.front();
     if (L.onsen) onsen.front();
     if (L.world === 6) jungle.drawFront();
     if (L.senya) senya.drawFront();

@@ -432,7 +432,7 @@
     function popoTower(x, y, t) { // ポポの 形の ビル。目が バツじるしに されている
       R(ctx, x - 14, y - 34, 29, 35, O); ell(ctx, x, y - 34, 14, 10, O); ell(ctx, x, y - 34, 13, 9, "#ff69b4"); R(ctx, x - 13, y - 34, 27, 34, "#ff69b4"); R(ctx, x - 13, y - 34, 3, 34, "#ffb0d8"); R(ctx, x + 10, y - 34, 4, 34, "#c83a86");
       for (const d of [-7, 7]) { R(ctx, x + d - 1, y - 53, 3, 12, O); R(ctx, x + d, y - 52, 1, 11, "#ff69b4"); ell(ctx, x + d, y - 53, 3, 3, O); ell(ctx, x + d, y - 53, 2, 2, Math.floor(t * 2) % 2 ? "#9a4ae0" : "#d8a0ff"); }
-      ell(ctx, x, y - 31, 8, 8, O); ell(ctx, x, y - 31, 7, 7, "#ffffff"); for (let k = -4; k <= 4; k++) { R(ctx, x + k - 1, y - 31 + k, 3, 1, "#e02a3a"); R(ctx, x + k - 1, y - 31 - k, 3, 1, "#e02a3a"); }
+      ell(ctx, x, y - 31, 8, 8, O); ell(ctx, x, y - 31, 7, 7, "#ffffff"); if (done >= 3) { R(ctx, x - 1, y - 34, 4, 7, O); ctx.globalAlpha = 0.25 + Math.sin(t * 5) * 0.1; ell(ctx, x, y - 31, 19, 19, "#ff8ac8"); ctx.globalAlpha = 1; } else for (let k = -4; k <= 4; k++) { R(ctx, x + k - 1, y - 31 + k, 3, 1, "#e02a3a"); R(ctx, x + k - 1, y - 31 - k, 3, 1, "#e02a3a"); }
       for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) R(ctx, x - 9 + q * 5, y - 19 + r * 5, 3, 3, hash(q + Math.floor(t * 0.7), r) > 0.4 ? "#ffe8a0" : "#a83a7a");
     }
     function screen(x, y, t) { // のっとられた テレビ: クレインが いばっている
@@ -525,6 +525,10 @@
         ell(ctx, x, y - 3, 8, 3, O); ell(ctx, x, y - 4, 7, 2, "#e8dcd0"); ell(ctx, x, y - 4, 4, 1, "#2a8aa8");
         if (h > 1) { R(ctx, x - 4, y - 4 - h, 9, h, "#4ac0d8"); R(ctx, x - 2, y - 4 - h, 4, h, "#b8f4f8"); for (let k = -1; k < 2; k++) ell(ctx, x + k * 5, y - 4 - h, 4, 3, "#ffffff"); }
         else for (let k = 0; k < 3; k++) ell(ctx, x - 4 + k * 4, y - 6 - ((t * 14 + k * 3) % 7), 1, 1, "#c8f8f8");
+      }
+      else if (world === 8 && i === 2) { // 8-3: 屋上の 水タンクと ものほし
+        for (const k of [-9, 6]) R(ctx, x + k, y - 14, 3, 12, O); R(ctx, x - 11, y - 28, 22, 15, O); R(ctx, x - 10, y - 27, 20, 13, "#9a6444"); for (let k = -7; k < 10; k += 5) R(ctx, x + k, y - 27, 1, 13, "#6a4030"); R(ctx, x - 10, y - 23, 20, 1, "#c8ccd8"); for (let q = 0; q < 7; q++) R(ctx, x - 12 + q * 2, y - 29 - q, 24 - q * 4, 1, q ? "#6a4858" : O);
+        const u = t * 1.5 % 1; for (let k = 0; k < 4; k++) ell(ctx, x + 12 + k + u, y - 14 + ((k * 3 + t * 14) % 12), 2, 2, k % 2 ? "#6ac8f8" : "#c8f4ff");
       }
       else if (world === 8 && i === 1) { // 8-2: 地下鉄の 入口。中から ポポが のぞく
         const X = x - 7;

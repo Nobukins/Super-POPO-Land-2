@@ -179,7 +179,7 @@
         for (let i = 0; i < n; i++) { const x = ((i * gap - cam * sp - t * 6 * (1 + sp)) % len + len) % len - 50, y = y0 + (i * 37 % 17) - 8; ell(ctx, x, y, r * 1.5, r * 0.6, c); ell(ctx, x - 8, y - 7, r, r * 0.4, c2); }
       }
     }
-    return { init, update, draw, back, planeImg, drawPlane, drawParagumi };
+    return { drawParagumi, init, update, draw, back, planeImg, drawPlane, drawParagumi };
   }
   window.PopoYusou = { create };
 })();

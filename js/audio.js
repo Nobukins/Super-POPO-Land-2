@@ -786,6 +786,12 @@
       bass: "E2 E2 E3 E2 E2 E2 E3 E2 C2 C2 C3 C2 C2 C2 C3 C2 A1 A1 A2 A1 A1 A1 A2 A1 B1 B1 B2 B1 B1 B1 B2 B1",
       drums: "k h s h k s s h",
     },
+    okujo: { // 8-3: 夕やけの 屋上
+      bpm: 160,
+      lead: "E5 . G5 A5 . B5 A5 G5 E5 - D5 E5 - . B4 D5 E5 . G5 A5 . C6 B5 A5 B5 - G5 E5 - . . . C5 . E5 G5 . A5 G5 E5 D5 - B4 G4 - . A4 B4 C5 - B4 A4 B4 - D5 F#5 G5 - A5 B5 - . . .",
+      bass: "E2 . B2 E3 . B2 E3 . E2 . B2 E3 . B2 D3 . E2 . B2 E3 . B2 E3 . G2 . D3 G3 . D3 F#3 . C2 . G2 C3 . G2 C3 . G2 . D3 G3 . D3 G3 . A2 . E3 A3 . E3 A3 . B2 . F#3 B3 . A3 F#3 D#3",
+      drums: "k h s h k k s h",
+    },
     metro: { // 8-2: まっくら 地下鉄
       bpm: 148,
       lead: "D4 . D4 F4 . D4 A4 - G4 F4 . D4 C4 - D4 . D4 . D4 F4 . A4 C5 - D5 C5 . A4 G4 - A4 . A#4 - A4 G4 - F4 G4 . A4 - G4 F4 - D4 E4 . F4 E4 D4 . C#4 - E4 A4 . G4 . E4 C#4 - . .",
