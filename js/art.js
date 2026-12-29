@@ -153,6 +153,15 @@
       pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
       lift: "#c0c0c8", liftDark: "#5a5a68",
     },
+    yogan: { // 7-4: ほしぞらの 夜と、赤く ひかる ようがんの 海
+      bands: ["#0e0c2a", "#1a1238", "#301846", "#541e48", "#8a2c3e"],
+      ground: "#5a4a66", groundDark: "#2e2440", groundLight: "#84709a",
+      top: "#8a6a9a", topDark: "#463458", topLight: "#c0a0d0",
+      brick: "#b85a4a", brickDark: "#5a2028", brickLight: "#f09a78",
+      hard: "#6e6480", hardDark: "#383048", hardLight: "#a89cb8",
+      pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
+      lift: "#c0c0c8", liftDark: "#5a5a68",
+    },
     volcano: {
       bands: ["#4a1c3e", "#6e2844", "#96384a", "#c0504a", "#e87a4e"],
       ground: "#7a5a62", groundDark: "#46303e", groundLight: "#a08088",
@@ -748,6 +757,20 @@
     });
   }
 
+  function yoganLayer(k) { // よるの ようがん海 (0: ほしと 月 / 1: とおくの 火山 / 2: ようがんの 海の ひかり)
+    const h1 = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+    return paint(512, 224, (g, p, r) => {
+      if (k === 0) {
+        for (let i = 0; i < 90; i++) { const x = Math.floor(h1(i, 1) * 512), y = Math.floor(h1(i, 2) * 118); r(x, y, 1, 1, i % 3 ? "#8a86c0" : "#ffffff"); if (i % 14 === 0) { r(x - 1, y, 3, 1, "#d8d4ff"); r(x, y - 1, 1, 3, "#d8d4ff"); } }
+        for (let d = -17; d <= 17; d++) { const w = Math.round(Math.sqrt(17 * 17 - d * d)); r(330 - w, 72 + d, w * 2 + 1, 1, "#ffe8b8"); if (d < 14) r(330 - w, 72 + d, Math.max(2, Math.round(w * 0.4)), 1, "#fff8e0"); }
+        for (const [a, b, q] of [[336, 66, 4], [326, 80, 3], [339, 79, 2]]) for (let d = -q; d <= q; d++) { const w = Math.round(Math.sqrt(q * q - d * d)); r(a - w, b + d, w * 2 + 1, 1, "#ecc890"); }
+      } else if (k === 1) {
+        for (const [cx, top, w] of [[90, 92, 86], [250, 122, 60], [400, 104, 78]]) for (let y = top; y < 190; y++) { const u = (y - top) / (190 - top), q = 9 + w * Math.pow(u, 1.35) + h1(y >> 2, cx) * 3; r(Math.round(cx - q), y, Math.round(q * 2), 1, "#1a0c28"); r(Math.round(cx - q), y, 3, 1, "#5a2850"); const s = Math.round(Math.sin(y * 0.16 + cx) * 4); if (u < 0.8) { r(cx + s - 2, y, 5, 1, "#8a2420"); r(cx + s - 1, y, 3, 1, y % 7 < 3 ? "#ffb03a" : "#ff6a24"); } if (y < top + 3) r(cx - 7, y, 15, 1, "#ffb03a"); }
+        for (const [cx, top] of [[90, 92], [400, 104]]) for (let q = 0; q < 6; q++) { const R0 = 7 + q * 2, X = cx + q * 7, Y = top - 7 - q * 8; for (let d = -R0; d <= R0; d++) { const w = Math.round(Math.sqrt(R0 * R0 - d * d)); r(X - w, Math.round(Y + d * 0.7), w * 2, 1, q < 2 ? "#5a2440" : "#3a1c40"); } }
+      } else for (let y = 176; y < 224; y++) { const u = (y - 176) / 48; r(0, y, 512, 1, u < 0.1 ? "#ff8a3a" : u < 0.3 ? "#d8481c" : "#a82c18"); for (let i = 0; i < 9; i++) { const x = Math.floor(h1(i, y) * 512); r(x, y, 6 + Math.floor(h1(y, i) * 16), 1, h1(i, y + 3) > 0.5 ? "#ffb03a" : "#7a1e18"); } }
+    });
+  }
+
   function kouzanLayer(k) { // こうざんの 中 (0: とおい 石の はしらと ようがん / 1: ちかい 岩と ほうせき)
     return paint(512, 224, (g, p, r) => {
       if (!k) for (let i = 0; i < 7; i++) { const x = 20 + i * 73 + (hash(i, 5) % 20), w = 14 + (hash(i, 6) % 14); for (let y = 0; y < 224; y++) { const q = w * (0.55 + 0.75 * Math.pow(Math.abs(y - 112) / 112, 2)); r(Math.round(x - q), y, Math.round(q * 2), 1, "#34182a"); r(Math.round(x - q), y, 3, 1, "#4e2434"); } }
@@ -1181,6 +1204,10 @@
     } else if (themeName === "kouzan") {
       layers.push({ c: kouzanLayer(0), par: 0.14, y: 0 });
       layers.push({ c: kouzanLayer(1), par: 0.34, y: 0 });
+    } else if (themeName === "yogan") {
+      layers.push({ c: yoganLayer(0), par: 0.03, y: 0 });
+      layers.push({ c: yoganLayer(1), par: 0.1, y: 0 });
+      layers.push({ c: yoganLayer(2), par: 0.3, y: 0 });
     } else if (themeName === "volcano") {
       layers.push({ c: volcanoLayer(0), par: 0.12, y: 0 });
       layers.push({ c: volcanoLayer(1), par: 0.26, y: 0 });

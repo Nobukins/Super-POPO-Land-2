@@ -481,6 +481,10 @@
         if (h > 1) { R(ctx, x - 4, y - 4 - h, 9, h, "#4ac0d8"); R(ctx, x - 2, y - 4 - h, 4, h, "#b8f4f8"); for (let k = -1; k < 2; k++) ell(ctx, x + k * 5, y - 4 - h, 4, 3, "#ffffff"); }
         else for (let k = 0; k < 3; k++) ell(ctx, x - 4 + k * 4, y - 6 - ((t * 14 + k * 3) % 7), 1, 1, "#c8f8f8");
       }
+      else if (world === 7 && i === 3) { // 7-4: いかだの 上の アイスポポ
+        const b = Math.sin(t * 2) * 1.5; ell(ctx, x, y - 3, 17, 5, O); ell(ctx, x, y - 3, 16, 4, "#e8481c"); ell(ctx, x - 3, y - 4, 9, 1, "#ffb03a"); R(ctx, x - 9, y - 9 + b, 19, 6, O); R(ctx, x - 8, y - 8 + b, 17, 3, "#a89cb0"); R(ctx, x - 8, y - 5 + b, 17, 1, "#4a4054");
+        ctx.drawImage(A.popoFrame("idle", "ice", { 0: "#9ae4ff", 1: "#1c3a6e", 2: "#4aa8e8", 4: "#d8f8ff", 5: "#3a78c8" }), Math.round(x - 10), Math.round(y - 28 + b), 20, 20); const q = Math.floor(t * 4) % 4; R(ctx, x - 13 + q * 8, y - 26 + (q % 2) * 7, 2, 2, "#ffffff");
+      }
       else if (world === 7 && i === 2) { // 7-3: こうざんの 入口と トロッコ
         for (let k = 0; k < 22; k++) { const w = Math.min(15, 6 + k); R(ctx, x - w - 1, y - 25 + k, w * 2 + 2, 1, O); R(ctx, x - w, y - 25 + k, w * 2, 1, k < 3 ? "#a88890" : "#7a5a62"); } ell(ctx, x, y - 11, 9, 9, "#1a0e16"); R(ctx, x - 9, y - 11, 19, 9, "#1a0e16"); for (const s of [-11, 9]) R(ctx, x + s, y - 17, 3, 15, "#a87848"); R(ctx, x - 12, y - 20, 25, 3, "#c89058"); R(ctx, x - 18, y - 3, 37, 2, "#c8d0de");
         const d = Math.sin(t * 1.6) * 9, j = Math.floor(t * 10) % 2; R(ctx, x + d - 7, y - 13 + j, 15, 8, O); R(ctx, x + d - 6, y - 12 + j, 13, 6, "#ff69b4"); R(ctx, x + d - 6, y - 12 + j, 13, 1, "#ffb0d8"); for (const s of [-4, 3]) { R(ctx, x + d + s - 1, y - 6, 4, 4, O); R(ctx, x + d + s, y - 5, 2, 2, "#e8ecf8"); }

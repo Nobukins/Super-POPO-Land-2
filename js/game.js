@@ -46,7 +46,7 @@
 
   // ------------------------------------------------------------ 共通アセット
   // ステージのテーマで敵の見た目が変わる (毒沼 / 溶岩城)
-  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", surf: "beach", senkan: "beach", obake: "obake", icecave: "snow", yama: "snow", volcano: "lava", onsen: "lava", kouzan: "lava" };
+  const ENEMY_VARIANT = { swamp: "swamp", castle: "lava", snow: "snow", beach: "beach", surf: "beach", senkan: "beach", obake: "obake", icecave: "snow", yama: "snow", volcano: "lava", onsen: "lava", kouzan: "lava", yogan: "lava" };
   const enemyArtSets = {};
   const enemyArtFor = (theme) => {
     const v = ENEMY_VARIANT[theme] || "normal";
@@ -295,6 +295,10 @@
   const kouzan = window.PopoKouzan.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, die, sparkle, addScore, oneUp, collectCoins, sprite: (name) => popoSprite(name), hanabi: (...a) => senkan.drawHanabi(...a), bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#d83a3a", false, x),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
+  // ---- 7-4 よるの ようがん海 (js/yogan.js)
+  const yogan = window.PopoYogan.create({ ctx, W, H, A, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, die, sparkle, addScore, tileAt, LAVA: T.LAVA, bigWave: (...a) => surf.bigWave(...a), bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#c8381a", false, x),
+      big: (s, c, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, W / 2 + a, y + b); ctx.fillStyle = c; ctx.fillText(s, W / 2, y); ctx.textAlign = "left"; } } });
   // ---- 7-2 間けつせんの 谷 (js/onsen.js)
   const onsen = window.PopoOnsen.create({ ctx, W, H, A, Input, Snd, TILE, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, killEnemy, addScore, stompBounce, oneUp, gumi: () => enemyArtFor("normal").gumi[0].l } });
@@ -359,6 +363,8 @@
     return tilesets[theme];
   }
 
+  const PAL_ICE = { 0: "#9ae4ff", 1: "#1c3a6e", 2: "#4aa8e8", 4: "#d8f8ff", 5: "#3a78c8" }; // アイスポポ (全身 水色の 氷)
+  const PAL_ICESHINE = { 0: "#ffffff", 1: "#1c3a6e", 2: "#d8f8ff", 4: "#ffffff", 5: "#3a78c8" };
   const PAL_SHIELD = { 4: "#ffd23a" };
   const PAL_STAR = [
     { 0: "#ffe14a", 2: "#e0a020" },
@@ -521,6 +527,7 @@
     senkan.init(lv); // 2-4 の せんかん (js/senkan.js)
     surf.init(lv); // 2-3 の サーフィン (js/surf.js)
     kouzan.init(lv); // 7-3 の トロッコ (js/kouzan.js)
+    yogan.init(lv); // 7-4 の ようがん海 (js/yogan.js)
     onsen.init(lv); // 7-2 の 間けつせん (js/onsen.js)
     kichi.init(lv); // 6-5 の きち (js/kichi.js)
     obake.init(lv); // 6-6 の おばけフラワー (js/obake.js)
@@ -541,7 +548,7 @@
       x, y, w: PLAYER_W, h: PLAYER_H, vx: 0, vy: 0,
       onGround: false, onLift: null, facing: 1,
       crouch: false, coyote: 0, buffer: 0, jumping: false,
-      shield: false, star: 0, invuln: 0,
+      shield: false, star: 0, invuln: 0, ice: 0,
       animT: 0, landT: 0, hidden: false,
       combo: 0,
     };
@@ -2634,6 +2641,7 @@
     if (p.kickLock > 0 && dir === p.kickFrom) dir = 0;
     if (dir !== 0 && !(p.crouch && p.onGround && Math.abs(p.vx) > PHYS.crawl)) p.facing = dir;
     let maxSpeed = run ? PHYS.run : PHYS.walk;
+    if (p.ice > 0) maxSpeed = run ? 172 : 138; // アイスポポは はやい
     if (p.crouch && p.onGround) maxSpeed = PHYS.crawl;
     if (L.swim) maxSpeed *= 0.75; // 水の中は ゆっくり
     if (p.inSand) maxSpeed *= 0.5; // ながれる すなの 中は のろのろ
@@ -2877,7 +2885,7 @@
 
   function hurt(fromSpike) {
     const p = player;
-    if (p.invuln > 0 || p.star > 0) return;
+    if (p.invuln > 0 || p.star > 0 || p.ice > 0) return;
     if (p.shield) {
       p.shield = false;
       p.invuln = 2;
@@ -2896,7 +2904,7 @@
     player.vx = 0;
     player.vy = fellInPit ? 0 : -420;
     player.shield = false;
-    player.star = 0;
+    player.star = 0; player.ice = 0;
     Snd.stopMusic();
     Snd.play("die");
   }
@@ -3139,8 +3147,9 @@
       if (e.grace > 0) { e.grace -= dt; continue; }
       if (e.type === "yurei" && yureiAlpha(e) < 0.4) continue; // きえている オバケには さわれない
       if (game.mode !== "play" || !overlap(e, p)) continue;
-      if (p.star > 0) {
+      if (p.star > 0 || p.ice > 0) {
         p.combo++;
+        if (p.ice > 0) { Snd.play("kachin"); for (let k = 0; k < 8; k++) sparkle(e.x + Math.random() * e.w, e.y + Math.random() * e.h, k % 2 ? "#ffffff" : "#7ad8ff"); }
         killEnemy(e, Math.sign(e.x - p.x) || 1, true);
         continue;
       }
@@ -3597,6 +3606,7 @@
     if (L.kawa && L.kawa.big && L.kawa.big.state !== "stop") target -= 72; // おおワニカーが 見える ように
     if (L.surf && L.surf.on) target = surf.camX();
     if (L.kouzan && L.kouzan.on) target = kouzan.camX();
+    if (L.yogan && L.yogan.big) target = yogan.camX();
     // 前方向はすぐ追従、戻りはゆっくり
     const want = clampCam(target);
     L.cam += (want - L.cam) * (want > L.cam ? 0.2 : 0.06);
@@ -3869,6 +3879,7 @@
           }
         }
         if (L.tide) updateTide(dt);
+        if (L.yogan) yogan.before(dt);
         updateLifts(dt);
         updatePlayer(dt);
         if (game.mode === "play") {
@@ -3886,6 +3897,7 @@
           if (L.senkan) senkan.update(dt);
           if (L.surf) surf.update(dt);
           if (L.kouzan) kouzan.update(dt);
+          if (L.yogan) yogan.update(dt);
           if (L.onsen) onsen.update(dt);
           if (L.kichi) kichi.update(dt);
           if (L.obake) obake.update(dt);
@@ -4432,7 +4444,7 @@
     }
   }
 
-  function popoSprite(pose) {
+  function popoSprite(pose, shine) {
     const p = player;
     let name = "idle";
     const fast = Math.abs(p.vx) > 125;
@@ -4454,10 +4466,13 @@
       const i = Math.floor(game.frame / 3) % PAL_STAR.length;
       key = "star" + i;
       pal = PAL_STAR[i];
+    } else if (p.ice > 0 && (p.ice > 2.5 || Math.floor(p.ice * 6) % 2)) {
+      key = "ice"; pal = PAL_ICE;
     } else if (p.shield) {
       key = "shield";
       pal = PAL_SHIELD;
     }
+    if (shine) return A.popoFrame(name, "iceshine", PAL_ICESHINE, flip);
     return A.popoFrame(name, key, pal, flip);
   }
 
@@ -4478,6 +4493,7 @@
       ctx.fill();
       ctx.globalAlpha = 1;
     }
+    if (p.ice > 2.5 && p.star <= 0) { yogan.icePopo(img, popoSprite(null, true), x, y, game.frame / 60); return; }
     ctx.drawImage(img, x, y);
   }
 
@@ -4936,6 +4952,7 @@
     if (L.obake) obake.drawHud();
     if (L.surf) surf.hud();
     if (L.kouzan) kouzan.hud();
+    if (L.yogan) yogan.hud();
     if (L.ride) goro.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
@@ -4979,6 +4996,7 @@
     if (L.obake) obake.drawFar();
     if (L.senkan) senkan.drawFar();
     if (L.kouzan) kouzan.drawFar();
+    if (L.yogan) yogan.drawFar();
     if (L.iseki) iseki.drawFar();
     drawDeco();
     drawTiles();
@@ -4993,6 +5011,7 @@
     if (L.senkan) senkan.draw();
     if (L.surf) surf.draw();
     if (L.kouzan) kouzan.draw();
+    if (L.yogan) yogan.draw();
     if (L.onsen) onsen.draw();
     if (L.obake) obake.draw();
     if (L.zudons.length) iseki.draw();
@@ -5022,6 +5041,7 @@
     if (L.senkan) senkan.front();
     if (L.surf) surf.front();
     if (L.kouzan) kouzan.front();
+    if (L.yogan) yogan.front();
     if (L.onsen) onsen.front();
     if (L.world === 6) jungle.drawFront();
     if (L.senya) senya.drawFront();

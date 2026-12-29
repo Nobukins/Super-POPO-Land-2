@@ -1544,6 +1544,39 @@
     b.goal(406);
   }
 
+  // 7-4: アイスポポと よるの ようがん海 (js/yogan.js)
+  function levelYogan(b) {
+    b.start = { x: 3, y: 10 };
+    b.ground(0, 15); b.lava(16, 38);
+    b.tip(6, 10, ["岩の いかだは のっていると", "だんだん しずむポ! いそぐポ!"]);
+    b.row(9, 8, "?P?");
+    // 1: しずむ いかだ
+    b.coins(18, 9, 2); b.coins(23, 8, 2); b.coins(29, 8, 2); b.coins(34, 8, 2);
+    b.ground(39, 43); b.lava(44, 61); b.coins(50, 7, 2); b.coins(56, 7, 2);
+    b.ground(62, 77); b.checkpoint(63); b.row(67, 8, "?B?");
+    b.tip(74, 10, ["ブクブクは メラウオの あいず!", "せなかが もえてて ふめないポ!"]);
+    // 2: メラウオと うごく いかだ
+    b.lava(78, 114); b.coins(80, 8, 2); b.coins(86, 7, 2); b.coins(93, 8, 3); b.coins(101, 8, 2); b.coins(107, 8, 2);
+    b.ground(115, 121); b.row(116, 8, "?S?");
+    b.lava(122, 139); b.coins(124, 8, 2); b.coins(130, 7, 2); b.coins(136, 8, 2);
+    // 3: アイスポポに へんしん!
+    b.ground(140, 158); b.checkpoint(142); b.row(146, 8, "?B?");
+    b.tip(151, 10, ["アイスクリスタルで へんしん!", "8びょう ようがんを 走れるポ!"]);
+    b.lava(159, 217); b.coins(163, 11, 6); b.coins(177, 9, 3); b.coins(190, 11, 5); b.coins(203, 9, 3);
+    for (const [x, y] of [[178, 11], [204, 11]]) b.fill(x, y, x + 1, 13, b.T_HARD);
+    b.enemy("gumi", 229, 11);
+    b.ground(218, 236); b.checkpoint(219); b.row(224, 8, "?P?");
+    b.tip(231, 10, ["ゴゴゴ… 大きな なみの 音だポ!", "こおって → へ にげるポ!"]);
+    // 4: マグマザブーンから にげろ!
+    b.lava(237, 341); b.coins(243, 11, 6); b.coins(257, 8, 2); b.coins(268, 11, 5); b.coins(283, 7, 3); b.coins(299, 11, 6); b.coins(315, 8, 2); b.coins(325, 11, 8);
+    for (const [x, y, w] of [[257, 11, 2], [283, 10, 3], [297, 11, 1], [315, 11, 2]]) b.fill(x, y, x + w - 1, 13, b.T_HARD);
+    b.ground(342, 365); b.goal(351);
+    b.yogan = { rafts: [[17.3], [22.6], [28.1], [33.8], [45.3], [51], [56.8], [79.2], [85], [90, 4.8, 38], [100], [105.8], [111.2], [123.3], [129], [134.8]],
+      fish: [[83.8, 0], [104.6, 1.2], [127.9, 0.4], [133.6, 1.9], [170, 0, 2], [186, 0.8, -2], [198, 1.4, 2], [265, 0, -2], [276, 1, 2], [292, 0.5, -2], [306, 1.5, 2], [322, 0.4, -2], [333, 1.2, 2]],
+      ice: [[156, 9.5], [183, 9.5], [210, 9.5], [234, 9.5], [262, 9.5], [289, 8.5], [320, 9.5]], chase: { from: 237, wake: 238, shore: 342 } };
+    b.onsen = { geysers: [], hot: [], baths: [], fish: [{ x0: 44, x1: 62, row: 12, off: 0 }] };
+  }
+
   // 7-3: トロッコで GO! マグマこうざん (js/kouzan.js)
   function levelKouzan(b) {
     b.start = { x: 3, y: 8 };
@@ -1746,6 +1779,7 @@
     { name: "7-1", title: "ERUPTION ROAD", jp: "ふんか! ようがんの 山みち", theme: "volcano", width: 186, rows: 30, time: 500, music: "funka", world: 7, build: levelFunka },
     { name: "7-2", title: "GEYSER VALLEY", jp: "あちち! 間けつせんの 谷", theme: "onsen", width: 170, rows: 44, time: 500, music: "onsen", world: 7, build: levelOnsen },
     { name: "7-3", title: "MAGMA MINE CART", jp: "トロッコで GO! マグマこうざん", theme: "kouzan", width: 420, time: 400, music: "kouzan", world: 7, build: levelKouzan },
+    { name: "7-4", title: "NIGHT LAVA SEA", jp: "アイスポポと よるの ようがん海", theme: "yogan", width: 366, time: 400, music: "yogan", world: 7, build: levelYogan },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -1805,6 +1839,7 @@
       senkan: b.senkan || null, // 2-4 の せんかん
       surf: b.surf || null, // 2-3 の サーフィン
       kouzan: b.kouzan || null, // 7-3 の トロッコ
+      yogan: b.yogan || null, // 7-4 の ようがん海
       onsen: b.onsen || null, // 7-2 の 間けつせん
       funka: b.funka || null, // 7-1 の ふんか
       kichi: b.kichi || null, // 6-5 の きち

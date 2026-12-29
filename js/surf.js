@@ -187,18 +187,18 @@
       else if (q.type === "gumi") { ctx.drawImage(im, Math.round(x - im.width / 2), Math.round(q.y - 19)); for (let a = -11; a <= 11; a++) { const h = Math.abs(a) > 9 ? 3 : 5; R(x + a, q.y - 5 - (h === 5 ? 1 : 0), 1, h + 2, O); R(x + a, q.y - 4 - (h === 5 ? 1 : 0), 1, h, ((a + 24) >> 2) % 2 ? "#ffffff" : "#ff5a6a"); } }
       else { board(x, q.y - 3, q.ang || 0, "#7ae0c8", "#ffffff"); ctx.drawImage(im, Math.round(x - im.width / 2), Math.round(q.y - 5 - im.height)); R(x - 7, q.y - im.height + 1, 14, 3, O); R(x - 6, q.y - im.height + 1, 5, 2, "#3a3a5a"); R(x + 1, q.y - im.height + 1, 5, 2, "#3a3a5a"); } // サングラス
     }
-    function bigWave(nose, base, t, k, late) { // おおなみ ザブーン (k = 高さ 0〜1)
+    function bigWave(nose, base, t, k, late, M = { sea: ["#3aa8e8", "#2a88d8", "#1e6cc0"], line: "#6acaf8", foam: "#a8dcf8", tip: "#ffffff" }) { // おおなみ ザブーン (k = 高さ 0〜1)
       const h = Math.round(132 * k), top = base - h;
       const edge = (d) => { const u = d / h; return u < 0.16 ? 20 - (u / 0.16 - 0.5) ** 2 * 30 : -14 - Math.sin((u - 0.16) / 0.84 * Math.PI) * 24 + u * u * 34; };
       for (let d = 0; d < h + 24; d++) {
         const e = nose + edge(Math.min(d, h)) + Math.sin(t * 7 + d * 0.13) * 1.5, y = top + d; if (e < -4) continue;
         const back = nose - 170 + (d < 26 ? (26 - d) ** 2 * 0.16 : 0); if (d < 26 && back > e) continue; const L0 = Math.max(-4, d < 26 ? back : -4);
-        R(L0, y, e - L0 + 2, 1, O); R(L0, y, e - L0, 1, d < h * 0.25 ? "#3aa8e8" : d < h * 0.6 ? "#2a88d8" : "#1e6cc0");
-        for (let s = 0; s < 4; s++) { const sx = e - 12 - s * 26 - ((d * 0.5 + t * 60) % 26) * 0.4; if (sx > L0 && (d + s * 9) % 23 < 15) R(sx, y, 4, 1, "#6acaf8"); }
+        R(L0, y, e - L0 + 2, 1, O); R(L0, y, e - L0, 1, M.sea[d < h * 0.25 ? 0 : d < h * 0.6 ? 1 : 2]);
+        for (let s = 0; s < 4; s++) { const sx = e - 12 - s * 26 - ((d * 0.5 + t * 60) % 26) * 0.4; if (sx > L0 && (d + s * 9) % 23 < 15) R(sx, y, 4, 1, M.line); }
       }
-      for (let q = 0; q < 17; q++) { const x = nose + 22 - q * 11, y = top + 4 + Math.max(0, q - 7) ** 2 * 0.35 + Math.sin(t * 8 + q * 1.3) * 2; ell(x, y + 2, 9, 6, "#a8dcf8"); ell(x, y, 8, 6, "#ffffff"); }
-      for (let q = 0; q < 5; q++) ell(nose + 24 - q * 3, top + 8 + q * 5 + Math.sin(t * 9 + q) * 2, 6 - q * 0.7, 5 - q * 0.6, "#ffffff");
-      for (let q = 0; q < 6; q++) ell(nose + 22 - q * 12, base + 2 + Math.sin(t * 10 + q * 2) * 2, 9, 5, "#ffffff");
+      for (let q = 0; q < 17; q++) { const x = nose + 22 - q * 11, y = top + 4 + Math.max(0, q - 7) ** 2 * 0.35 + Math.sin(t * 8 + q * 1.3) * 2; ell(x, y + 2, 9, 6, M.foam); ell(x, y, 8, 6, M.tip); }
+      for (let q = 0; q < 5; q++) ell(nose + 24 - q * 3, top + 8 + q * 5 + Math.sin(t * 9 + q) * 2, 6 - q * 0.7, 5 - q * 0.6, M.tip);
+      for (let q = 0; q < 6; q++) ell(nose + 22 - q * 12, base + 2 + Math.sin(t * 10 + q * 2) * 2, 9, 5, M.tip);
       const fx = nose - 63, fy = top + 56 + Math.sin(t * 3) * 2; // かお
       for (const s of [0, 21]) { ell(fx + s, fy, 9, 11, O); ell(fx + s, fy, 8, 10, "#ffffff"); ell(fx + s + 3, fy + 2, 4, 5, O); R(fx + s + 2, fy - 1, 2, 2, "#ffffff"); for (let q = 0; q < 13; q++) R(fx + s - 7 + q, fy - 12 + (s ? 8 - q * 0.6 : q * 0.6), 2, 4, O); }
     }

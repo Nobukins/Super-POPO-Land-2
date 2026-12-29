@@ -254,6 +254,8 @@
     bukubuku() { for (let i = 0; i < 6; i++) tone("sine", 240 + (i * 97) % 160, ac.currentTime + i * 0.12, 0.08, 0.16, sfxGain, 520); }, // 7-2
     yu() { const t = ac.currentTime; noise(t, 0.5, 0.22, sfxGain, 2600); tone("sine", 260, t, 0.35, 0.22, sfxGain, 1100); },
     gatan() { const t = ac.currentTime; noise(t, 0.03, 0.1, sfxGain, 1500); noise(t + 0.06, 0.03, 0.07, sfxGain, 1100); }, // 7-3 トロッコ
+    koori() { seq(["B6", "E7", "G6", "B6", "E7", "B7"], 0.045, "sine", 0.24); }, // アイスポポに へんしん
+    kachin() { const t = ac.currentTime; tone("square", 2600, t, 0.05, 0.16, sfxGain, 3200); tone("sine", 1900, t + 0.05, 0.22, 0.2, sfxGain, 1500); noise(t, 0.05, 0.12, sfxGain, 5000); }, // カチーン
     achichi() { tone("square", 700, ac.currentTime, 0.07, 0.2, sfxGain, 1300); tone("square", 900, ac.currentTime + 0.08, 0.16, 0.2, sfxGain, 1900); noise(ac.currentTime, 0.12, 0.1, sfxGain, 4000); },
     hone() { for (let i = 0; i < 4; i++) tone("square", 1100 - i * 160, ac.currentTime + i * 0.05, 0.04, 0.16, sfxGain); },
     gogogo() { for (let i = 0; i < 6; i++) { const t = ac.currentTime + i * 0.2; tone("sawtooth", 52 + (i % 2) * 9, t, 0.19, 0.3, sfxGain, 44); noise(t, 0.16, 0.12, sfxGain, 220); } }, // 7-1 の ふんか
@@ -429,6 +431,13 @@
       lead: "D5 . D5 F5 . D5 A5 . G5 F5 . E5 F5 . D5 . C5 . C5 E5 . C5 G5 . F5 E5 . D5 C5 . A4 . A#4 . A#4 D5 . F5 A#5 . A5 G5 . F5 G5 . E5 . A5 - . G5 F5 . E5 . C#5 . E5 G5 F5 E5 C#5 A4",
       bass: "D2 . D3 . D2 . D3 . D2 . D3 . A2 . F2 . C2 . C3 . C2 . C3 . C2 . C3 . G2 . E2 . A#2 . A#3 . A#2 . A#3 . G2 . G3 . G2 . D3 . A2 . A3 . A2 . A3 . A2 . E3 . C#3 . A2 .",
       drums: "k h s h k k s h",
+    },
+    // 7-4 よるの ようがん海: しずかに はじまって、あつく もえる 夜の 曲
+    yogan: {
+      bpm: 152,
+      lead: "E5 - . B4 E5 . G5 . F#5 - . D5 A4 . D5 . E5 - . C5 G4 . C5 . B4 - . . B4 C5 D5 D#5 E5 - . B4 E5 . G5 . A5 - . F#5 D5 . A5 . B5 - A5 G5 F#5 . D#5 . E5 - - . B4 . E5 .",
+      bass: "E2 . B2 E3 . B2 E2 . D2 . A2 D3 . A2 D2 . C2 . G2 C3 . G2 C2 . B1 . F#2 B2 . F#2 B1 . E2 . B2 E3 . B2 E2 . D2 . A2 D3 . A2 D2 . B1 . F#2 B2 . F#2 B2 . E2 . B2 E3 . B2 E2 .",
+      drums: "k . h h s . k h",
     },
     // 7-2 間けつせんの 谷: ポカポカ、はずむ 曲
     onsen: {

@@ -85,7 +85,7 @@
       } else { f.vy += 620 * dt; f.y += f.vy * dt; if (f.t > 4.5) { f.st = "swim"; f.t = 0; f.y = sur; } return; }
       if (env.game.mode !== "play" || (f.st !== "jump" && by < sur - 4)) return;
       if (Math.abs(f.x - mx) < 15 && p.y < f.y + 6 && by > f.y - 6) {
-        if (p.star > 0 || (p.vy > 0 && by - p.vy * dt < f.y + 3)) { f.st = "bones"; f.t = 0; f.vy = -150; Snd.play("hone"); fn.addScore(200, f.x, f.y - 12); if (p.star <= 0) fn.stompBounce(); }
+        if (p.star > 0 || p.ice > 0 || (p.vy > 0 && by - p.vy * dt < f.y + 3)) { f.st = "bones"; f.t = 0; f.vy = -150; Snd.play("hone"); fn.addScore(200, f.x, f.y - 12); if (p.star <= 0) fn.stompBounce(); }
         else fn.hurt();
       }
     }
