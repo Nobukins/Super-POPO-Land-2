@@ -115,10 +115,10 @@
       for (let r = 0; r < 24; r++) { const h = half(r); R(x - h - 1, top + r, h * 2 + 2, 1, O); } R(x - 6, top - 1, 12, 1, O); R(x - 8, top + 24, 16, 1, O);
       for (let r = 0; r < 24; r++) { const h = half(r); for (let q = -h; q < h; q++) {
         const zig = 7 + [0, 1, 2, 1][(q + 40) % 4], wav = 18 + [0, 0, 1, 1, 0, -1][(q + 42) % 6], bow = Math.round((q * q) / 40);
-        let c = r < 4 - bow + 1 ? "#e8384a" : r < zig ? "#ffd23a" : r < wav ? "#fff2d8" : r < 21 + (bow ? 0 : 1) ? "#ffd23a" : "#e8384a";
-        if (r === zig || r === wav) c = O; if (q >= h - 3 && c !== O) c = { "#e8384a": "#a81e3a", "#ffd23a": "#d89a1e", "#fff2d8": "#e0c8a0" }[c]; else if (q === -h + 1 && r > 2 && c !== O) c = "#ffffff";
+        let c = r < 4 - bow + 1 ? "#3a7af0" : r < zig ? "#e8384a" : r < wav ? "#ffffff" : r < 21 + (bow ? 0 : 1) ? "#e8384a" : "#3a7af0"; // 上から 青・赤・白・赤・青 (湊)
+        if (r === zig || r === wav) c = O; if (q >= h - 3 && c !== O) c = { "#e8384a": "#a81e3a", "#3a7af0": "#2450a8", "#ffffff": "#c8d0e0" }[c]; else if (q === -h + 1 && r > 2 && c !== O) c = { "#e8384a": "#ff8a94", "#3a7af0": "#9ac4ff", "#ffffff": "#ffffff" }[c];
         R(x + q, top + r, 1, 1, c); } }
-      for (const s of [-4, 3]) { R(x + s, top + 10, 2, 7, O); R(x + s - 1, top + 11, 4, 5, O); R(x + s, top + 11, 1, 2, "#ffffff"); }
+      for (const s of [-4, 2]) R(x + s, top + 10, 2, 7, O); // 目は 横 2 マスの たて長
       R(x - 4, top - 4, 8, 4, O); R(x - 3, top - 3, 6, 3, "#8a90a4"); R(x - 3, top - 3, 2, 3, "#c8d0de"); // キャップ と どうかせん
       const left = lit || st === "fly" ? 3 : 6; for (let k = 0; k < left; k++) { const fx = Math.round(k * k * 0.16); R(x - 1 + fx, top - 5 - k, 3, 2, O); } for (let k = 0; k < left; k++) R(x + Math.round(k * k * 0.16), top - 5 - k, 1, 1, "#f0e0c0");
       if (lit || st === "fly") { const k = Math.floor(t * 16) % 2; ell(x + 1, top - 10, 3 + k, 3 + k, "#ff7a2a"); ell(x + 1, top - 10, 2, 2, "#ffe86a"); R(x - 4 + k * 8, top - 14, 1, 1, "#ffffff"); R(x + 5 - k * 6, top - 7, 1, 1, "#ffd23a"); }
