@@ -217,12 +217,12 @@
     ctx, W, H, A, Input, Snd,
     fn: {
       town: (cam, t) => sunamachi.scene(cam, t), yusou: () => yusou, // yusou: 5-5 の ムービー
-      isles: (...a) => beachMap.scene(...a), palm: (...a) => beachMap.palm(...a), // ポポ諸島 (8-6 の あと)
+      biru: () => biru, isles: (...a) => beachMap.scene(...a), palm: (...a) => beachMap.palm(...a), // ポポ諸島 (8-6 の あと)
       crown: () => meteorArt.crown, egg: (...a) => drawEgg(...a),
       drawMajirobo: (...a) => drawMajirobo(...a), sayBubble: (...a) => drawSayBubble(...a),
       drawSun: (o) => { const keep = L.sun; L.sun = { fire: [], wiz: null, say: null, flash: 0, heat: 0, ...o }; drawSun(); L.sun = keep; },
       background: (theme, scroll) => {
-        const bg = backgrounds[theme], bh = Math.ceil(H / bg.bands.length);
+        tilesetFor(theme); const bg = backgrounds[theme], bh = Math.ceil(H / bg.bands.length);
         bg.bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * bh, W, bh); });
         for (const l of bg.layers) { const off = Math.floor(scroll * l.par * 2) % l.c.width; for (let x = -off; x < W; x += l.c.width) ctx.drawImage(l.c, x, l.y); }
       },
@@ -333,7 +333,7 @@
   window.PEEK_KOJO = kojo;
   // ---- 8-6 クレインビルの けっせん (js/biru.js)
   const biru = window.PopoBiru.create({ ctx, W, H, A, Snd, get game() { return game; }, get L() { return L; }, get player() { return player; },
-    fn: { hurt, addScore, berry: (x, y) => spawnItem("berry", x, y), bossTalk: (...a) => bossTalk(...a), majirobo: (...a) => drawMajirobo(...a),
+    fn: { hurt, addScore, berry: (x, y) => spawnItem("berry", x, y), craneEnd: () => { game.checkpoint = null; const k = worldLocal(8, game.levelIndex); maps2[8].clear(k); startBiruEnd(k); }, bossTalk: (...a) => bossTalk(...a), majirobo: (...a) => drawMajirobo(...a),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   window.PEEK_BIRU = biru;
   // ---- 海の なかま: タコツボ グミ・ウツボ・プロペットン (js/umi.js)
@@ -1629,7 +1629,6 @@
     rushMagma: { name: "マグマドン", col: "#c83a14", up: 20, pages: [["アッチッチ! オレさまは", "火山から きた マグマドンだマグ!"], ["ふめるものなら ふんでみろ!", "み、水だけは やめろマグ…"]] },
     rushWiz: { name: "マジロボ", col: "#8a3ad8", up: 20, pages: [["ケケケ! ポポめ、", "とうとう ここまで 来たか!"], ["ひっさつ! ぶんしんの 術!", "本物が わかるかな〜?"]] },
     rushCrane: { name: "クレイン", col: "#c82a2a", up: 20, pages: [["ポポめ… よくぞ ここまで", "のぼってきたな!"], ["ポポランドは ぜんぶ", "この クレインさまの ものだ!!"], ["わが 鉄球で", "ペッチャンコに してくれる!!"]] },
-    rushCraneEnd: { name: "クレイン", col: "#c82a2a", up: 20, pages: [["バ、バカな〜!", "この クレインさまが〜!!"], ["おぼえていろ ポポ!", "まだ 「あいつ」が いるのだ〜!!"]] },
     odoriTankEnd: { name: "タンカー", col: "#4a6a2a", up: 40, pages: [["バ、バスは つよいで あります〜…"], ["しんごうは まもるで あります…", "大通りは かえすで あります〜!"]] },
     tankerEnd: { name: "タンカー", col: "#4a6a2a", up: 40, pages: [["じ、じぶんの たまに", "やられたで あります〜…"], ["こうさん! こうさんで あります!", "門を あけるで あります…"]] },
     djEnd: { name: "DJ", col: "#d83a3a", up: 20, pages: [["ま、まいったゼ…", "おまえ、いい リズム してるゼ!"], ["きに いった! 駅まで", "オレさまが のせてやるゼ!"]] },
@@ -3882,7 +3881,6 @@
           const k = worldLocal(L.world, game.levelIndex);
           maps2[L.world].clear(k);
           if (L.obake) startObakeEnd(k);
-          else if (L.biru) startBiruEnd(k);
           else {
             openWorld(L.world, k);
             maps2[L.world].advance(); // つぎの 点へ あるいていく

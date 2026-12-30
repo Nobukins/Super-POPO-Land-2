@@ -70,6 +70,14 @@
     ],
     // 8-6 の あと (湊の アイデア): 王かん・パーツ・タマゴを 合わせて、キングメテオ2が ポポ諸島の まん中に 復活する
     biruEnd: [
+      { scene: "roof", music: "kessen", beats: [ // クレインが ポポに たおされた ところから
+        { dur: 0.7 },
+        { dur: 1.7, hush: true, snd: ["kingStomp", "explode"] },
+        { dur: 3, snd: ["explode"], say: ["crane", "クレイン", "バ、バカな〜!!", "この クレインさまが〜!!"] },
+        { dur: 3.2, say: ["crane", "クレイン", "おぼえていろ ポポ!", "まだ おわりでは ないぞ〜!!"] },
+        { dur: 2.4, snd: ["dokkan", "ufo"] },
+        { dur: 3.4, snd: ["clear"], say: ["popo", "ポポ", "やったポ!!", "ポポシティを とりかえしたポ〜!"] },
+      ] },
       { scene: "lair", music: "kichi", beats: [
         { dur: 1.6 },
         { dur: 3.2, say: ["wiz", "マジロボ", "ク、クレインさま〜!", "ビルを とられました〜!"] },
@@ -215,6 +223,19 @@
     const CX = 208, CY = 140; // ポポ諸島の まん中の 海
 
     const SCENE = {
+      // クレインビルの 屋上: さいごの ひとふみ → クレインは 空へ にげる
+      roof() {
+        const F = 176, X = 268, j = bi === 1 ? Math.round(Math.sin(t * 60) * 4 * Math.max(0, 1 - bt)) : 0, bi0 = fn.biru(); ctx.save(); ctx.translate(j, 0); fn.background("city", 0);
+        ctx.save(); ctx.translate(0, F - 192); bi0.fence(0); ctx.restore(); R(-8, F, W + 16, H - F, "#3a3458"); R(-8, F, W + 16, 3, O); R(-8, F + 1, W + 16, 2, "#c8ccd8"); for (let k = 0; k < 13; k++) R(k * 32, F + 8, 16, 4, "#ffc82a");
+        const hit = bi > 0, fly = bi === 4 ? bt : bi > 4 ? 9 : 0, sq = bi === 1 ? Math.max(0, 0.25 - bt) * 0.7 : 0;
+        if (fly < 2) { const z = 1 - Math.min(0.75, fly * 0.42), cx = X + fly * 34 + (hit && !fly ? Math.sin(t * 40) * 1.5 : 0), cy = F - fly * fly * 48; ctx.save(); ctx.translate(cx, cy); ctx.scale(z, z * (1 - sq)); ctx.translate(-cx, -cy); bi0.crane({ st: fly ? "fly" : "" }, { x: cx, y: cy, side: 1, st: hit ? "lose" : "", sw: { x: cx - 74, y: cy - (hit ? 18 : 70) } }, 0, t); ctx.restore(); }
+        else if (fly < 2.4) { const q = Math.round(7 * Math.sin((fly - 2) * 7.8)); R(336 - q, 30, q * 2 + 1, 1, "#ffffff"); R(336, 30 - q, 1, q * 2 + 1, "#ffffff"); R(334, 28, 5, 5, "#fff6a0"); }
+        if (hit && fly < 1.4) for (let k = 0; k < 7; k++) { const q = (t * 1.1 + k / 7) % 1, r = (bi === 1 ? 13 : 6) * (0.4 + q), ex = X + fly * 34 + ((k * 47) % 60) - 30, ey = F - fly * fly * 48 - ((k * 31) % 90) - q * 14; ctx.globalAlpha = 1 - q; ctx.fillStyle = bi === 1 || fly ? "#ff8a2a" : "#6a6a80"; ctx.beginPath(); ctx.arc(ex, ey, r, 0, 7); ctx.fill(); if (bi === 1) { ctx.fillStyle = "#ffe14a"; ctx.beginPath(); ctx.arc(ex, ey, r * 0.6, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+        let px = X - 16, py = -34 + 92 * Math.pow(Math.min(1, bt / 0.7), 2), pose = "jump"; if (hit) { const q = bi > 1 ? 1 : Math.min(1, bt / 0.9); px = X - 16 - 168 * q; py = 58 + 86 * q - Math.sin(q * 3.14) * 46; if (q >= 1) pose = "idle"; } if (bi === 5) { const h = Math.abs(Math.sin(t * 8)) * 16; py -= h; pose = h > 3 ? "jump" : "idle"; }
+        popo(pose, px, py); ctx.restore(); if (bi === 1 && bt < 0.25) R(0, 0, W, H, `rgba(255,255,255,${1 - bt * 4})`);
+        if (bi === 5) { for (let k = 0; k < 40; k++) R((k * 53 + Math.sin(t * 2 + k) * 8) % W, (k * 37 + t * 60) % 176, 3, 4, ["#ff69b4", "#ffe14a", "#5affc8", "#6ab8ff"][k % 4]); A.drawText(ctx, "WORLD 8 CLEAR!", W / 2, 40, "#ffe14a", { align: "center", outline: O, scale: 2 }); }
+        return { crane: [X - 20, 56, false], popo: [100, 104, false] };
+      },
       lair() {
         secret(3, true);
         const inn = Math.min(1, st / 1.2), wx = W + 40 - 200 * inn, wy = 66 + Math.sin(t * 5) * 4 + (talking("wiz") ? Math.sin(t * 40) * 1.5 : 0);

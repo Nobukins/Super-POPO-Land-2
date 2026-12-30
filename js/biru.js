@@ -36,7 +36,7 @@
       if (S.st === "fight") { if (B.pause > 0) { B.pause -= dt; } BOSS[S.ph](S, B, dt, p, x0); shots(S, dt, p, x0); return; }
       if (S.st === "dead") { S.shots = []; S.lift.y = -999; if (Math.floor(S.u * 6) !== Math.floor((S.u - dt) * 6)) boom(B.x + rnd(60), B.y + rnd(40)); if (S.u > 1.5) { S.B = null; Snd.play("clear"); fn.addScore(3000, x0 + 190, 110); for (let k = 0; k < 5; k++) spray(x0 + 60 + k * 66, 60, 8, ["#ffe14a", "#fff6b0", "#ff69b4"], 60, 80);
         if (S.ph < 4) { S.ph++; saved = S.ph; ride(); } } return; }
-      if (S.st === "fly") { B.y -= (40 + S.u * 160) * dt; B.x += Math.sin(S.u * 5) * 40 * dt; if (Math.floor(S.u * 12) !== Math.floor((S.u - dt) * 12)) spray(B.x, B.y + 6, 3, FIRE, -80, 60); if (S.u > 2.6) { S.B = null; go("open"); L.bossLock = null; for (let y = 0; y < 12; y++) L.tiles[y * L.cols + S.D.gate] = 0; Snd.play("powerup"); say("やったポ! ポポシティを とりかえしたポ!!", 5); Snd.stopMusic(); Snd.playMusic("biru"); } }
+      if (S.st === "end") { if (Math.floor(S.u * 9) !== Math.floor((S.u - dt) * 9)) boom(B.x + rnd(60), FL - 20 - Math.random() * 80); if (S.u > 0.8) { S.st = "over"; saved = 0; fn.craneEnd(); } } // つづきは ムービー (js/movie.js の biruEnd)
     }
     function ride() { const L = env.L, S = L.biru, x0 = S.D.x0 * TILE; S.st = "ride"; S.u = 0; S.shots = []; Snd.stopMusic(); Snd.playMusic("biru"); if (!env.player.shield) fn.berry(x0 + 184, 176); say(S.ph ? (S.ph === 4 ? "つぎは 屋上… クレインが いるポ!" : "エレベーターで 上へ! つぎは " + NAMES[S.ph] + " だポ!") : "クレインビルに とつげきだポ!!", 2.6); }
     function spawn(S, x0) { S.B = [{ x: x0 + 310, y: -40, w: 66, dir: -1, st: "walk" }, { x: x0 + 192, y: -60 }, { x: x0 + 300, y: FL + 60, st: "live", side: 1 }, { x: x0 + 300, y: -40, st: "hide" }, { x: x0 + 320, y: -110, st: "idle", side: 1 }][S.ph]; Object.assign(S.B, { hp: HP[S.ph], t: 0, vy: 0, a: 0, n: 0 }); Snd.stopMusic(); }
@@ -114,7 +114,7 @@
         else if (B.st === "hop") { const k = Math.min(1, B.t / 0.9); B.x = B.fx + (x0 + 192 + B.side * 134 - B.fx) * k; B.y = FL - Math.sin(k * Math.PI) * 66; q.x = B.x - B.side * 50; q.y = B.y - 130; if (k >= 1) { L.shake = 0.5; Snd.play("kingLand"); spray(B.x, FL - 3, 16, STONE, 100, 260); go("idle"); if (B.hp === 2) say("クレイン「ぬぬぬ… ほんきを 出すぞ!!」", 2.6); } }
         const ride = B.st === "rest" || B.st === "lift"; lf.dx = q.x - ox; lf.dy = q.y - oy; if (!ride) { if (p.onLift === lf) p.onLift = null; lf.y = -999; lf.w = 0; lf.dx = lf.dy = 0; } else { const was = lf.y > -900; lf.x = q.x - 15; lf.w = 30; lf.y = q.y - 17; if (!was) lf.dx = lf.dy = 0; }
         const L0 = q.x - 15, T0 = q.y - 15; if (hit(p, L0, T0, 30, 31) && p.onLift !== lf) { if (B.st === "fall" || B.st === "sweep") ouch(S); else if (ride && p.y + p.h > lf.y + 9) p.x = cx < q.x ? q.x - 15 - p.w : q.x + 15; }
-        if (B.st !== "hop" && hit(p, B.x - 23, RF, 46, 86)) { if (onTop(p, RF, 20)) { if (!damage(S, B, B.x, RF)) { B.side *= -1; B.fx = B.x; B.yell = false; go("hop"); } else { S.st = "talk2"; S.u = 0; B.x = clamp(B.x, x0 + 60, x0 + 320); B.y = FL; lf.y = -999; S.shots = []; B.st = "lose"; fn.bossTalk("rushCraneEnd", { x: B.x - 30, w: 60, y: 100, h: 40 }, () => { S.st = "fly"; S.u = 0; Snd.play("dokkan"); boom(B.x, FL - 30); }); } } else p.x = cx < B.x ? B.x - 23 - p.w : B.x + 23; }
+        if (B.st !== "hop" && hit(p, B.x - 23, RF, 46, 86)) { if (onTop(p, RF, 20)) { if (!damage(S, B, B.x, RF)) { B.side *= -1; B.fx = B.x; B.yell = false; go("hop"); } else { S.st = "end"; S.u = 0; B.x = clamp(B.x, x0 + 60, x0 + 320); B.y = FL; lf.y = -999; S.shots = []; B.st = "lose"; } } else p.x = cx < B.x ? B.x - 23 - p.w : B.x + 23; }
       },
     ];
     function shots(S, dt, p, x0) {
@@ -149,7 +149,7 @@
     let cr = null;
     function crane(S, B, cam, t) { // クレイン (スケッチの 絵を 2ばい) と うごく うで・鉄球
       const im = cr || (cr = window.PopoChars.img("crane", 0)), x = Math.round(B.x - cam), y = Math.round(B.y), s = B.side || 1, q = B.sw, sh = B.st === "aim" || B.st === "lose" ? Math.round(rnd(2)) : 0; ctx.imageSmoothingEnabled = false;
-      if (q && B.st !== "lose" && S.st !== "fly") { const tx = q.x - cam, ty = Math.max(6, Math.min(q.y - 40, y - 150)), bx = x - s * 18, by = y - 66; for (let k = 0; k <= 40; k++) { const X = bx + (tx - bx) * k / 40, Y = by + (ty - by) * k / 40; R(X - 5, Y - 5, 11, 11, O); } for (let k = 0; k <= 40; k++) { const X = bx + (tx - bx) * k / 40, Y = by + (ty - by) * k / 40; R(X - 3, Y - 3, 7, 7, k % 8 < 5 ? "#ffc82a" : "#241c30"); } for (let Y = ty + 6; Y < q.y - 15; Y += 7) { ell(tx, Y, 2, 2, O); R(tx - 1, Y - 1, 2, 2, "#c8ccd8"); } ctx.save(); ctx.translate(Math.round(tx), Math.round(q.y)); if (s < 0) ctx.scale(-1, 1); ctx.drawImage(im, 0, 34, 17, 17, -17, -17, 34, 34); ctx.restore(); }
+      if (q) { const tx = q.x - cam, ty = Math.max(6, Math.min(q.y - 40, y - 150)), bx = x - s * 18, by = y - 66; for (let k = 0; k <= 40; k++) { const X = bx + (tx - bx) * k / 40, Y = by + (ty - by) * k / 40; R(X - 5, Y - 5, 11, 11, O); } for (let k = 0; k <= 40; k++) { const X = bx + (tx - bx) * k / 40, Y = by + (ty - by) * k / 40; R(X - 3, Y - 3, 7, 7, k % 8 < 5 ? "#ffc82a" : "#241c30"); } for (let Y = ty + 6; Y < q.y - 15; Y += 7) { ell(tx, Y, 2, 2, O); R(tx - 1, Y - 1, 2, 2, "#c8ccd8"); } ctx.save(); ctx.translate(Math.round(tx), Math.round(q.y)); if (s < 0) ctx.scale(-1, 1); ctx.drawImage(im, 0, 34, 17, 17, -17, -17, 34, 34); ctx.restore(); }
       ctx.save(); ctx.translate(x + sh, y); if (s < 0) ctx.scale(-1, 1); ctx.drawImage(im, 33, 5, 23, 52, -23, -104, 46, 104); ctx.restore(); if (S.st === "fly") { const f = Math.floor(t * 16) % 2; for (const k of [-10, 10]) { R(x + k - 5, y, 10, 14 + f * 6, "#ff7a2a"); R(x + k - 3, y, 6, 9 + f * 5, "#ffe14a"); } }
     }
 
@@ -188,7 +188,7 @@
       const S = env.L.biru, B = S.B; if (B && S.st === "fight") { const n = HP[S.ph]; for (let k = 0; k < n; k++) { const x = W / 2 - (n - 1) * 8 + k * 16; ell(x, 45, 5, 5, O); ell(x, 45, 4, 4, k < B.hp ? "#ff4a5a" : "#3a3450"); if (k < B.hp) R(x - 2, 42, 2, 2, "#ffc0c8"); } }
       if (S.says) { ctx.globalAlpha = 0.72; R(0, H - 27, W, 22, "#1a1030"); ctx.globalAlpha = 1; fn.say(S.says.s, W / 2, H - 22); }
     }
-    return { init, move, update, back, draw, hud, karaKing, hand, magma };
+    return { init, move, update, back, draw, hud, crane, fence, karaKing, hand, magma };
   }
   window.PopoBiru = { create };
 })();
