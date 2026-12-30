@@ -1,7 +1,7 @@
 // せかいの ちず (湊の スケッチどおりの ならび)
 //   ゆきやま → さばく → くも
 //      ↑      ポポ諸島 ↙ ↘
-//   はらっぱ ↗    マグマ ← ジャングル
+//   はらっぱ ↗ ↓  マグマ  ジャングル   (ジャングルの あとは ポポ諸島に もどって 2-5・2-6 → ふねで マグマ)
 //   ワールドの あいだを うつる とき、ポポが この 上を すすむ (go)。マップで B を おすと、行った ことの ある ワールドを えらべる (openFree)
 //   update は えらんだ ワールドの 番号 / "done" / "back" / null を かえす
 (() => {
@@ -10,7 +10,7 @@
   const AT = { 1: [66, 172], 2: [196, 118], 3: [58, 82], 4: [182, 50], 5: [316, 66], 6: [320, 172], 7: [194, 182] };
   const NAME = { 1: "ポポの はらっぱ", 2: "ポポ諸島", 3: "ポポゆきやま", 4: "ポポさばく", 5: "ポポそらじま", 6: "ポポジャングル", 7: "ポポかざん" };
   // [a, b, まん中の 点, のりもの]。1 → 3 は はらっぱから 上へ いく 道
-  const ROADS = [[1, 2, [120, 142], "boat"], [2, 3, [104, 122], "walk"], [1, 3, [40, 128], "walk"], [3, 4, [120, 52], "walk"], [4, 5, [250, 30], "fly"], [5, 2, [262, 74], "rain"], [2, 6, [258, 156], "boat"], [6, 7, [256, 196], "walk"]];
+  const ROADS = [[1, 2, [120, 142], "boat"], [2, 3, [104, 122], "walk"], [1, 3, [40, 128], "walk"], [3, 4, [120, 52], "walk"], [4, 5, [250, 30], "fly"], [5, 2, [262, 74], "rain"], [2, 6, [258, 156], "boat"], [2, 7, [170, 156], "boat"]];
   function create(env) {
     const { ctx, W, H, A, Input, Snd, isOpen } = env, O = "#1a1030";
     const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
@@ -33,10 +33,10 @@
       }
       if (st.out) { st.out += dt; return st.out > 0.45 ? (st.free ? st.pick : "done") : null; }
       const step = (to) => { if (can(to)) start(st.at, to, 0.75); else Snd.play("bump"); };
-      if (Input.pressed("right")) { step(st.at === 5 ? 2 : st.at === 2 && can(6) ? 6 : st.at + 1); }
-      else if (Input.pressed("left")) { step(st.at === 6 ? 2 : st.at === 2 ? 1 : st.at === 3 ? 1 : st.at - 1); }
-      else if (Input.pressed("up")) { step({ 1: 3, 2: can(5) ? 5 : 3, 3: 4, 4: 5, 6: 2, 7: 6 }[st.at] || 0); }
-      else if (Input.pressed("down")) { step({ 2: can(6) ? 6 : 1, 3: 1, 4: 3, 5: 2, 6: 7 }[st.at] || 0); }
+      if (Input.pressed("right")) { step(st.at === 5 || st.at === 7 ? 2 : st.at === 2 && can(6) ? 6 : st.at === 6 ? 0 : st.at + 1); }
+      else if (Input.pressed("left")) { step(st.at === 6 || st.at === 7 ? 2 : st.at === 2 ? 1 : st.at === 3 ? 1 : st.at - 1); }
+      else if (Input.pressed("up")) { step({ 1: 3, 2: can(5) ? 5 : 3, 3: 4, 4: 5, 6: 2, 7: 2 }[st.at] || 0); }
+      else if (Input.pressed("down")) { step({ 2: can(7) ? 7 : can(6) ? 6 : 1, 3: 1, 4: 3, 5: 2 }[st.at] || 0); }
       else if (st.t > 0.3 && Input.pressed("run")) return "back";
       else if (st.t > 0.3 && (Input.pressed("jump") || Input.pressed("start") || tap)) { st.pick = st.at; st.out = 0.001; Snd.play("appear"); }
       return null;

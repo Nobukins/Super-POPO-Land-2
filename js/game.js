@@ -78,7 +78,7 @@
     sekisho.open(fromRight);
   }
   // ---- ワールド 2 ポポ諸島 (js/beachmap.js)
-  const W2_JP = ["ゆうやけ クラゲかいがん", "しおの みちひき", "サーフィンで GO!", "クレイン軍の せんかん"];
+  const W2_JP = ["ゆうやけ クラゲかいがん", "しおの みちひき", "サーフィンで GO!", "クレイン軍の せんかん", "せんすいかんで 海の 火山", "ふしぎな しま"];
   const beachMap = window.PopoBeachMap.create({
     ctx, W, H, A, Input, Snd,
     popoPals: [{ 0: "#7ac8ff", 2: "#3a7ac8" }, { 0: "#ffe06a", 2: "#d09a20" }],
@@ -88,7 +88,8 @@
       index: Levels.byName("2-B"), name: "2-B", title: "SEKISHO BOSS", jp: "せきしょの ドクロボム たいちょう",
       open: () => w2Cleared || snowMap.isOpen, beaten: () => gateBeaten,
     },
-    east: { open: () => eastOpen(), boat: () => maps2[6].isOpen || senkanDone, surf: () => maps2[6].isOpen || surfDone, title: "EAST BEACH", jp: "ひがしの はま" }, // くもの にじが おりる はま (ジャングルへの ふねが ある)
+    east: { open: () => eastOpen(), boat: () => maps2[6].isOpen || senkanDone, surf: () => maps2[6].isOpen || surfDone, south: () => southOpen(), title: "EAST BEACH", jp: "ひがしの はま" }, // くもの にじが おりる はま (ジャングルへの ふねが ある)
+    nextOpen: () => maps2[7].isOpen || magmaDone, // 2-6 を クリアすると マグマへの ふねが 出る
     // ひみつの うみの そこ (2-2 の ひみつの はたで 道が ひらく)
     secret: { index: Levels.byName("2-?"), name: "2-?", title: "SECRET REEF", jp: "ひみつの うみの そこ" },
   });
@@ -145,6 +146,8 @@
   }
   // 5-6 を クリアした あと: そらじまから にじで ポポ諸島の ひがしの はまに おりて、ふねで ジャングルへ
   const eastOpen = () => { try { return maps2[6].isOpen || Number(localStorage.getItem("popo2.w5done")) >= 6; } catch (e) { return false; } };
+  // 6-6 を クリアした あと: ジャングルから ふねで もどると、2-5 と 2-6 が あらわれる
+  const southOpen = () => { try { return maps2[7].isOpen || Number(localStorage.getItem("popo2.w6done")) >= 6; } catch (e) { return false; } };
   function openWorld(w, at, arrive) {
     game.mode = "world" + w;
     game.modeTime = 0;
@@ -315,6 +318,15 @@
       bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#d8408a", false, x),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   window.PEEK_ODORI = odori;
+  // ---- 2-5 せんすいかんで 海の 火山へ (js/sensui.js)
+  const sensui = window.PopoSensui.create({ ctx, W, H, A, Input, Snd, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { die, addScore, tileAt, collectCoins, isSolid: (t) => isSolid(t), GROUND: T.GROUND,
+      say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
+  window.PEEK_SENSUI = sensui;
+  // ---- 2-6 ふしぎな しま (js/fushigi.js)
+  const fushigi = window.PopoFushigi.create({ ctx, W, H, A, Input, Snd, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, tileAt, isSolid: (t) => isSolid(t),
+      say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   window.PEEK_METRO = metro;
   window.PEEK_RACE = race; // マップと 図かんでも 同じ 絵を つかう
   // ---- 7-6 トゲキングの しろと ドラゴン (js/toge.js)
@@ -342,6 +354,8 @@
     fn: { hurt, puff, sparkle, addScore, stompBounce, collectCoins, tileAt, isSolid: (t) => isSolid(t), sprite: (name) => popoSprite(name), krain: (...a) => dog.krain(...a), bossTalk: (...a) => bossTalk(...a) } });
   let senkanDone = false; // 2-4 を クリアした (ジャングルへの ふねが 出る)
   try { senkanDone = localStorage.getItem("popo2.senkan") === "1"; } catch (e) { /* storage unavailable */ }
+  let magmaDone = false; // 2-6 を クリアした (マグマへの ふねが 出る)
+  try { magmaDone = localStorage.getItem("popo2.magma") === "1"; } catch (e) { /* storage unavailable */ }
   let surfDone = false; // 2-3 を クリアした
   try { surfDone = localStorage.getItem("popo2.surf") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- 5-3 の かみなり雲と ゴロゴロ大王 (js/goro.js)
@@ -558,6 +572,8 @@
     senkan.init(lv); // 2-4 の せんかん (js/senkan.js)
     surf.init(lv); // 2-3 の サーフィン (js/surf.js)
     kouzan.init(lv); // 7-3 の トロッコ (js/kouzan.js)
+    sensui.init(lv); // 2-5 の せんすいかん (js/sensui.js)
+    fushigi.init(lv); // 2-6 の 水の 高さ (js/fushigi.js)
     odori.init(lv); // 8-4 の 大通り (js/odori.js)
     okujo.init(lv); // 8-3 の 屋上と タワー (js/okujo.js)
     metro.init(lv); // 8-2 の 地下鉄 (js/metro.js)
@@ -2657,6 +2673,7 @@
   function updatePlayer(dt) {
     const p = player;
     if (L.ride && L.ride.on) { updateRidePlayer(dt); return; }
+    if (L.sensui && sensui.ride(dt)) return; // せんすいかん
     if (L.race && race.ride(dt)) return; // ポポの 車
     if (L.toge && toge.ride(dt)) return; // ドラゴンの せなか
     if (L.senkan && senkan.ride(dt)) return; // ポポたいほう
@@ -2766,7 +2783,7 @@
     }
 
     let g = PHYS.gravityFall;
-    if (p.vy < 0) g = p.jumping && Input.held("jump") ? PHYS.gravityHold : PHYS.gravity;
+    if (p.vy < 0) g = (p.jumping && Input.held("jump")) || (L.fushi && L.fushi.leap) ? PHYS.gravityHold : PHYS.gravity;
     p.vy = Math.min(p.vy + g * dt, PHYS.maxFall);
     if (p.inSand && p.vy > 0) p.vy = 20; // すなの 中は ゆっくり しずむ
     wallKick(p, dt, dir, jumpedNow); // かべキックは どの コースでも できる (水の 中 いがい)
@@ -3582,6 +3599,7 @@
     for (const lf of L.lifts) {
       lf.t += dt;
       if (lf.axis === "rocketter") { dog.moveLong(lf, dt); continue; }
+      if (lf.axis === "fushi") { fushigi.move(lf); continue; }
       if (lf.axis === "odori") { odori.move(lf, dt); continue; }
       if (lf.axis === "okujo") { okujo.move(lf, dt); continue; }
       if (lf.axis === "metro") { metro.move(lf, dt); continue; }
@@ -3786,6 +3804,11 @@
             surfDone = true;
             try { localStorage.setItem("popo2.surf", "1"); } catch (e) { /* storage unavailable */ }
           }
+          if (game.levelIndex === Levels.byName("2-6") && !magmaDone) { // ふねで マグマへ
+            magmaDone = true;
+            try { localStorage.setItem("popo2.magma", "1"); } catch (e) { /* storage unavailable */ }
+            beachMap.sailSouth();
+          }
           if (game.levelIndex === Levels.byName("2-4") && !senkanDone) { // 海の 道が ひらいて、ジャングルへの ふねが 出る
             senkanDone = true;
             try { localStorage.setItem("popo2.senkan", "1"); } catch (e) { /* storage unavailable */ }
@@ -3932,6 +3955,7 @@
         }
         if (L.tide) updateTide(dt);
         if (L.yogan) yogan.before(dt);
+        if (L.fushi) fushigi.before(dt);
         updateLifts(dt);
         updatePlayer(dt);
         if (game.mode === "play") {
@@ -3956,6 +3980,7 @@
           if (L.metro) metro.update(dt);
           if (L.okujo) okujo.update(dt);
           if (L.odori) odori.update(dt);
+          if (L.sensui) sensui.update(dt);
           if (L.onsen) onsen.update(dt);
           if (L.kichi) kichi.update(dt);
           if (L.obake) obake.update(dt);
@@ -4089,6 +4114,7 @@
         if (pick === -2) travelTo(2, 1, () => openMap(Levels.count, undefined, true)); // ふねで はらっぱの みなとへ
         else if (pick === -8) travelTo(2, 6, () => openWorld(6, -1, true)); // ひがしの はまから ふねで ジャングルへ
         else if (pick === -9) travelTo(2, 5, () => openWorld(5, maps2[5].LAST)); // にじを のぼって そらじまへ
+        else if (pick === -10) travelTo(2, 7, () => openWorld(7, -1, true)); // 2-6 の しまから ふねで マグマへ
         else if (pick === -4) travelTo(2, 3, () => openSnow(-1, undefined, true)); // せきしょの 先の 道を とおって ゆきやまへ
         else if (pick === -5) openSekisho(false); // せきしょの 中へ
         else if (pick >= 0) {
@@ -4129,11 +4155,11 @@
         if (pick === -2) { // まえの ワールドへ
           if (w === 5) travelTo(5, 4, () => openDesert(Levels.WORLD4.length - 1));
           else if (w === 6) travelTo(6, 2, () => openBeach(beachMap.EAST, undefined, "sea"));
-          else if (w === 7) travelTo(7, 6, () => openWorld(6, maps2[6].LAST));
+          else if (w === 7) travelTo(7, 2, () => openBeach(beachMap.LAST)); // ふねで ふしぎな しまへ
           else openWorld(w - 1, maps2[w - 1].LAST);
         } else if (pick === -4) { // つぎの ワールドへ
           if (w === 5) travelTo(5, 2, () => openBeach(beachMap.EAST_FROM, undefined, "sky")); // にじを すべって ポポ諸島へ
-          else if (w === 6) travelTo(6, 7, () => openWorld(7, -1, true));
+          else if (w === 6) travelTo(6, 2, () => openBeach(beachMap.EAST, undefined, "sea-south")); // ふねで ポポ諸島に もどる
           else openWorld(w + 1, -1, true);
         }
         else if (pick === -6) { if (w === 6) openMorimura(); else openKumomura(); } // 村へ
@@ -4469,7 +4495,7 @@
   function drawFlag(gx, flagY, secret) {
     if (gx < -140 || gx > W + 20) return;
     // 城
-    const castle = secret && L.senya ? senya.palaceArt() : castles[L.theme];
+    const castle = secret && L.senya ? senya.palaceArt() : L.fushi ? fushigi.shipArt() : castles[L.theme];
     ctx.save(); ctx.translate(0, (L.goalRows - 14) * TILE); // 高い ステージでは いちばん 下に
     ctx.drawImage(castle, gx + 4 * TILE + 8, 12 * TILE - castle.height);
     // ポール
@@ -5020,6 +5046,8 @@
     if (L.metro) metro.hud();
     if (L.okujo) okujo.hud();
     if (L.odori) odori.hud();
+    if (L.sensui) sensui.hud();
+    if (L.fushi) fushigi.hud();
     if (L.ride) goro.drawHud();
     A.drawText(ctx, "POPO", 16, 8, "#ffb0dc", sh);
     A.drawText(ctx, pad(game.score, 6), 16, 18, "#ffffff", sh);
@@ -5055,6 +5083,7 @@
     if (L.funka) funka.back();
     if (L.toge) toge.back();
     if (L.odori) odori.back();
+    if (L.sensui) sensui.back();
     ctx.save();
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
     if (L.camY) ctx.translate(0, -Math.round(L.camY));
@@ -5088,6 +5117,8 @@
     if (L.metro) metro.draw();
     if (L.okujo) okujo.draw();
     if (L.odori) odori.draw();
+    if (L.sensui) sensui.draw();
+    if (L.fushi) fushigi.draw();
     if (L.onsen) onsen.draw();
     if (L.obake) obake.draw();
     if (L.zudons.length) iseki.draw();
@@ -5121,6 +5152,8 @@
     if (L.sakasa) sakasa.front();
     if (L.toge) toge.front();
     if (L.okujo) okujo.front();
+    if (L.sensui) sensui.front();
+    if (L.fushi) fushigi.front();
     if (L.onsen) onsen.front();
     if (L.world === 6) jungle.drawFront();
     if (L.senya) senya.drawFront();

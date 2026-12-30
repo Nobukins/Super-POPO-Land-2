@@ -15,9 +15,9 @@
   const WORLDS = {
     5: { name: "ポポそらじま", title: "SKY ISLANDS", music: "skyMap", back: "水ばしらで さばくへ", next: "→: にじで ポポ諸島へ", label: [282, 184], TOWN: { x: 62, y: 62, from: 1, bend: -8 }, IN: [30, 226], DOCK: [30, 176], OUT: [400, 150],
       NODES: [[78, 144, -10], [128, 98, 12], [178, 150, -10], [232, 104, 14], [288, 146, -8], [338, 88, -14]] },
-    6: { name: "ポポジャングル", title: "JUNGLE", music: "jungleMap", back: "ふねで ポポ諸島へ", next: "→: けむりの 山へ", label: [284, 186], TOWN: { x: 62, y: 186, from: 1, bend: 6, hint: [136, 184] }, IN: [-20, 98], DOCK: [26, 88], OUT: [402, 128],
+    6: { name: "ポポジャングル", title: "JUNGLE", music: "jungleMap", back: "ふねで ポポ諸島へ", next: "→: ふねで ポポ諸島へ", label: [284, 186], TOWN: { x: 62, y: 186, from: 1, bend: 6, hint: [136, 184] }, IN: [-20, 98], DOCK: [26, 88], OUT: [402, 128],
       NODES: [[70, 118, 10], [108, 170, -8], [184, 146, 12], [234, 178, -8], [280, 134, -8], [338, 112, 6]] },
-    7: { name: "ポポかざん", title: "VOLCANO", music: "volcanoMap", back: "みちで ジャングルへ", next: "→: ドラゴンで ポポシティへ", label: [10, 186], IN: [-16, 128], DOCK: [24, 128], OUT: [402, 104],
+    7: { name: "ポポかざん", title: "VOLCANO", music: "volcanoMap", back: "ふねで ポポ諸島へ", next: "→: ドラゴンで ポポシティへ", label: [10, 186], IN: [-16, 128], DOCK: [24, 128], OUT: [402, 104],
       NODES: [[70, 146, 8], [118, 178, -6], [168, 146, 8], [220, 178, -8], [276, 152, -14], [306, 106, -6]] },
     8: { name: "のっとられた ポポシティ", title: "POPO CITY", music: "cityMap", back: "てつの はしで かざんへ", next: "", label: [244, 188], IN: [-16, 172], DOCK: [20, 172], OUT: null,
       NODES: [[64, 172, 0], [112, 130, 0], [164, 172, 0], [212, 130, 0], [262, 172, 0], [318, 130, 0]] },
@@ -640,7 +640,7 @@
       ctx.font = FONT; ctx.textBaseline = "top"; ctx.fillStyle = "#ffffff"; ctx.fillText(K.name, 70, 3);
       R(ctx, 0, H - 20, W, 20, "rgba(26,16,48,0.85)");
       const s = st.town ? env.town : cur < 0 ? null : stages[cur];
-      A.drawText(ctx, st.town ? s.title : cur < 0 ? "TO WORLD " + (world === 6 ? 2 : world - 1) : world + "-" + (cur + 1) + " " + (s ? s.title : "???"), 8, H - 14, "#ffffff", { outline: A.OUTLINE });
+      A.drawText(ctx, st.town ? s.title : cur < 0 ? "TO WORLD " + (world === 6 || world === 7 ? 2 : world - 1) : world + "-" + (cur + 1) + " " + (s ? s.title : "???"), 8, H - 14, "#ffffff", { outline: A.OUTLINE });
       ctx.font = FONT; ctx.textBaseline = "top"; ctx.fillStyle = "#ffd0e8"; ctx.fillText(cur < 0 ? K.back : s ? s.jp : HOLD, 150, H - 17);
       if (still && K.OUT && cur === LAST && passed(LAST)) label(K.next, W - 6, H - 52, "#ffe08a", "right");
       if (still && !st.town && townOpen() && cur === TOWN.from) label(env.town.hint, ...(TOWN.hint || [100, 186]), "#ffe08a");

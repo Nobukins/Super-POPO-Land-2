@@ -787,6 +787,18 @@
       bass: "E2 E2 E3 E2 E2 E2 E3 E2 C2 C2 C3 C2 C2 C2 C3 C2 A1 A1 A2 A1 A1 A1 A2 A1 B1 B1 B2 B1 B1 B1 B2 B1",
       drums: "k h s h k s s h",
     },
+    kaitei: { // 2-5: 海の そこ
+      bpm: 112,
+      lead: "A3 . E4 . A4 - G4 E4 F4 - C4 . F4 - . . G3 . D4 . G4 - F4 D4 E4 - C4 . E4 - . . A3 . E4 . A4 - C5 B4 A4 - F4 . A4 - . . D4 . F4 . A4 - G4 F4 E4 - G#4 . B4 - . .",
+      bass: "A2 - . E2 A2 - . E2 F2 - . C3 F2 - . C3 G2 - . D3 G2 - . D3 C3 - . G2 C3 - . G2 A2 - . E2 A2 - . E2 F2 - . C3 F2 - . C3 D3 - . A2 D3 - . A2 E2 - . B2 E2 - G#2 B2",
+      drums: "k . h . s . h .",
+    },
+    fushigi: { // 2-6: ふしぎな しま
+      bpm: 138,
+      lead: "D5 . A4 D5 F#5 - E5 D5 B4 - D5 . A4 - . . D5 . A4 D5 F#5 . G5 F#5 E5 - C#5 . A4 - . . B4 . D5 G5 F#5 - E5 D5 C#5 . E5 A5 G5 - F#5 E5 D5 . F#5 A5 B5 A5 F#5 D5 E5 - C#5 . D5 - . .",
+      bass: "D3 . A2 . D3 . A2 . G2 . D3 . D3 . A2 . D3 . A2 . D3 . A2 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . D3 . A2 . B2 . F#3 . A2 . E3 . D3 . A2 .",
+      drums: "k h . h s h k .",
+    },
     odori: { // 8-4: ネオンの 大通り
       bpm: 152,
       lead: "G4 . C5 E5 . G5 E5 C5 D5 - E5 D5 C5 . A4 . G4 . C5 E5 . G5 A5 G5 E5 - D5 C5 D5 - . . A5 . G5 E5 . C5 E5 G5 F5 - E5 D5 E5 . C5 . D5 . D5 E5 F5 . A5 . G5 - F5 D5 C5 - . .",

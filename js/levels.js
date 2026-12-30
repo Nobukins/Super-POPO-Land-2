@@ -1654,6 +1654,35 @@
       roads: [{ x0: 24, x1: 60, v: 62, cars: [["bus", 62], ["taxi", 50], ["truck", 58], ["taxi", 48], ["bus", 60]] }, { x0: 118, x1: 152, v: 70, cars: [["taxi", 46], ["bus", 52], ["ctrl", 44], ["truck", 56], ["taxi", 46], ["ctrl", 50]] }, { x0: 158, x1: 196, v: 72, cars: [["bus", 50], ["taxi", 46], ["ctrl", 44], ["truck", 50], ["taxi", 46]] }], boss: { x0: 227, btn: 84, gate: 251 } };
   }
 
+  // 2-5: せんすいかんで 海の 火山へ (js/sensui.js)
+  function levelSensui(b) {
+    b.start = { x: 3, y: 10 }; b.goalRows = 14; b.ground(0, 13); b.tip(7, 10, ["ジャングルの つぎは 海の そこ!", "せんすいかんに のるポ!"]); b.coins(9, 8, 3);
+    b.fill(14, 13, 155, 63, T.GROUND); const dig = (x0, y0, x1, y1) => b.fill(x0, y0, x1, y1, 0);
+    const worm = (pts) => { for (let i = 0; i < pts.length - 1; i++) { const [xa, ya, ra] = pts[i], [xb, yb, rb] = pts[i + 1], n = Math.ceil(Math.hypot(xb - xa, yb - ya) * 2); for (let k = 0; k <= n; k++) { const u = k / n, cx = xa + (xb - xa) * u, cy = ya + (yb - ya) * u, r = ra + (rb - ra) * u; for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if (y > 12 && x > 13 && (x - cx) ** 2 + (y - cy) ** 2 <= r * r) b.set(x, y, 0); } } };
+    dig(14, 13, 45, 26); worm([[18, 26, 4], [30, 28, 4], [40, 27, 4.5], [40, 38, 4], [52, 44, 4.5], [72, 42, 5], [83, 33, 4.2], [96, 33, 4.2], [105, 45, 4.6], [118, 49, 5], [134, 49, 7]]); worm([[134, 49, 7], [145, 45, 4.4], [141, 35, 4.2], [149, 26, 4.2], [146, 12, 4.4]]);
+    b.fill(46, 5, 49, 16, T.GROUND); b.fill(47, 3, 48, 4, T.GROUND); dig(50, 13, 141, 15); dig(151, 13, 155, 15); b.fill(156, 12, 187, 63, T.GROUND);
+    b.coins(20, 18, 5); b.coins(30, 22, 5); b.coins(38, 33, 3); b.coins(50, 43, 5); b.coins(64, 40, 5); b.coins(89, 32, 5); b.coins(112, 47, 5); for (const [x, y] of [[144, 42], [140, 36], [143, 31], [148, 26], [146, 20]]) b.coins(x, y, 2); for (const [x, y] of [[149, 5], [152, 3], [155, 3]]) b.coins(x, y, 2);
+    b.checkpoint(53, 47); b.checkpoint(92, 36); b.checkpoint(121, 53); b.checkpoint(162, 10); b.goalX = 174; b.set(174, 11, T.HARD);
+    const rocks = [[45, 38, 46, 46], [98, 30, 99, 39]]; for (const [x0, y0, x1, y1] of rocks) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!b.tiles[y * 188 + x]) b.set(x, y, T.HARD);
+    b.sensui = { dock: 15.6, rocks, mines: [[27, 19], [36, 24], [57, 41], [60, 46], [69, 44], [76, 38], [106, 43], [111, 50], [116, 46]], vents: [[80, 42, 13], [143, 48, 9], [147, 32, 10]], fish: [[66, 43, 3], [90, 33, 3], [110, 47, 3]], hearts: [[72, 46], [104, 41]], chamber: [128, 40, 60], shaft: 15.4, land: [160, 12] };
+  }
+
+  // 2-6: ふしぎな しま (js/fushigi.js)
+  function levelFushigi(b) {
+    const G = (x0, x1, top) => b.fill(x0, top, x1, 47, T.GROUND);
+    b.start = { x: 3, y: 31 }; b.goalRows = 14;
+    G(0, 14, 33); b.tip(7, 31, ["この しまは 水が ふえたり", "へったり するんだポ!"]); b.row(10, 29, "?B?");
+    G(15, 46, 45); G(24, 26, 42); G(35, 38, 40); b.coins(18, 43, 5); b.coins(29, 43, 5); b.coins(24, 37, 3); b.coins(35, 36, 4); b.enemy("kara", 32, 44); b.row(41, 41, "?");
+    G(47, 54, 33); b.checkpoint(48, 31); b.tip(51, 31, ["まん中の すきまは、水が", "ひくい ときに とおるポ!"]);
+    G(55, 98, 45); b.fill(71, 22, 77, 41, T.GROUND); b.coins(58, 43, 5); b.coins(71, 43, 7); b.row(63, 41, "P"); b.enemy("gumi", 68, 44); b.coins(82, 40, 4); b.coins(88, 36, 4); G(91, 94, 41);
+    G(99, 106, 33); b.checkpoint(100, 31); b.tip(103, 31, ["ここからは あつい 水!", "いかだに のって わたるポ!"]);
+    G(107, 136, 45); b.coins(108, 30, 4); b.coins(115, 29, 4); b.coins(122, 29, 4); b.coins(129, 30, 4); b.row(119, 41, "?");
+    G(137, 146, 33); b.checkpoint(138, 31); b.row(141, 29, "?P?");
+    for (let i = 0; i < 7; i++) { const x = 147 + i * 6, y = 30 - i * 3; G(x, i === 6 ? 211 : x + 5, y); b.coins(x + 1, y - 2, 3); }
+    b.goalX = 192; b.set(192, 11, T.HARD);
+    b.fushi = { low: 45.6, high: 34, floor: 45, hot: 106.9, gaps: [[70, 78, 42]], rafts: [[108, 4, 33.4], [115, 4, 33.4], [122, 4, 33.4], [129, 5, 33.4]], climb: { x: 145, y0: 33, top: 12 } };
+  }
+
   // 7-6: トゲキングの しろと ドラゴン (js/toge.js)。前半は いかだ・間けつせん・じゅうりょくの おさらい
   function levelToge(b) {
     b.start = { x: 3, y: 10 };
@@ -1911,6 +1940,8 @@
     { name: "2-B", title: "SEKISHO BOSS", theme: "beach", width: 62, time: 300, music: "beach", world: 2, gateBoss: true, build: levelSekisho },
     { name: "2-3", title: "SURFIN\' GO!", theme: "surf", width: 420, time: 400, music: "surf", world: 2, build: levelSurf },
     { name: "2-4", title: "CRANE BATTLESHIP", theme: "senkan", width: 256, time: 500, music: "senkan", world: 2, build: levelSenkan },
+    { name: "2-5", title: "SUB VOLCANO", theme: "beach", width: 188, rows: 64, time: 500, music: "kaitei", world: 2, build: levelSensui },
+    { name: "2-6", title: "WONDER ISLAND", theme: "beach", width: 212, rows: 48, time: 500, music: "fushigi", world: 2, build: levelFushigi },
     { name: "3-1", title: "ICE ROAD", theme: "snow", width: 160, time: 300, music: "snow", world: 3, build: levelIce },
     { name: "3-2", title: "KARATREE FOREST", theme: "snow", width: 180, time: 300, music: "snow", world: 3, forest: true, build: levelForest },
     { name: "3-3", title: "OBAKE YASHIKI", theme: "obake", width: 180, time: 300, music: "obake", world: 3, dark: true, build: levelObake },
@@ -2004,6 +2035,8 @@
       senkan: b.senkan || null, // 2-4 の せんかん
       surf: b.surf || null, // 2-3 の サーフィン
       kouzan: b.kouzan || null, // 7-3 の トロッコ
+      sensui: b.sensui || null, // 2-5 の せんすいかん
+      fushi: b.fushi || null, // 2-6 の 水の 高さ
       odori: b.odori || null, // 8-4 の 大通り
       okujo: b.okujo || null, // 8-3 の 屋上と タワー
       metro: b.metro || null, // 8-2 の 地下鉄
