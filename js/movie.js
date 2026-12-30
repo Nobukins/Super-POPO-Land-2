@@ -104,8 +104,8 @@
       ] },
       { scene: "isles", music: "kichi", beats: [
         { dur: 2 },
-        { dur: 3, say: ["surf", "ポポ諸島の ポポ", "もう すっかり 夜だポ。", "そろそろ ねるポ〜…"] },
-        { dur: 3, dark: true, hush: true, snd: ["gogogo", "kingRoar"], say: ["surf", "ポポ諸島の ポポ", "ポ!? なんだか 空が", "ゴロゴロ いってるポ…!?"] },
+        { dur: 3, say: ["popo", "ポポ", "ひかりが 向かったのは", "こっちの 方だポ…"] },
+        { dur: 3, dark: true, hush: true, snd: ["gogogo", "kingRoar"], say: ["popo", "ポポ", "ポ!? なんだか 空が", "ゴロゴロ いってるポ…!?"] },
         { dur: 1.8, dark: true, fall: true, snd: ["wind"] },
         { dur: 1.2, dark: true, hit: true, snd: ["explode", "dokkan", "splash"] },
       ] },
@@ -125,7 +125,7 @@
       ] },
       { scene: "after", beats: [
         { dur: 1.6 },
-        { dur: 3.4, say: ["popo", "ポポ", "ひかりが 向かったのは", "こっちの 方だポ…"] },
+        { dur: 3.4, say: ["popo", "ポポ", "な、なんだポ!?", "あの でっかい お城は〜!?"] },
         { dur: 3.4, say: ["popo", "ポポ", "「あのお方」って…", "キングメテオだったのかポ!"] },
         { dur: 3.4, say: ["popo", "ポポ", "ポポ諸島は ぜったいに", "ポポが まもるポ!!"] },
         { dur: 3, end: true, snd: ["kingRoar"] },
@@ -308,11 +308,12 @@
       isles() {
         const b = beat(), shake = b.hit ? Math.round(Math.sin(t * 60) * 5 * (1 - bt / 1.2)) : 0, dk = !b.dark ? 0 : bi === 2 ? Math.min(1, bt / 1.5) : 1;
         ctx.save(); ctx.translate(shake, 0); fn.isles(t, 0); clouds(dk);
-        const hop = talking("surf") ? Math.abs(Math.sin(t * 9)) * 6 : 0; popo(hop > 2 ? "jump" : "idle", 76, 134 - hop);
+        const hop = talking("popo") ? Math.abs(Math.sin(t * 9)) * 6 : 0, inn = bi === 0 ? Math.min(1, bt / 1.6) : 1; // 左から 走って くる
+        popo(inn < 1 ? "walk_right" + (Math.floor(t * 14) % 2 ? 1 : 2) : hop > 2 ? "jump" : "idle", -30 + 106 * inn, 134 - hop);
         if (b.fall) { const q = Math.min(1, bt / 1.7), e = q * q, x = 330 + (CX - 330) * e, y = -30 + (CY + 30) * e; for (let k = 12; k >= 0; k--) { const p = Math.max(0, e - k * 0.035), r = 11 - k * 0.7; ctx.globalAlpha = 1 - k / 14; const X = 330 + (CX - 330) * p, Y = -30 + (CY + 30) * p; ctx.fillStyle = k ? "#4a8aff" : "#ffffff"; ctx.beginPath(); ctx.arc(X, Y, Math.max(1, r), 0, 7); ctx.fill(); } ctx.globalAlpha = 1; R(x - 4, y - 4, 8, 8, "#ffffff"); }
         if (b.hit) for (let k = 0; k < 3; k++) { ctx.strokeStyle = `rgba(200,235,255,${Math.max(0, 1 - bt)})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(CX, CY, 8 + bt * (70 + k * 60), 5 + bt * (40 + k * 34), 0, 0, 7); ctx.stroke(); }
         ctx.restore(); if (b.hit && bt < 0.5) R(0, 0, W, H, `rgba(255,255,255,${1 - bt * 2})`);
-        return { surf: [92, 104, false] };
+        return { popo: [92, 104, false] };
       },
       // 海の 中から ザバーッと あらわれる
       rise() {
