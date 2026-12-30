@@ -318,6 +318,11 @@
       bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#d8408a", false, x),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   window.PEEK_ODORI = odori;
+  // ---- 8-5 クラッシュテスト こうじょう (js/kojo.js)
+  const kojo = window.PopoKojo.create({ ctx, W, H, A, Input, Snd, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, addScore, tileAt, collectCoins, isSolid: (t) => isSolid(t), bossTalk: (...a) => bossTalk(...a), car: (...a) => race.car(...a),
+      say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
+  window.PEEK_KOJO = kojo;
   // ---- 海の なかま: タコツボ グミ・ウツボ・プロペットン (js/umi.js)
   const umi = window.PopoUmi.create({ ctx, W, H, A, Snd, get L() { return L; }, get player() { return player; }, fn: { solid: (x, y) => isSolid(tileAt(Math.floor(x / TILE), Math.floor(y / TILE))) } });
   window.PEEK_UMI = umi;
@@ -579,6 +584,7 @@
     L.potStage = !!(lv.swim || lv.fushi);
     sensui.init(lv); // 2-5 の せんすいかん (js/sensui.js)
     fushigi.init(lv); // 2-6 の 水の 高さ (js/fushigi.js)
+    kojo.init(lv); // 8-5 の こうじょう (js/kojo.js)
     odori.init(lv); // 8-4 の 大通り (js/odori.js)
     okujo.init(lv); // 8-3 の 屋上と タワー (js/okujo.js)
     metro.init(lv); // 8-2 の 地下鉄 (js/metro.js)
@@ -1602,6 +1608,8 @@
     senkan: { name: "ドッカーンたいしょう", col: "#4a5a88", up: 24, pages: [["ドドーン! われこそは せんかんの", "ドッカーンたいしょうで あるドン!"], ["クレインさまの 海は とおさんドン!", "うちまくって やるドーン!!"]] },
     senkanEnd: { name: "ドッカーンたいしょう", col: "#4a5a88", up: 24, pages: [["ア、アチチ… うちすぎたドン…", "クレインさま〜 ごめんなさいドン〜!!"]] },
     odoriTank: { name: "タンカー", col: "#4a6a2a", up: 24, pages: [["また おまえで ありますか!", "きちでの うらみ、わすれないで あります!"], ["この 大通りは クレインさまの もの!", "車 1だい とおさないで あります!!"]] },
+    kojoBig: { name: "ビッグクラッシャー", col: "#c83a3a", up: 24, pages: [["ピー… ガガガ… テスト カイシ。", "ターゲット: ポポ。"], ["クレインサマノ メイレイデ", "オマエヲ ペッチャンコニ スル。ドカーン!"]] },
+    kojoBigEnd: { name: "ビッグクラッシャー", col: "#c83a3a", up: 40, pages: [["ピー… テスト シッパイ…", "クラッシュ シタノハ… ワタシ… デシタ…"]] },
     odoriTankEnd: { name: "タンカー", col: "#4a6a2a", up: 40, pages: [["バ、バスは つよいで あります〜…"], ["しんごうは まもるで あります…", "大通りは かえすで あります〜!"]] },
     tankerEnd: { name: "タンカー", col: "#4a6a2a", up: 40, pages: [["じ、じぶんの たまに", "やられたで あります〜…"], ["こうさん! こうさんで あります!", "門を あけるで あります…"]] },
     djEnd: { name: "DJ", col: "#d83a3a", up: 20, pages: [["ま、まいったゼ…", "おまえ、いい リズム してるゼ!"], ["きに いった! 駅まで", "オレさまが のせてやるゼ!"]] },
@@ -2680,6 +2688,7 @@
     const p = player;
     if (L.ride && L.ride.on) { updateRidePlayer(dt); return; }
     if (L.sensui && sensui.ride(dt)) return; // せんすいかん
+    if (L.kojo && kojo.ride(dt)) return; // リモコンで うんてん中
     if (L.race && race.ride(dt)) return; // ポポの 車
     if (L.toge && toge.ride(dt)) return; // ドラゴンの せなか
     if (L.senkan && senkan.ride(dt)) return; // ポポたいほう
@@ -3607,6 +3616,7 @@
       lf.t += dt;
       if (lf.axis === "rocketter") { dog.moveLong(lf, dt); continue; }
       if (lf.axis === "fushi") { fushigi.move(lf); continue; }
+      if (lf.axis === "kojo") { kojo.move(lf, dt); continue; }
       if (lf.axis === "odori") { odori.move(lf, dt); continue; }
       if (lf.axis === "okujo") { okujo.move(lf, dt); continue; }
       if (lf.axis === "metro") { metro.move(lf, dt); continue; }
@@ -3683,6 +3693,7 @@
     if (L.kouzan && L.kouzan.on) target = kouzan.camX();
     if (L.yogan && L.yogan.big) target = yogan.camX();
     if (L.race && L.race.car) target = race.camX();
+    if (L.kojo && L.kojo.drive) target = kojo.camX();
     // 前方向はすぐ追従、戻りはゆっくり
     const want = clampCam(target);
     L.cam += (want - L.cam) * (want > L.cam ? 0.2 : 0.06);
@@ -3987,6 +3998,7 @@
           if (L.metro) metro.update(dt);
           if (L.okujo) okujo.update(dt);
           if (L.odori) odori.update(dt);
+          if (L.kojo) kojo.update(dt);
           if (L.sensui) sensui.update(dt);
           if (L.onsen) onsen.update(dt);
           if (L.kichi) kichi.update(dt);
@@ -5054,6 +5066,7 @@
     if (L.metro) metro.hud();
     if (L.okujo) okujo.hud();
     if (L.odori) odori.hud();
+    if (L.kojo) kojo.hud();
     if (L.sensui) sensui.hud();
     if (L.fushi) fushigi.hud();
     if (L.ride) goro.drawHud();
@@ -5091,6 +5104,7 @@
     if (L.funka) funka.back();
     if (L.toge) toge.back();
     if (L.odori) odori.back();
+    if (L.kojo) kojo.back();
     if (L.sensui) sensui.back();
     ctx.save();
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
@@ -5125,6 +5139,7 @@
     if (L.metro) metro.draw();
     if (L.okujo) okujo.draw();
     if (L.odori) odori.draw();
+    if (L.kojo) kojo.draw();
     if (L.sensui) sensui.draw();
     if (L.fushi) fushigi.draw();
     if (L.onsen) onsen.draw();

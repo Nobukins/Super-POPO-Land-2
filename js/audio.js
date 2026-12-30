@@ -799,6 +799,12 @@
       bass: "D3 . A2 . D3 . A2 . G2 . D3 . D3 . A2 . D3 . A2 . D3 . A2 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . D3 . A2 . B2 . F#3 . A2 . E3 . D3 . A2 .",
       drums: "k h . h s h k .",
     },
+    kojo: { // 8-5: ガッシャン ガッシャン こうじょう
+      bpm: 144,
+      lead: "E4 . E4 G4 . E4 A4 - G4 . E4 D4 . E4 - . E4 . E4 G4 . A4 B4 - D5 B4 A4 G4 . E4 - . C5 . C5 B4 . A4 G4 - A4 . B4 C5 . B4 - . F#4 . A4 D5 . C5 B4 - A4 F#4 G4 A4 B4 . B4 .",
+      bass: "E2 E2 . E2 G2 . E2 . E2 E2 . E2 D2 . E2 . E2 E2 . E2 G2 . E2 . E2 E2 . E2 D2 . E2 . C2 C2 . C2 E2 . C2 . C2 C2 . C2 G2 . C2 . D2 D2 . D2 F#2 . D2 . B1 B1 . B1 D2 . B1 .",
+      drums: "k h s h k k s h",
+    },
     odori: { // 8-4: ネオンの 大通り
       bpm: 152,
       lead: "G4 . C5 E5 . G5 E5 C5 D5 - E5 D5 C5 . A4 . G4 . C5 E5 . G5 A5 G5 E5 - D5 C5 D5 - . . A5 . G5 E5 . C5 E5 G5 F5 - E5 D5 E5 . C5 . D5 . D5 E5 F5 . A5 . G5 - F5 D5 C5 - . .",

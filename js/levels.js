@@ -1654,6 +1654,34 @@
       roads: [{ x0: 24, x1: 60, v: 62, cars: [["bus", 62], ["taxi", 50], ["truck", 58], ["taxi", 48], ["bus", 60]] }, { x0: 118, x1: 152, v: 70, cars: [["taxi", 46], ["bus", 52], ["ctrl", 44], ["truck", 56], ["taxi", 46], ["ctrl", 50]] }, { x0: 158, x1: 196, v: 72, cars: [["bus", 50], ["taxi", 46], ["ctrl", 44], ["truck", 50], ["taxi", 46]] }], boss: { x0: 227, btn: 84, gate: 251 } };
   }
 
+  // 8-5: クラッシュテスト こうじょう (js/kojo.js)
+  function levelKojo(b) {
+    b.start = { x: 3, y: 10 }; b.ground(0, 279);
+    // 1. ベルトコンベアと プレス機
+    b.tip(6, 10, ["コントロールカーの こうじょうだポ!", "ランプが 赤い プレス機に ちゅうい!"]); b.row(10, 8, "?P?"); b.coins(17, 10, 4); b.coins(26, 10, 3); b.coins(36, 10, 4); b.enemy("gumi", 32, 11);
+    b.fill(48, 11, 52, 11, T.GROUND); b.checkpoint(49, 9);
+    // 2. テストコース
+    b.tip(51, 9, ["シグナルが ぜんぶ 赤に なると", "車が くるポ! 上に にげるポ!"]);
+    for (const [x, z] of [[64, 67], [71, 74], [78, 81], [85, 87]]) { b.fill(x, 9, z, 9, T.HARD); b.coins(x, 7, 3); } b.fill(89, 8, 90, 11, T.HARD); b.checkpoint(93, 10); b.row(95, 8, "?B?");
+    // 3. ハンガーの 車で あなを こえる
+    b.tip(97, 10, ["つりさげられた 車に のって", "あなを こえるポ!"]); b.fill(101, 12, 124, 13, 0); b.coins(105, 6, 3); b.coins(111, 6, 3); b.coins(117, 6, 3);
+    b.checkpoint(127, 10); b.row(129, 8, "?P?");
+    // 4. リモコンで うんてん
+    b.tip(131, 10, ["ひかる リモコンを とると", "コントロールカーを うごかせるポ!"]);
+    const course = (at, x0, wall) => { b.fill(x0 - 1, 0, x0 - 1, 11, T.HARD); b.fill(wall, 0, wall, 11, T.HARD); }; course(134, 138, 168);
+    b.enemy("gumi", 146, 11); b.enemy("gumi", 153, 11); b.enemy("gumi", 163, 11); b.coins(143, 9, 3); b.coins(158, 9, 3); b.fill(158, 11, 160, 11, T.HARD);
+    b.checkpoint(171, 10);
+    // 5. ベルトと プレスの ちょうせん
+    b.fill(184, 12, 186, 13, 0); b.coins(184, 8, 3); b.row(173, 8, "?B?"); b.coins(190, 10, 4); b.fill(202, 11, 203, 11, T.GROUND);
+    b.checkpoint(204, 10); b.row(205, 8, "P");
+    // 6. リモコン その 2: あなと プレス
+    course(208, 212, 240); b.fill(219, 12, 221, 13, 0); b.enemy("gumi", 229, 11); b.coins(219, 8, 3); b.coins(231, 9, 3);
+    // 7. ボス
+    b.checkpoint(243, 10); b.row(245, 8, "?P?"); b.fill(254, 8, 257, 8, T.HARD); b.fill(261, 8, 264, 8, T.HARD); b.fill(271, 0, 271, 11, T.HARD); b.goal(281); b.ground(280, 293);
+    b.kojo = { belts: [[16, 29, 34], [34, 46, -34], [174, 183, 34], [187, 201, -34]], presses: [[21, 0], [27, 1.4], [37, 0.6], [42, 2.4], [150, 0], [163, 2], [179, 0.8], [191, 0], [197, 1.8], [226, 0], [234, 2]],
+      lanes: [{ x0: 58, wall: 89 }], hang: { x0: 100, x1: 126, y: 160 }, remotes: [{ at: 134, x0: 138, elec: [[143, 146], [155, 157]], wall: 168 }, { at: 208, x0: 212, elec: [[222, 224], [230, 232]], wall: 240 }], boss: { x0: 248, gate: 271 } };
+  }
+
   // 2-5: せんすいかんで 海の 火山へ (js/sensui.js)
   function levelSensui(b) {
     b.start = { x: 3, y: 10 }; b.goalRows = 14; b.ground(0, 13); b.tip(7, 10, ["ジャングルの つぎは 海の そこ!", "せんすいかんに のるポ!"]); b.coins(9, 8, 3);
@@ -1981,6 +2009,7 @@
     { name: "8-2", title: "DARK SUBWAY", jp: "まっくら 地下鉄を 走れ!", theme: "subway", width: 400, time: 400, music: "metro", world: 8, build: levelMetro },
     { name: "8-3", title: "SUNSET ROOFTOPS", jp: "屋上 ダッシュ! ポポタワー", theme: "city", width: 303, rows: 64, time: 500, music: "okujo", world: 8, build: levelOkujo },
     { name: "8-4", title: "NEON AVENUE", jp: "大通りを とりかえせ!", theme: "city", width: 272, time: 500, music: "odori", world: 8, build: levelOdori },
+    { name: "8-5", title: "CRASH TEST LAB", jp: "クラッシュテスト こうじょう", theme: "kojo", width: 294, time: 500, music: "kojo", world: 8, build: levelKojo },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -2042,6 +2071,7 @@
       kouzan: b.kouzan || null, // 7-3 の トロッコ
       sensui: b.sensui || null, // 2-5 の せんすいかん
       fushi: b.fushi || null, // 2-6 の 水の 高さ
+      kojo: b.kojo || null, // 8-5 の こうじょう
       odori: b.odori || null, // 8-4 の 大通り
       okujo: b.okujo || null, // 8-3 の 屋上と タワー
       metro: b.metro || null, // 8-2 の 地下鉄

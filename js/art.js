@@ -162,6 +162,15 @@
       pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
       lift: "#c0c0c8", liftDark: "#5a5a68",
     },
+    kojo: { // 8-5: クラッシュテスト こうじょう
+      bands: ["#26304a", "#2a3650", "#2e3c58", "#324260", "#364868"],
+      ground: "#5a6484", groundDark: "#323a56", groundLight: "#8a94b4",
+      top: "#a8b4d0", topDark: "#e07a2a", topLight: "#e8eef8",
+      brick: "#c8642a", brickDark: "#6a2e1a", brickLight: "#ffa86a",
+      hard: "#8a94b0", hardDark: "#465070", hardLight: "#d0d8ec",
+      pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
+      lift: "#c0c0c8", liftDark: "#5a5a68",
+    },
     city: { // 8-1: 夕やけと ネオンの ポポシティ
       bands: ["#2e1a56", "#5a2868", "#a03a70", "#de5c54", "#ffa05a"],
       ground: "#4a3a78", groundDark: "#2a2050", groundLight: "#7a66b0",

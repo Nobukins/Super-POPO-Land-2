@@ -526,6 +526,10 @@
         if (h > 1) { R(ctx, x - 4, y - 4 - h, 9, h, "#4ac0d8"); R(ctx, x - 2, y - 4 - h, 4, h, "#b8f4f8"); for (let k = -1; k < 2; k++) ell(ctx, x + k * 5, y - 4 - h, 4, 3, "#ffffff"); }
         else for (let k = 0; k < 3; k++) ell(ctx, x - 4 + k * 4, y - 6 - ((t * 14 + k * 3) % 7), 1, 1, "#c8f8f8");
       }
+      else if (world === 8 && i === 4) { // 8-5: クラッシュテスト こうじょう (プレス機が ガッシャン)
+        const u = (t * 0.7) % 1, d = u < 0.1 ? u * 100 : u < 0.4 ? 10 : (1 - u) * 16; R(ctx, x - 19, y - 24, 38, 22, O); R(ctx, x - 18, y - 23, 36, 20, "#5a6484"); for (let k = 0; k < 4; k++) for (let q = 0; q < 7; q++) R(ctx, x - 18 + k * 9, y - 30 + q, q + 2, 1, q ? "#8a94b4" : O); R(ctx, x + 12, y - 40, 6, 17, O); R(ctx, x + 13, y - 39, 4, 16, "#c83a3a"); for (let k = 0; k < 3; k++) { const v = (t * 0.4 + k / 3) % 1; ctx.globalAlpha = 0.7 * (1 - v); ell(ctx, x + 15 + v * 8, y - 42 - v * 12, 2 + v * 3, 2 + v * 3, "#c8ccd8"); ctx.globalAlpha = 1; }
+        R(ctx, x - 13, y - 21, 26, 18, "#1a1a2c"); R(ctx, x - 9, y - 8, 18, 5, "#e4e6f0"); R(ctx, x - 5, y - 11, 9, 3, "#5a5c74"); R(ctx, x - 1, y - 7, 3, 3, "#ffd21a"); R(ctx, x - 10, y - 21 + d * 0.6, 20, 4, "#c83a3a"); R(ctx, x - 10, y - 18 + d * 0.6, 20, 1, "#ffc82a");
+      }
       else if (world === 8 && i === 3) { // 8-4: ポポの バスと 信号
         R(ctx, x - 19, y - 23, 30, 19, O); R(ctx, x - 18, y - 22, 28, 17, "#ff69b4"); R(ctx, x - 18, y - 22, 28, 2, "#ffc0dc"); R(ctx, x - 18, y - 11, 28, 2, "#ffffff"); for (let k = 0; k < 3; k++) { R(ctx, x - 16 + k * 9, y - 19, 7, 6, O); R(ctx, x - 15 + k * 9, y - 18, 5, 4, "#8ad8f0"); } for (const k of [-12, 4]) { ell(ctx, x + k, y - 4, 3, 3, O); ell(ctx, x + k, y - 4, 1, 1, "#c8ccd8"); }
         R(ctx, x + 14, y - 16, 2, 14, O); R(ctx, x + 11, y - 32, 8, 17, O); ["#ff4a4a", "#ffd23a", "#5aff8a"].forEach((c, k) => R(ctx, x + 13, y - 30 + k * 5, 4, 4, Math.floor(t) % 3 === k ? c : "#3a3450"));
