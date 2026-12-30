@@ -82,15 +82,25 @@
         { dur: 3.2, snd: ["clear"], say: ["popo", "ポポ", "やったポ!!", "ポポシティを とりかえしたポ〜!"] },
         { dur: 3.2, say: ["popo", "ポポ", "でも… 「あのお方」って", "いったい だれだポ…?"] },
       ] },
-      { scene: "lair", music: "kichi", beats: [ // たおれた クレインの かわりに、マジロボが まほうを かける
+      { scene: "home", music: "beachMap", beats: [ // ポポシティから 自分の 足で 歩いて 帰る とちゅう
+        { dur: 2 },
+        { dur: 3.2, say: ["popo", "ポポ", "ふ〜、つかれたポ。", "おうちに 帰って おひるねポ♪"] },
+      ] },
+      { scene: "lair", music: "kichi", beats: [ // そのころ… たおれた クレインの かわりに、マジロボが まほうを かける
         { dur: 1.6 },
         { dur: 3.4, say: ["wiz", "マジロボ", "クレインさまの かたきだ!", "あのお方を 復活させるぞ!"] },
         { dur: 3.6, say: ["wiz", "マジロボ", "王かん! パーツ! タマゴ!", "3つよ、1つに なれ〜!!"] },
       ] },
       { scene: "fuse", beats: [
         { dur: 3, snd: ["appear", "ufo"] },
-        { dur: 3.4, snd: ["gogogo"], say: ["wiz", "マジロボ", "よみがえれ!!", "キングメテオ2さま〜!!!"] },
+        { dur: 3.4, snd: ["gogogo"], say: ["wiz", "マジロボ", "よみがえれ!!", "キングメテオさま〜!!!"] },
         { dur: 2, beam: true, snd: ["explode", "laser"] },
+      ] },
+      { scene: "sky", beats: [ // 帰る とちゅうの ポポの 上を、青い 光が とんでいく
+        { dur: 1.2 },
+        { dur: 1.9, light: true, snd: ["wind", "laser"] },
+        { dur: 3.2, say: ["popo", "ポポ", "ポ!? いまの 青い 光、", "ポポ諸島の ほうへ とんだポ!"] },
+        { dur: 1.6, go: 1, snd: ["wind"] },
       ] },
       { scene: "isles", music: "beachMap", beats: [
         { dur: 2 },
@@ -156,7 +166,7 @@
       if (beat().hush) Snd.stopMusic();
       if (beat().music) { Snd.stopMusic(); Snd.playMusic(beat().music); }
       if (beat().item) Snd.play("appear");
-      if (beat().go) Snd.play("tane");
+      if (beat().go && !beat().snd) Snd.play("tane");
       if (beat().open) Snd.play("appear");
       if (beat().gush) { Snd.play("explode"); Snd.play("splash"); }
     }
@@ -223,6 +233,20 @@
     function bolt(x, y0, y1, seed) { // いなずま
       let px = x; for (let y = y0; y < y1; y += 8) { const nx = px + Math.sin(seed * 7 + y * 1.7) * 9; for (let k = 0; k < 8; k++) { const q = px + (nx - px) * k / 8; R(q - 2, y + k, 5, 1, "#7a9aff"); R(q - 1, y + k, 3, 1, "#ffffff"); } px = nx; }
     }
+    function road(dusk) {
+      const b = beat(), dash = b.go ? bt * bt * 110 : 0, still = 1.2, m = !dusk ? st * 34 : 60 + Math.min(st, still) * 34 + dash, stop = talking("popo") && dusk;
+      (dusk ? ["#1c1440", "#33205a", "#5a2f6e", "#8a4070", "#b85a60"] : ["#4a2a6e", "#8a3a78", "#c8566a", "#f08a5a", "#ffc070"]).forEach((c, i) => R(0, i * 25, W, 26, c));
+      ctx.fillStyle = dusk ? "#e8885a" : "#ffe6a0"; ctx.beginPath(); ctx.arc(250, 122, 24, Math.PI, 0); ctx.fill();
+      const cx = 78 - st * 5; for (let k = 0; k < 9; k++) { const h = [30, 46, 38, 64, 42, 88, 50, 36, 26][k], x = cx - 62 + k * 15; R(x, 122 - h, 14, h, dusk ? "#1e1440" : "#4a2a62"); for (let q = 0; q < h / 8 - 1; q++) if ((k * 3 + q * 5) % 4) R(x + 3 + (q % 2) * 5, 126 - h + q * 8, 3, 3, "#ffd88a"); } // とおくなる ポポシティ
+      R(0, 122, W, 50, dusk ? "#2a2458" : "#7a4a86"); for (let k = 0; k < 26; k++) R((k * 67 + t * 10) % W, 126 + (k * 11) % 44, 12, 1, k % 3 ? (dusk ? "#5a4a88" : "#c07a90") : "#ffd0a0"); R(238, 124, 24, 2, "#ffe6a0"); R(232, 130, 34, 2, "#f0a878");
+      for (let k = -1; k < 5; k++) { const x = k * 110 - (m % 110); R(x, 34, 9, 140, O); R(x + 1, 35, 7, 138, dusk ? "#7a3048" : "#c04a50"); R(x + 1, 35, 2, 138, dusk ? "#a04a5c" : "#f0807a"); for (let q = 0; q <= 110; q += 2) { const y = 38 + Math.sin(q / 110 * Math.PI) * 74; R(x + 4 + q, y, 3, 3, dusk ? "#7a3048" : "#c04a50"); if (q % 14 === 0 && q) R(x + 4 + q, y, 1, 157 - y, dusk ? "#7a3048" : "#c04a50"); } }
+      R(0, 156, W, 3, O); R(0, 157, W, 2, dusk ? "#a04a5c" : "#f0807a"); R(0, 172, W, H - 172, dusk ? "#26224a" : "#3e3a64"); R(0, 172, W, 2, "#c8ccd8"); for (let k = -1; k < 9; k++) R(k * 52 - (m % 52), 186, 26, 3, "#ffe14a");
+      if (b.light) { const u = Math.min(1.2, bt / 1.3), X = (q) => -40 + q * 480, Y = (q) => 70 - Math.sin(Math.min(1, q) * 3.14) * 34; for (let k = 26; k >= 0; k--) { const q = u - k * 0.016; ctx.globalAlpha = 1 - k / 28; ctx.fillStyle = k > 6 ? "#4a8aff" : "#dcecff"; ctx.beginPath(); ctx.arc(X(q), Y(q), 12 - k * 0.38, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; R(0, 0, W, H, `rgba(120,170,255,${0.35 * Math.max(0, Math.sin(Math.min(1, u) * 3.14))})`); }
+      const hop = stop ? Math.abs(Math.sin(t * 9)) * 9 : 0, fr = Math.floor(t * (b.go ? 16 : 7)) % 2 ? 1 : 2; popo(stop ? (hop > 3 ? "jump" : "idle") : b.light ? "idle" : "walk_right" + fr, 134 + dash, 152 - hop); // 自分の 足で 歩く。光を 見たら 走る
+      if (b.go) for (let k = 0; k < 4; k++) R(128 + dash - k * 9, 180 - ((t * 40 + k * 5) % 8), 4, 3, "#c8c0e0");
+      if (dusk && bi === 1 && bt > 0.6) A.drawText(ctx, "!", 150, 126, "#ffe14a", { align: "center", outline: O, scale: 2 });
+      return { popo: [150, 112, false] };
+    }
     const CX = 208, CY = 140; // ポポ諸島の まん中の 海
 
     const SCENE = {
@@ -247,6 +271,9 @@
         if (bi === 9) A.drawText(ctx, "?", LX + 38, 146 + Math.sin(t * 4) * 2, "#ffe14a", { outline: O, scale: 2 });
         return { crane: [X - 10, 54, false], popo: [LX + 16, 104, false], wiz: [180, 62, false] };
       },
+      // ポポシティから 帰る 道 (夕やけの 海の 上の てつの はし)
+      home() { return road(false); },
+      sky() { return road(true); },
       lair() {
         secret(3, false);
         const inn = Math.min(1, st / 1.2), wx = -40 + 140 * inn, wy = 116 + Math.sin(t * 5) * 4 + (talking("wiz") ? Math.sin(t * 40) * 1.5 : 0);

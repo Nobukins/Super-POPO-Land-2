@@ -266,11 +266,11 @@
     game.movieNext = () => { openWorld(6, k); maps2[6].advance(); };
     movie.play("obakeEnd");
   }
-  // クレインを たおした あと: キングメテオ2 が ポポ諸島に 復活する → ポポシティの マップ
-  function startBiruEnd(k) {
+  // クレインを たおした あと: ポポシティから 帰る とちゅうに キングメテオ2 が 復活する → ポポ諸島の マップ
+  function startBiruEnd() {
     game.mode = "movie";
     game.modeTime = 0;
-    game.movieNext = () => { openWorld(8, k); };
+    game.movieNext = () => { openBeach(beachMap.LAST); }; // 帰る とちゅうの ポポは、そのまま ポポ諸島に つく
     movie.play("biruEnd");
   }
   // ---- アラビアンな お城 (js/shiro.js)。4-4 の ひみつの はたで 道が ひらく
@@ -333,7 +333,7 @@
   window.PEEK_KOJO = kojo;
   // ---- 8-6 クレインビルの けっせん (js/biru.js)
   const biru = window.PopoBiru.create({ ctx, W, H, A, Snd, get game() { return game; }, get L() { return L; }, get player() { return player; },
-    fn: { hurt, addScore, berry: (x, y) => spawnItem("berry", x, y), craneEnd: () => { game.checkpoint = null; const k = worldLocal(8, game.levelIndex); maps2[8].clear(k); startBiruEnd(k); }, bossTalk: (...a) => bossTalk(...a), majirobo: (...a) => drawMajirobo(...a),
+    fn: { hurt, addScore, berry: (x, y) => spawnItem("berry", x, y), craneEnd: () => { game.checkpoint = null; const k = worldLocal(8, game.levelIndex); maps2[8].clear(k); startBiruEnd(); }, bossTalk: (...a) => bossTalk(...a), majirobo: (...a) => drawMajirobo(...a),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   window.PEEK_BIRU = biru;
   // ---- 海の なかま: タコツボ グミ・ウツボ・プロペットン (js/umi.js)
