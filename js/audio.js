@@ -518,6 +518,15 @@
         "F2 . F3 F2 . F2 F3 . A#2 . A#3 A#2 . A#2 A#3 . G2 . G3 . A2 . A3 . D2 . D3 D2 D2 . . .",
       drums: "k . . k s . h . k k . h s . k h",
     },
+    // キングメテオワールドの マップ (ワールド 9): 凶悪な 機械の きち。ズンズン ひくい 曲
+    meteoMap: {
+      bpm: 138,
+      lead: "E4 . . E4 F4 . E4 . A#4 - . A4 E4 . . . E4 . . E4 F4 . G4 . B4 - . A#4 F4 . . . " +
+        "E5 - . D5 C5 . B4 . A#4 - . B4 F4 . E4 . C5 . B4 . A#4 . F4 . E4 - - - . . D#4 .",
+      bass: "E2 E2 . E2 E2 . E3 . E2 E2 . E2 F2 . F2 . E2 E2 . E2 E2 . E3 . G2 G2 . G2 F2 . F2 . " +
+        "A1 A1 . A1 A2 . A1 . A#1 A#1 . A#1 A#2 . A#1 . F2 F2 . F2 B1 . B1 . E2 E2 . E2 E2 E3 D#3 B1",
+      drums: "k . h k s h k . k k h . s h s h",
+    },
     // のっとられた ポポシティの マップ: ネオンの 街を ビュンビュン 走る 曲
     cityMap: {
       bpm: 164,

@@ -115,9 +115,9 @@
   try { w3Cleared = localStorage.getItem("popo2.w3clear") === "1"; } catch (e) { /* storage unavailable */ }
   // ---- ワールド 4 ポポさばく (js/beachmap.js の kind: "desert")
   const W4_JP = ["さらさら さばくの みち", "ながれる すなの たに", "おこった おひさま", "せんやの じゅうたん", "とうぞくの どうくつ", "ギラミッドの ピラミッド"];
-  // ---- ワールド 5〜8 の マップ (js/worldmaps2.js)。ステージは これから
+  // ---- ワールド 5〜9 の マップ (js/worldmaps2.js)。9 の ステージは これから
   const maps2 = {};
-  for (const w of [5, 6, 7, 8]) {
+  for (const w of [5, 6, 7, 8, 9]) {
     maps2[w] = window.PopoWorldMaps2.create({
       town: w === 5 ? { title: "POPO KUMOMURA", jp: "雲の 上の 村", hint: "↑: ポポくもむら" } // js/kumomura.js
         : w === 6 ? { title: "POPO MORIMURA", jp: "木の 上の 村", hint: "↑: ポポもりむら" } : null, // js/morimura.js
@@ -127,6 +127,7 @@
       wani: (open) => kawa.waniImg(true, open),
       ship: (x, y, t) => metal.drawShip(x, y, t), // クレインぐんの かいしゅうき
       crane: (t) => window.PopoChars && PopoChars.img("crane", Math.floor(t * 2) % 2),
+      king: (x, y, t) => movie.king(x, y, t), // ワールド 9: お城の 上の キングメテオ
       blimp: (t) => dog.blimpImg(-1, 0, Math.floor(t * 8) % 2),
     });
   }
@@ -4160,6 +4161,7 @@
         if (pick === -2) travelTo(2, 1, () => openMap(Levels.count, undefined, true)); // ふねで はらっぱの みなとへ
         else if (pick === -8) travelTo(2, 6, () => openWorld(6, -1, true)); // ひがしの はまから ふねで ジャングルへ
         else if (pick === -9) travelTo(2, 5, () => openWorld(5, maps2[5].LAST)); // にじを のぼって そらじまへ
+        else if (pick === -11) openWorld(9, -1, true); // まん中の キングメテオワールドへ
         else if (pick === -10) travelTo(2, 7, () => openWorld(7, -1, true)); // 2-6 の しまから ふねで マグマへ
         else if (pick === -4) travelTo(2, 3, () => openSnow(-1, undefined, true)); // せきしょの 先の 道を とおって ゆきやまへ
         else if (pick === -5) openSekisho(false); // せきしょの 中へ
@@ -4196,12 +4198,13 @@
         }
         break;
       }
-      case "world5": case "world6": case "world7": case "world8": {
+      case "world5": case "world6": case "world7": case "world8": case "world9": {
         const w = Number(game.mode.slice(5)), pick = maps2[w].update(dt, tap);
         if (pick === -2) { // まえの ワールドへ
           if (w === 5) travelTo(5, 4, () => openDesert(Levels.WORLD4.length - 1));
           else if (w === 6) travelTo(6, 2, () => openBeach(beachMap.EAST, undefined, "sea"));
           else if (w === 7) travelTo(7, 2, () => openBeach(beachMap.LAST)); // ふねで ふしぎな しまへ
+          else if (w === 9) openBeach(beachMap.LAST); // ポポ諸島へ もどる
           else openWorld(w - 1, maps2[w - 1].LAST);
         } else if (pick === -4) { // つぎの ワールドへ
           if (w === 5) travelTo(5, 2, () => openBeach(beachMap.EAST_FROM, undefined, "sky")); // にじを すべって ポポ諸島へ
@@ -6223,7 +6226,7 @@
       case "snow": snowMap.draw(); travel.hint(); return;
       case "desert": desertMap.draw(); travel.hint(); return;
       case "travel": travel.draw(); return;
-      case "world5": case "world6": case "world7": case "world8": maps2[Number(game.mode.slice(5))].draw(); if (game.mode !== "world8") travel.hint(); return;
+      case "world5": case "world6": case "world7": case "world8": case "world9": maps2[Number(game.mode.slice(5))].draw(); if (game.mode < "world8") travel.hint(); return;
       case "village": village.draw(); return;
       case "harbor": harbor.draw(); return;
       case "sekisho": sekisho.draw(); return;

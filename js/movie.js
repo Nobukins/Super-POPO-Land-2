@@ -541,7 +541,7 @@
       if (dark > 0) R(0, 0, W, H, `rgba(0,0,0,${dark})`);
     }
 
-    return { has: (n) => !!MOVIES[n], play, update, draw, get scene() { return scenes && si + ":" + bi; } };
+    return { king: (x, y, tt) => { const o = t; t = tt; king(x, y, 1, false, true); t = o; }, has: (n) => !!MOVIES[n], play, update, draw, get scene() { return scenes && si + ":" + bi; } };
   }
 
   window.PopoMovie = { create };

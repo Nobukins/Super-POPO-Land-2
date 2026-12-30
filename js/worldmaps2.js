@@ -1,4 +1,4 @@
-// ワールド 5〜8 の マップ
+// ワールド 5〜9 の マップ (9 = キングメテオワールド: 火星みたいな 赤い 大地 + 凶悪な 機械の きち)
 //   5 ポポそらじま (空に うかぶ 島) / 6 ポポジャングル / 7 ポポかざん / 8 のっとられた ポポシティ
 // 4-6 を クリアすると、ピラミッドの 水ばしらに のって そらじまへ 行ける。
 // まだ ステージの ない 点は「?」の かんばん。ステージが できるまでは、じゆうに あるいて つぎの ワールドまで 行ける。
@@ -21,6 +21,8 @@
       NODES: [[70, 146, 8], [118, 178, -6], [168, 146, 8], [220, 178, -8], [276, 152, -14], [306, 106, -6]] },
     8: { name: "のっとられた ポポシティ", title: "POPO CITY", music: "cityMap", back: "てつの はしで かざんへ", next: "", label: [244, 188], IN: [-16, 172], DOCK: [20, 172], OUT: null,
       NODES: [[64, 172, 0], [112, 130, 0], [164, 172, 0], [212, 130, 0], [262, 172, 0], [318, 130, 0]] },
+    9: { name: "キングメテオワールド", title: "METEO WORLD", music: "meteoMap", back: "ポポ諸島へ もどる", next: "", label: [250, 186], IN: [-16, 152], DOCK: [18, 152], OUT: null,
+      NODES: [[58, 180, 8], [112, 152, -6], [172, 184, 8], [246, 178, -6], [318, 154, -20], [192, 131, 0]] },
   };
 
   function hash(a, b) {
@@ -476,7 +478,35 @@
     }
     function frontCity() {}
 
-    const PAINT = { 5: [groundSky, backSky, propsSky, frontSky], 6: [groundJungle, backJungle, propsJungle, frontJungle], 7: [groundVolcano, backVolcano, propsVolcano, frontVolcano], 8: [groundCity, backCity, propsCity, frontCity] }[world];
+    // ================================================================ ワールド 9 キングメテオワールド
+    const inBlue = (x, y, m = 0) => y > 118 && (Math.abs(x - 140 - Math.sin(y / 11) * 7 - (y - 118) * 0.05) < 4 + (y - 118) * 0.05 + m || Math.abs(x - 278 - Math.sin(y / 13 + 2) * 8 + (y - 118) * 0.12) < 4 + (y - 118) * 0.05 + m);
+    function groundMeteo(g) {
+      bands(g, 0, 122, "#0c0612", "#7a1e18", W, 5); for (let i = 0; i < 40; i++) R(g, hash(i, 1) * W, 18 + hash(i, 2) * 60, 1, 1, i % 3 ? "#8a5a5a" : "#ffd8c0");
+      ell(g, 334, 48, 15, 15, "#5a2420"); ell(g, 331, 46, 12, 12, "#8a3c2c"); ell(g, 328, 43, 3, 2, "#5a2420"); ell(g, 337, 52, 4, 3, "#5a2420"); // 赤い 月
+      for (let i = 0; i < 26; i++) { const w = 7 + hash(i, 3) * 12, h = 12 + hash(i, 4) * 32, x = i * 15 - 4; R(g, x, 118 - h, w, h + 6, "#22101a"); for (let q = 0; q < 9; q++) R(g, x + w / 2 - (9 - q) / 5, 118 - h - 9 + q - 1, (9 - q) / 3 + 1, 1, "#22101a"); for (let y = 122 - h; y < 114; y += 6) if (hash(i, y) > 0.55) R(g, x + 2 + hash(y, i) * (w - 5), y, 2, 1, "#a8e810"); } // とおくの こうじょう
+      R(g, 0, 112, W, H - 112, "#8a3a28"); for (let x = 0; x < W; x++) R(g, x, 110 - hash(x >> 2, 6) * 4, 1, 6, "#8a3a28");
+      for (let y = 114; y < H; y++) if (y % 9 < 2) for (let x = 0; x < W; x += 4) if (hash(x >> 4, y) > 0.35) R(g, x, y + Math.sin(x / 19) * 2, 4, 1, y % 9 ? "#6a2a20" : "#a84c32");
+      for (let i = 0; i < 700; i++) R(g, hash(i, 41) * W, 114 + hash(i, 42) * (H - 114), 1 + i % 3, 1, i % 3 ? "#6e2c20" : "#b86040");
+      for (let i = 0; i < 26; i++) { const x = hash(i, 51) * W, y = 128 + hash(i, 52) * 74, r = 4 + hash(i, 53) * 7; if (!far(x, y, 13 + r) || inBlue(x, y, r + 3)) continue; ell(g, x, y, r + 1, r * 0.45 + 1, "#c06a44"); ell(g, x, y, r, r * 0.45, "#4a1a18"); ell(g, x, y + 1, r - 2, r * 0.3, "#642620"); } // クレーター
+      for (let y = 118; y < H; y++) for (let x = 0; x < W; x++) if (inBlue(x, y, 3)) R(g, x, y, 1, 1, inBlue(x, y, 0) ? "#2a5aff" : inBlue(x, y, 2) ? "#1c1824" : "#5c566a"); // 鉄の みぞを ながれる 青い マグマ
+      for (const [x, y, w] of [[62, 128, 34], [330, 186, 40], [206, 156, 32], [36, 200, 30]]) { R(g, x - w / 2 - 1, y - 5, w + 2, 11, O); R(g, x - w / 2, y - 4, w, 9, "#2c2836"); R(g, x - w / 2, y - 4, w, 1, "#6e687c"); for (let k = 0; k < w - 3; k += 5) for (let q = 0; q < 4; q++) R(g, x - w / 2 + k + q, y + 3 - q, 2, 1, k % 10 ? "#2c2836" : "#a8e810"); } // 鉄の ゆか
+    }
+    function backMeteo(t) {
+      for (const [x, k] of [[24, 0], [360, 2]]) { const a = Math.sin(t * 0.7 + k) * 60; ctx.globalAlpha = 0.16; ctx.fillStyle = "#c8ff1a"; ctx.beginPath(); ctx.moveTo(x - 2, 112); ctx.lineTo(x + a - 14, 18); ctx.lineTo(x + a + 14, 18); ctx.lineTo(x + 2, 112); ctx.fill(); ctx.globalAlpha = 1; } // サーチライト
+      if (window.PopoMeteoWorld) window.PopoMeteoWorld.draw(ctx, 192, 122, 116, 58, t); if (env.king) env.king(192, 68 + Math.sin(t * 2) * 1.5, t);
+      for (let y = 119; y < H; y += 2) for (let x = 126; x < 296; x += 2) if (inBlue(x, y, -1)) { const q = (y - t * 16 + Math.sin(x / 3) * 3) % 14; if (((q + 14) % 14) < 4) R(ctx, x, y, 2, 2, ((q + 14) % 14) < 2 ? "#dcf4ff" : "#6ab8ff"); }
+    }
+    function propsMeteo() {
+      const out = [], spike = (x, y, h) => out.push({ y, f: () => { for (const [d, k] of [[-5, 0.55], [5, 0.65], [0, 1]]) for (let q = 0; q < h * k; q++) { const w = (1 - q / (h * k)) * 3.4; R(ctx, x + d + d * q * 0.03 - w - 1, y - q, w * 2 + 2, 2, O); R(ctx, x + d + d * q * 0.03 - w, y - q, w * 2, 1, "#3a3546"); R(ctx, x + d + d * q * 0.03 - w, y - q, w * 0.7, 1, "#8a849a"); } } });
+      for (const [x, y, h] of [[22, 190, 20], [88, 194, 16], [84, 134, 18], [214, 200, 14], [286, 196, 18], [364, 168, 22], [300, 134, 16], [42, 140, 14]]) spike(x, y, h);
+      for (const [x, y] of [[62, 129], [330, 187], [206, 157]]) out.push({ y, f: (t) => { R(ctx, x - 6, y - 17, 13, 17, O); R(ctx, x - 5, y - 16, 11, 15, "#3a3546"); R(ctx, x - 5, y - 16, 3, 15, "#6e687c"); const on = Math.sin(t * 5 + x) > 0; ell(ctx, x, y - 19, 4, 3, O); ell(ctx, x, y - 19, 3, 2, on ? "#c8ff1a" : "#3a5a08"); R(ctx, x - 1, y - 11, 5, 2, "#e8ff6a"); R(ctx, x - 1, y - 7, 5, 2, on ? "#5aa8ff" : "#2a5aff"); } }); // けいほうランプの 機械
+      return out;
+    }
+    function frontMeteo(t) { // 見はりの メカ (黄緑の 目で パトロール)
+      for (let k = 0; k < 4; k++) { const v = t * (13 + k * 4) + k * 131, f = Math.floor(v / (W + 60)) % 2, u = v % (W + 60) - 30, x = f ? W - u : u, y = [38, 90, 104, 74][k] + Math.sin(t * 2 + k) * 4; for (let q = 0; q < 8; q++) { R(ctx, x - 9 + q, y - 3 + q * 0.6, 18 - q * 2 + 1, 2, O); } for (let q = 0; q < 6; q++) R(ctx, x - 7 + q, y - 2 + q * 0.6, 14 - q * 2 + 1, 1, q ? "#3a3546" : "#8a849a"); for (const s of [-1, 1]) for (let q = 0; q < 5; q++) R(ctx, x + s * (8 + q), y - 2 - q, 2, 2, q > 3 ? "#8a849a" : O); R(ctx, x - 2, y - 1, 4, 2, "#c8ff1a"); R(ctx, x - 1 + (f ? -1 : 1), y - 1, 1, 1, "#ffffff"); }
+    }
+
+    const PAINT = { 9: [groundMeteo, backMeteo, propsMeteo, frontMeteo], 5: [groundSky, backSky, propsSky, frontSky], 6: [groundJungle, backJungle, propsJungle, frontJungle], 7: [groundVolcano, backVolcano, propsVolcano, frontVolcano], 8: [groundCity, backCity, propsCity, frontCity] }[world];
 
     // ---------------------------------------------------------------- 道と 点
     const onIsle = (x, y) => ISLES.some(([a, b, rx]) => ((x - a) / rx) ** 2 + ((y - b) / (rx * 0.36)) ** 2 < 1);
@@ -498,6 +528,9 @@
         const iron = s === LAST;
         for (const p of pts) ell(ctx, p[0], p[1], 5, 3, "#2a1a22"); for (const p of pts) ell(ctx, p[0], p[1], 4, 2, iron ? "#7a7a90" : lock ? "#6a5a62" : "#a08890");
         every(iron ? 5 : 8, 2, (p) => { if (iron) R(ctx, p[0], p[1] - 3, 1, 6, "#3a3a50"); else if (inLava(p[0], p[1], 5)) { ell(ctx, p[0], p[1], 5, 4, O); ell(ctx, p[0], p[1] - 1, 4, 3, "#b8a8ac"); } else R(ctx, p[0] - 1, p[1] - 1, 3, 1, "#e0ccc8"); });
+      } else if (world === 9) { // くろい 鉄の 道。黄緑の ライトが ながれる
+        for (const p of pts) ell(ctx, p[0], p[1], 6, 4, O); for (const p of pts) ell(ctx, p[0], p[1], 5, 3, "#4a4456"); for (const p of pts) ell(ctx, p[0], p[1], 3, 2, "#2c2836");
+        every(7, lock ? 3 : (t * 9) % 7, (p) => R(ctx, p[0] - 1, p[1] - 1, 3, 2, lock ? "#3a5a08" : "#c8ff1a"));
       } else {
         every(8, lock ? 4 : (t * 10) % 8, (p) => { R(ctx, p[0] - 2, p[1] - 2, 5, 5, O); R(ctx, p[0] - 1, p[1] - 1, 3, 3, lock ? "#9a9aa4" : "#ffe14a"); }); // 行く 道の しるし
       }
@@ -643,12 +676,12 @@
       }
       // 上と 下の 看板
       const cur = st.walk ? st.walk.to : st.at, still = !st.walk && !st.go && st.enterT < 0;
-      if (world !== 8) label(K.name, K.label[0], K.label[1], "#ffffff");
+      if (world < 8) label(K.name, K.label[0], K.label[1], "#ffffff");
       R(ctx, 0, 0, W, 18, "rgba(26,16,48,0.85)"); A.drawText(ctx, "WORLD " + world, 8, 5, "#ffd23a", { outline: A.OUTLINE });
       ctx.font = FONT; ctx.textBaseline = "top"; ctx.fillStyle = "#ffffff"; ctx.fillText(K.name, 70, 3);
       R(ctx, 0, H - 20, W, 20, "rgba(26,16,48,0.85)");
       const s = st.town ? env.town : cur < 0 ? null : stages[cur];
-      A.drawText(ctx, st.town ? s.title : cur < 0 ? "TO WORLD " + (world === 6 || world === 7 ? 2 : world - 1) : world + "-" + (cur + 1) + " " + (s ? s.title : "???"), 8, H - 14, "#ffffff", { outline: A.OUTLINE });
+      A.drawText(ctx, st.town ? s.title : cur < 0 ? "TO WORLD " + (world === 6 || world === 7 || world === 9 ? 2 : world - 1) : world + "-" + (cur + 1) + " " + (s ? s.title : "???"), 8, H - 14, "#ffffff", { outline: A.OUTLINE });
       ctx.font = FONT; ctx.textBaseline = "top"; ctx.fillStyle = "#ffd0e8"; ctx.fillText(cur < 0 ? K.back : s ? s.jp : HOLD, 150, H - 17);
       if (still && K.OUT && cur === LAST && passed(LAST)) label(K.next, W - 6, H - 52, "#ffe08a", "right");
       if (still && !st.town && townOpen() && cur === TOWN.from) label(env.town.hint, ...(TOWN.hint || [100, 186]), "#ffe08a");

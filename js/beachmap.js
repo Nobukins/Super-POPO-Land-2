@@ -244,6 +244,8 @@
         return -1;
       }
       if (st.auto && st.auto.length) { const to = st.auto.shift(); st.walk = { from: st.at, to, t: -0.35 }; return -1; } // じどうで あるく
+      if (st.mw) { st.mw += dt; if (st.mw > 0.7) { st.mw = 0; return -11; } return -1; } // キングメテオワールドへ
+      if (EAST && meteoWorld() && st.at === K.SOUTH + 1 && Input.pressed("up")) { st.mw = 0.01; Snd.stopMusic(); Snd.play("appear"); return -1; }
       const south = EAST && southOpen(), SO = K.SOUTH, dirs = !south ? null : st.at === SO - 1 ? { down: SO } : st.at === SO ? { left: SO + 1, up: st.at < top() ? SO + 1 : SO - 1, right: SO - 1 } : st.at === SO + 1 ? { right: SO, down: SO } : null;
       if (dirs) { const key = Object.keys(dirs).find((k) => Input.pressed(k)); if (key) { if (dirs[key] > top()) Snd.play("bump"); else st.walk = { from: st.at, to: dirs[key], t: 0 }; return -1; } }
       if (south && st.at === SO + 1 && Input.pressed("left")) { if (nextOpen()) { st.sail = { t: 0 }; Snd.play("ufo"); } else Snd.play("bump"); return -1; }
@@ -1043,7 +1045,7 @@
       // 8-6 の あと: まん中に キングメテオの 巨大ワールド
       if (kind === "beach" && meteoWorld()) {
         ctx.fillStyle = "rgba(20,14,60,0.35)"; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "#0e2450"; ctx.beginPath(); ctx.ellipse(207, 156, 38, 12, 0, 0, 7); ctx.fill();
-        window.PopoMeteoWorld.draw(ctx, 209, 160, 26, 118, t); ctx.fillStyle = "#c8e4ff"; for (let k = -32; k < 32; k += 6) ctx.fillRect(207 + k, Math.round(158 + Math.sin(t * 5 + k)), 5, 2);
+        window.PopoMeteoWorld.draw(ctx, 207, 160, 31, 76, t); ctx.fillStyle = "#c8e4ff"; for (let k = -32; k < 32; k += 6) ctx.fillRect(207 + k, Math.round(158 + Math.sin(t * 5 + k)), 5, 2);
       }
       // 道
       drawPath(-1, 1, false);
@@ -1188,7 +1190,7 @@
       const hints = [];
       if (idle && !st.ride && eastOpen() && st.at === 2) hints.push("↑: にじで そらじま");
       if (idle && !st.ride && boatOpen() && st.at === EAST.from) hints.push("→: ふねの はま");
-      if (idle && !st.ride && EAST && southOpen()) { if (st.at === K.SOUTH - 1) hints.push("↓: 海の 火山"); if (st.at === K.SOUTH && top() > K.SOUTH) hints.push("←: ふしぎな しま"); if (st.at === K.SOUTH + 1 && nextOpen()) hints.push("←: ふねで マグマへ"); }
+      if (idle && !st.ride && EAST && southOpen()) { if (st.at === K.SOUTH - 1) hints.push("↓: 海の 火山"); if (st.at === K.SOUTH && top() > K.SOUTH) hints.push("←: ふしぎな しま"); if (st.at === K.SOUTH + 1 && nextOpen()) hints.push("←: ふねで マグマへ"); if (st.at === K.SOUTH + 1 && meteoWorld()) hints.push("↑: キングメテオワールド"); }
       if (idle && !st.ride && st.at === EI) hints.push("→: ふねで ジャングル");
       if (idle && GATE && st.at === GATE.from && gateOpen()) hints.push("↑: せきしょ");
       if (idle && SEC && secretOpen && st.at === SEC.from) hints.push(env.secret.hint || "→: ひみつの うみ");
@@ -1223,6 +1225,7 @@
       if (!st.walk && !st.reveal && !st.boat && !st.sail && !st.north && !st.inside && !st.greveal && Math.floor(t * 2) % 2 === 0) {
         A.drawText(ctx, curI < 0 ? (K.road ? "A: GO" : "A: BOAT") : (curI === GI && gateBeaten()) || curI === TI ? "A: ENTER" : curI === EI ? "A: BOAT" : (curI === SAT && kind === "desert") ? "A: ENTER" : "A: START", W - 6, H - 14, "#ffd23a", { align: "right", outline: A.OUTLINE });
       }
+      if (st.mw) { ctx.fillStyle = `rgba(60,90,8,${Math.min(1, st.mw / 0.6)})`; ctx.fillRect(0, 0, W, H); }
       if (st.enterT >= 0 || st.inside || st.tin) {
         ctx.fillStyle = `rgba(255,255,255,${Math.min(1, (st.tin ? st.tin.t : st.inside ? st.inside.t : st.enterT) / 0.7)})`;
         ctx.fillRect(0, 0, W, H);
