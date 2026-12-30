@@ -1227,8 +1227,18 @@
       }
     }
 
+    // ムービーで つかう けしきだけ (道や 文字は なし)。scared = みんな にげた あと
+    function scene(t, scared) {
+      if (!ground) ground = buildGround();
+      ctx.drawImage(ground, 0, 0); ctx.fillStyle = C.wave;
+      const nw = ISLAND.length * 8, pals = env.popoPals || [];
+      for (let i = 0; i < nw; i++) { const a = (i / nw) * Math.PI * 2 * ISLAND.length, isl = ISLAND[i % ISLAND.length]; ctx.fillRect(Math.round(isl[0] + Math.cos(a) * (isl[2] + 6 + Math.sin(t * 2 + i) * 1.5)), Math.round(isl[1] + Math.sin(a) * (isl[3] + 6 + Math.sin(t * 2 + i) * 1.5)), 4, 1); }
+      for (const [x, y, sz] of K.ROCKS || []) rock(x, y, sz, t);
+      if (!scared) { swimmer(276, 192, pals[0], "bswim0", t, 0); swimmer(318, 160, pals[1], "bswim1", t, 2); swimmer(60, 124, pals[0], "bswim2", t, 4); }
+      for (const [x, y, d] of [[48, 152, -1], [108, 150, 1], [160, 106, -1], [252, 142, 1], [300, 92, -1], [350, 130, 1], [166, 40, 1]]) palm(x, y, d, t);
+    }
     return {
-      open, update, draw, sailSouth() { st.reveal = null; st.sail = { t: -1.2 }; }, LAST: NODES.length - 1, walkEast() { st.reveal = null; st.walk = { from: K.EAST.from, to: EI, t: -0.8 }; }, EAST_FROM: 2, SECRET: SAT, EAST: EI, GATE: GI, TOWN: TI,
+      scene, palm, open, update, draw, sailSouth() { st.reveal = null; st.sail = { t: -1.2 }; }, LAST: NODES.length - 1, walkEast() { st.reveal = null; st.walk = { from: K.EAST.from, to: EI, t: -0.8 }; }, EAST_FROM: 2, SECRET: SAT, EAST: EI, GATE: GI, TOWN: TI,
       get isOpen() { return isOpen; },
       get unlocked() { return top(); },
     };

@@ -217,6 +217,7 @@
     ctx, W, H, A, Input, Snd,
     fn: {
       town: (cam, t) => sunamachi.scene(cam, t), yusou: () => yusou, // yusou: 5-5 の ムービー
+      isles: (...a) => beachMap.scene(...a), palm: (...a) => beachMap.palm(...a), // ポポ諸島 (8-6 の あと)
       crown: () => meteorArt.crown, egg: (...a) => drawEgg(...a),
       drawMajirobo: (...a) => drawMajirobo(...a), sayBubble: (...a) => drawSayBubble(...a),
       drawSun: (o) => { const keep = L.sun; L.sun = { fire: [], wiz: null, say: null, flash: 0, heat: 0, ...o }; drawSun(); L.sun = keep; },
@@ -265,7 +266,7 @@
     game.movieNext = () => { openWorld(6, k); maps2[6].advance(); };
     movie.play("obakeEnd");
   }
-  // クレインを たおした あと: ひみつの へやへ にげた クレイン → ポポシティの マップ
+  // クレインを たおした あと: キングメテオ2 が ポポ諸島に 復活する → ポポシティの マップ
   function startBiruEnd(k) {
     game.mode = "movie";
     game.modeTime = 0;
@@ -3952,6 +3953,12 @@
       case "prologue":
         updatePrologue(dt, tap);
         break;
+      case "movieOnly": // ムービーだけ みる ページ (index.html?movie=biruEnd)
+        if (game.modeTime > 0.4 && (tap || Input.pressed("jump") || Input.pressed("start"))) {
+          Snd.unlock(); game.movieNext = () => { game.mode = "movieOnly"; game.modeTime = 0; };
+          game.mode = "movie"; game.modeTime = 0; movie.play(game.movieOnly);
+        }
+        break;
       case "movie":
         if (movie.update(dt, tap)) { const f = game.movieNext; game.movieNext = null; if (f) f(); else startIntro(); }
         break;
@@ -6206,6 +6213,10 @@
       case "title": drawTitle(); return;
       case "prologue": drawPrologue(); return;
       case "movie": movie.draw(); return;
+      case "movieOnly":
+        ctx.fillStyle = "#0c0814"; ctx.fillRect(0, 0, W, H); ctx.drawImage(A.popoFrame("idle", "normal", null), W / 2 - 32, 50, 64, 64);
+        ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = "#ffe86a"; ctx.fillText("がめんを タップか A で ムービーが はじまるポ!", W / 2, 134); ctx.textAlign = "left";
+        return;
       case "intro": drawIntro(); return;
       case "gameover": drawGameOver(); return;
       case "ending": drawEnding(); return;
@@ -6321,6 +6332,10 @@
 
   // デバッグ・テスト用
   window.PopoGame = { game, travel, travelTo, get level() { return L; }, get player() { return player; }, harbor, sekisho, openSekisho, sunamachi, openSunamachi, yukimura, openYukimura, kumomura, openKumomura, morimura, openMorimura, shiro, openShiro, senya, movie, beachMap, snowMap, desertMap, maps2, openWorld, openBeach, openSnow, openDesert, newGame, loadLevel, update, draw };
+
+  // ムービーだけ みる: ?movie=biruEnd (または window.POPO_MOVIE)
+  const only = window.POPO_MOVIE || new URLSearchParams(location.search).get("movie");
+  if (only && movie.has(only)) { game.movieOnly = only; game.mode = "movieOnly"; game.modeTime = 0; }
 
   requestAnimationFrame(frame);
 })();

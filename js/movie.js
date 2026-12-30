@@ -68,17 +68,38 @@
         { dur: 2.6, eyes: true },
       ] },
     ],
-    // 8-6 の あと: ひみつの へやへ にげた クレイン (「あいつ」の 名前は まだ 言わない)
+    // 8-6 の あと (湊の アイデア): 王かん・パーツ・タマゴを 合わせて、キングメテオ2が ポポ諸島の まん中に 復活する
     biruEnd: [
-      { scene: "report", music: "kichi", beats: [
+      { scene: "lair", music: "kichi", beats: [
         { dur: 1.6 },
-        { dur: 3.4, say: ["wiz", "マジロボ", "ク、クレインさま〜!", "ビルを とられました〜!"] },
-        { dur: 3.4, say: ["crane", "クレイン", "ぬぬぬ… おのれ ポポ!", "だが まだ おわりでは ない!"] },
+        { dur: 3.2, say: ["wiz", "マジロボ", "ク、クレインさま〜!", "ビルを とられました〜!"] },
+        { dur: 3.2, say: ["crane", "クレイン", "ぬぬぬ… おのれ ポポ!", "だが もう おそいわ!"] },
+        { dur: 3.6, say: ["crane", "クレイン", "王かん! パーツ! タマゴ!", "3つを 合わせる ときだ!!"] },
       ] },
-      { scene: "shadow", beats: [
-        { dur: 1.8, rumble: true },
-        { dur: 3.6, say: ["crane", "クレイン", "「あいつ」さえ 目を さませば…", "フフフ… ハーッハッハ!!"] },
-        { dur: 2.6, eyes: true },
+      { scene: "fuse", beats: [
+        { dur: 3, snd: ["appear", "ufo"] },
+        { dur: 3.4, snd: ["gogogo"], say: ["crane", "クレイン", "よみがえれ!!", "キングメテオ2〜!!!"] },
+        { dur: 2, beam: true, snd: ["explode", "laser"] },
+      ] },
+      { scene: "isles", music: "beachMap", beats: [
+        { dur: 2 },
+        { dur: 3, say: ["surf", "ポポ諸島の ポポ", "ポポ諸島は きょうも", "いい 天気だポ〜♪"] },
+        { dur: 3, dark: true, hush: true, snd: ["gogogo", "kingRoar"], say: ["surf", "ポポ諸島の ポポ", "ポ!? きゅうに 空が", "まっくらだポ!?"] },
+        { dur: 1.8, dark: true, fall: true, snd: ["wind"] },
+        { dur: 1.2, dark: true, hit: true, snd: ["explode", "dokkan", "splash"] },
+      ] },
+      { scene: "rise", beats: [
+        { dur: 1.8, snd: ["gogogo"] },
+        { dur: 3.6, up: true, snd: ["splash", "gogogo"] },
+        { dur: 2, roar: true, snd: ["kingRoar", "explode"] },
+        { dur: 3.6, music: "kessen", say: ["king", "キングメテオ2", "グオオオオ!! われこそは", "キングメテオ2!!!"] },
+        { dur: 3.8, say: ["king", "キングメテオ2", "あおい ほのおで ポポランドを", "もやしつくしてやる!!"] },
+      ] },
+      { scene: "after", beats: [
+        { dur: 1.6 },
+        { dur: 3.4, say: ["popo", "ポポ", "た、たいへんだポ!!", "ポポ諸島の まん中に…!"] },
+        { dur: 3.4, say: ["popo", "ポポ", "みんなの しまは", "ポポが まもるポ!!"] },
+        { dur: 3, end: true, snd: ["kingRoar"] },
       ] },
     ],
     // 4-6 の あと: ピラミッドから 水が ふき出して、すなまちに 水が もどる
@@ -97,10 +118,10 @@
       ] },
     ],
   };
-  const COL = { kid: "#4a9a3a", ohana: "#d0a000", chief: "#7a4ac8",  sun: "#e8501a", popo: "#d8408a", crane: "#a87810", wiz: "#8a3ad8", dokuro: "#4a4a5a", para: "#1a8a7a" };
+  const COL = { kid: "#4a9a3a", ohana: "#d0a000", chief: "#7a4ac8",  sun: "#e8501a", popo: "#d8408a", crane: "#a87810", wiz: "#8a3ad8", dokuro: "#4a4a5a", para: "#1a8a7a", surf: "#2a8ad0", king: "#2a5ae0" };
 
   function create(env) {
-    const { ctx, W, H, A, Input, Snd, fn } = env;
+    const { ctx, W, H, A, Input, Snd, fn } = env; // fn.isles = ポポ諸島の けしき
     const O = A.OUTLINE;
     let scenes = null, si = 0, bi = 0, bt = 0, st = 0, t = 0, end = -1, cam = 0;
     const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
@@ -120,6 +141,9 @@
       }
       if (beat().fly || beat().away) Snd.play("ufo");
       if (beat().rumble || beat().eyes) Snd.play("kingRoar");
+      for (const n of beat().snd || []) Snd.play(n);
+      if (beat().hush) Snd.stopMusic();
+      if (beat().music) { Snd.stopMusic(); Snd.playMusic(beat().music); }
       if (beat().item) Snd.play("appear");
       if (beat().go) Snd.play("tane");
       if (beat().open) Snd.play("appear");
@@ -141,16 +165,8 @@
     const popo = (name, x, y) => ctx.drawImage(A.popoFrame(name, "normal", null), Math.round(x), Math.round(y), 32, 32);
     const talking = (who) => beat().say && beat().say[0] === who;
 
-    // 6-6 の あとの ひみつの へや。glow = あかるい 台の かず
-    function secret(glow, crane) {
-      ["#0c0814", "#120c1e", "#181028", "#1e1432", "#24183a"].forEach((c, i) => R(0, i * 45, W, 45, c));
-      for (let k = 0; k < 9; k++) { R(k * 48 - 4, 0, 3, 176, "#0a0610"); for (let j = 0; j < 4; j++) R(k * 48 - 4, 26 + j * 42, 3, 3, "#4a345a"); }
-      R(0, 176, W, H - 176, "#1c1628"); R(0, 176, W, 3, "#6a5a80");
-      for (let k = 0; k < 14; k++) R(k * 32 - 6, 182, 16, 5, k % 2 ? "#a07818" : "#120e1c");
-      for (let i = 0; i < 3; i++) {
-        const x = 200 + i * 62, on = i < glow, y = 128 + (on ? Math.sin(t * 2.4 + i) * 4 : 0);
-        if (on) { ctx.fillStyle = "rgba(255,240,150,0.16)"; ctx.beginPath(); ctx.moveTo(x - 8, 0); ctx.lineTo(x + 8, 0); ctx.lineTo(x + 28, 176); ctx.lineTo(x - 28, 176); ctx.fill(); }
-        R(x - 19, 154, 38, 23, O); R(x - 18, 155, 36, 21, "#4a4460"); R(x - 18, 155, 36, 3, on ? "#ffe14a" : "#6a6484"); R(x - 4, 163, 8, 6, on ? "#ff5a4a" : "#2a2438");
+    // 王かん・パーツ・タマゴ
+    function thing(i, x, y, on) {
         ctx.save(); if (!on) ctx.globalAlpha = 0.25;
         if (i === 0) { const c = fn.crown(); ctx.drawImage(c, Math.round(x - c.width * 0.75), Math.round(y + 14 - c.height * 1.5), Math.round(c.width * 1.5), Math.round(c.height * 1.5)); }
         else if (i === 1) { // こわれた パーツ: はぐるま と 赤い レンズ
@@ -159,14 +175,98 @@
           ctx.restore(); R(x - 6, y - 4, 13, 13, O); R(x - 5, y - 3, 11, 11, "#4a5068"); R(x - 3, y - 1, 7, 7, on && Math.floor(t * 4) % 2 ? "#ff7a6a" : "#d82a3a"); R(x - 2, y, 2, 2, "#ffffff");
         } else fn.egg(x, y + 4, on ? Math.sin(t * 7) * 0.12 : 0);
         ctx.restore();
-        if (on) for (let k = 0; k < 3; k++) { const q = (t * 0.8 + k / 3 + i * 0.2) % 1; R(x - 16 + ((k * 13 + i * 7) % 32), 150 - q * 44, 2, 2, "#fff6a0"); }
+    }
+    // 6-6 の あとの ひみつの へや。glow = あかるい 台の かず
+    function secret(glow, crane, bare) {
+      ["#0c0814", "#120c1e", "#181028", "#1e1432", "#24183a"].forEach((c, i) => R(0, i * 45, W, 45, c));
+      for (let k = 0; k < 9; k++) { R(k * 48 - 4, 0, 3, 176, "#0a0610"); for (let j = 0; j < 4; j++) R(k * 48 - 4, 26 + j * 42, 3, 3, "#4a345a"); }
+      R(0, 176, W, H - 176, "#1c1628"); R(0, 176, W, 3, "#6a5a80");
+      for (let k = 0; k < 14; k++) R(k * 32 - 6, 182, 16, 5, k % 2 ? "#a07818" : "#120e1c");
+      for (let i = 0; i < 3; i++) {
+        const x = 200 + i * 62, on = i < glow, y = 128 + (on ? Math.sin(t * 2.4 + i) * 4 : 0);
+        if (on) { ctx.fillStyle = "rgba(255,240,150,0.16)"; ctx.beginPath(); ctx.moveTo(x - 8, 0); ctx.lineTo(x + 8, 0); ctx.lineTo(x + 28, 176); ctx.lineTo(x - 28, 176); ctx.fill(); }
+        R(x - 19, 154, 38, 23, O); R(x - 18, 155, 36, 21, "#4a4460"); R(x - 18, 155, 36, 3, on ? "#ffe14a" : "#6a6484"); R(x - 4, 163, 8, 6, on ? "#ff5a4a" : "#2a2438");
+        if (!bare) thing(i, x, y, on);
+        if (on && !bare) for (let k = 0; k < 3; k++) { const q = (t * 0.8 + k / 3 + i * 0.2) % 1; R(x - 16 + ((k * 13 + i * 7) % 32), 150 - q * 44, 2, 2, "#fff6a0"); }
       }
       if (!crane) return;
       const im = window.PopoChars.img("crane", Math.floor(t * (talking("crane") ? 5 : 1.5)) % 2, true), cw = im.width * 1.7, ch = im.height * 1.7;
       ctx.drawImage(im, Math.round(78 - cw / 2), Math.round(177 - ch + (talking("crane") ? Math.round(Math.sin(t * 24)) : 0)), Math.round(cw), Math.round(ch));
     }
 
+    // キングメテオ2 (z ばい。base = 足もと)。roar = 口を あける、mad = 目が 赤く 光る
+    function king(x, base, z, roar, mad) {
+      const im = window.PopoChars.img("meteo2", 0), w = im.width * z, h = im.height * z, X = Math.round(x - w / 2), Y = Math.round(base - h), P = (a, b, c, d, col) => R(X + a * z, Y + b * z, Math.ceil(c * z), Math.ceil(d * z), col);
+      for (let k = 0; k < 16; k++) { // あおい ほのおの オーラ
+        const q = (t * 0.9 + k / 16) % 1, a = k * 2.4, r = (1 - q) * 6 * z; ctx.globalAlpha = 0.75 * (1 - q); const fx = x + Math.cos(a) * w * 0.46, fy = base - h * 0.35 + Math.sin(a) * h * 0.3 - q * h * 0.5;
+        R(fx - r / 2, fy - r / 2, r, r, "#2a6aff"); R(fx - r / 4, fy - r / 4, r / 2, r / 2, "#a8e4ff");
+      }
+      ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, X, Y, Math.round(w), Math.round(h));
+      if (mad) { for (const e of [12, 24]) { P(e, 21, 6, 6, "#ff2a3a"); P(e + 1.5, 22.5, 3, 3, "#fff0b0"); } for (let k = 0; k < 4; k++) { P(10.5 + k * 2, 18 + k * 0.9, 2.2, 2, O); P(29.5 - k * 2, 18 + k * 0.9, 2.2, 2, O); } }
+      if (roar) { P(11, 29, 15, 10, O); P(12, 31, 13, 7, "#c81a3a"); P(14, 35, 9, 3, "#ff8a5a"); for (const k of [12, 16, 20]) P(k + 0.5, 30, 2, 2.5, "#ffffff"); }
+    }
+    function clouds(k) { // 空が まっくらに なる
+      if (k <= 0) return; R(0, 0, W, H, `rgba(14,10,50,${0.5 * k})`); for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1, x = W / 2 + s * (150 + (i * 23) % 50 + (1 - k) * 230) + Math.sin(t + i) * 4, y = 14 + (i * 41) % 200; if (y > 40 && Math.abs(x - 192) < 190) continue; ctx.fillStyle = "rgba(20,16,44,0.75)"; ctx.beginPath(); ctx.ellipse(x, y, 52, 17, 0, 0, 7); ctx.fill(); }
+      if ((t * 0.8) % 1 < 0.08 && k === 1) R(0, 0, W, H, "rgba(190,205,255,0.4)");
+    }
+    function bolt(x, y0, y1, seed) { // いなずま
+      let px = x; for (let y = y0; y < y1; y += 8) { const nx = px + Math.sin(seed * 7 + y * 1.7) * 9; for (let k = 0; k < 8; k++) { const q = px + (nx - px) * k / 8; R(q - 2, y + k, 5, 1, "#7a9aff"); R(q - 1, y + k, 3, 1, "#ffffff"); } px = nx; }
+    }
+    const CX = 208, CY = 140; // ポポ諸島の まん中の 海
+
     const SCENE = {
+      lair() {
+        secret(3, true);
+        const inn = Math.min(1, st / 1.2), wx = W + 40 - 200 * inn, wy = 66 + Math.sin(t * 5) * 4 + (talking("wiz") ? Math.sin(t * 40) * 1.5 : 0);
+        fn.drawMajirobo(Math.round(wx), Math.round(wy), true, false);
+        return { crane: [104, 58, false], wiz: [wx - 10, 104, true] };
+      },
+      // 3つが ぐるぐる まわって、1つの 光に なる
+      fuse() {
+        const beam = beat().beam, j = bi > 0 ? Math.round(Math.sin(t * 50) * (beam ? 3 : 1.5)) : 0; ctx.save(); ctx.translate(j, 0); secret(3, true, true);
+        const u = Math.min(1, st / 1.4), v = Math.min(1, Math.max(0, (st - 3) / 3.2)), rad = 44 * (1 - v), gx = 262, gy = 86;
+        for (let k = 4; k > 0; k--) { ctx.fillStyle = "rgba(110,150,255,0.17)"; ctx.beginPath(); ctx.arc(gx, gy, Math.max(0, (10 + v * 34) * (k / 3) * u + Math.sin(t * 9 + k) * 2), 0, Math.PI * 2); ctx.fill(); }
+        if (!beam) for (let i = 0; i < 3; i++) { const a = st * (1.5 + v * 5) * u + (i - 1) * 2.09 - Math.PI / 2, tx = gx + Math.cos(a) * rad, ty = gy + Math.sin(a) * rad * 0.75, sx = 200 + i * 62; thing(i, sx + (tx - sx) * u, 128 + (ty - 128) * u, true); }
+        for (let k = 0; k < 20; k++) { const q = 1 - (t * 1.3 + k / 20) % 1, a = k * 2.4 + t; R(gx + Math.cos(a) * q * 90 * u, gy + Math.sin(a) * q * 60 * u, 2, 2, k % 2 ? "#a8d8ff" : "#fff6a0"); }
+        if (beam) { const w = 14 + Math.min(1, bt * 3) * 26 + Math.sin(t * 40) * 3; R(gx - w, 0, Math.round(w * 2), 176, "rgba(90,130,255,0.6)"); R(gx - w * 0.6, 0, Math.round(w * 1.2), 176, "#a8d8ff"); R(gx - w * 0.3, 0, Math.round(w * 0.6), 176, "#ffffff"); }
+        ctx.restore(); if (beam && bt < 0.3 || bt > 1.5 && beam) R(0, 0, W, H, `rgba(255,255,255,${bt < 0.3 ? 1 - bt / 0.3 : Math.min(1, (bt - 1.5) * 2.2)})`);
+        return { crane: [104, 58, false] };
+      },
+      // ポポ諸島を 上から: へいわ → 空が くらくなって、あおい 光が まん中に おちる
+      isles() {
+        const b = beat(), shake = b.hit ? Math.round(Math.sin(t * 60) * 5 * (1 - bt / 1.2)) : 0, dk = !b.dark ? 0 : bi === 2 ? Math.min(1, bt / 1.5) : 1;
+        ctx.save(); ctx.translate(shake, 0); fn.isles(t, 0); clouds(dk);
+        const hop = talking("surf") ? Math.abs(Math.sin(t * 9)) * 6 : 0; popo(hop > 2 ? "jump" : "idle", 76, 134 - hop);
+        if (b.fall) { const q = Math.min(1, bt / 1.7), e = q * q, x = 330 + (CX - 330) * e, y = -30 + (CY + 30) * e; for (let k = 12; k >= 0; k--) { const p = Math.max(0, e - k * 0.035), r = 11 - k * 0.7; ctx.globalAlpha = 1 - k / 14; const X = 330 + (CX - 330) * p, Y = -30 + (CY + 30) * p; ctx.fillStyle = k ? "#4a8aff" : "#ffffff"; ctx.beginPath(); ctx.arc(X, Y, Math.max(1, r), 0, 7); ctx.fill(); } ctx.globalAlpha = 1; R(x - 4, y - 4, 8, 8, "#ffffff"); }
+        if (b.hit) for (let k = 0; k < 3; k++) { ctx.strokeStyle = `rgba(200,235,255,${Math.max(0, 1 - bt)})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(CX, CY, 8 + bt * (70 + k * 60), 5 + bt * (40 + k * 34), 0, 0, 7); ctx.stroke(); }
+        ctx.restore(); if (b.hit && bt < 0.5) R(0, 0, W, H, `rgba(255,255,255,${1 - bt * 2})`);
+        return { surf: [92, 104, false] };
+      },
+      // 海の 中から ザバーッと あらわれる
+      rise() {
+        const upT = bi === 0 ? 0 : bi === 1 ? Math.min(1, bt / 3.2) : 1, e = upT * upT * (3 - 2 * upT), roar = beat().roar, j = bi < 3 ? Math.round(Math.sin(t * 46) * (roar ? 4 : 1 + e * 1.5)) : 0, sea = 168, sl = bi < 3 ? 0 : bi > 3 ? 1 : Math.min(1, bt / 0.5), kx = 192 + 66 * sl * (2 - sl); // しゃべる ときは 右に よる
+        ["#0a0a20", "#10102e", "#181840", "#222254", "#2e2e68", "#3c3c7c"].forEach((c, i) => R(0, i * 28, W, 28, c));
+        const fl = (t * 0.9) % 1; if (fl < 0.12) { R(0, 0, W, sea, "rgba(140,160,255,0.35)"); bolt(Math.floor(t * 0.9) % 2 ? 60 : 320, 0, 150, Math.floor(t * 0.9)); }
+        for (let k = 0; k < 9; k++) for (const [c, d] of [["#1a1a30", 0], ["#2c2c4a", -4]]) { const x = ((k * 61 + t * 14) % (W + 120)) - 60; ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, 16 + (k % 3) * 9 + d, 44, 13, 0, 0, 7); ctx.fill(); }
+        ctx.save(); ctx.translate(j, 0);
+        for (const [x, w] of [[34, 62], [350, 58]]) { for (let d = 0; d < 14; d++) { const q = Math.round(w * Math.sqrt(d / 14)); R(x - q, sea - 14 + d, q * 2, 1, d < 3 ? "#6a8a5a" : "#8a7a58"); } fn.palm(x - 12, sea - 10, -1, t * 3); fn.palm(x + 14, sea - 11, 1, t * 3); }
+        const talk = talking("king"); ctx.save(); ctx.beginPath(); ctx.rect(-10, 0, W + 20, sea + 6); ctx.clip(); king(kx + (talk ? Math.sin(t * 30) : 0), sea + 216 - e * 196, 3, roar || talk && Math.floor(t * 7) % 2 === 0, bi >= 2); ctx.restore();
+        R(-10, sea, W + 20, H - sea, "#142a5c"); for (let k = 0; k < 7; k++) for (let x = -20; x < W + 20; x += 24) R(x + ((k * 11 + t * (20 + k * 6)) % 24), sea + 2 + k * 8, 12, 2, k % 2 ? "#2a4c90" : "#5a8ad0");
+        for (let k = 0; k < 44; k++) { const q = (t * 1.1 + k * 0.137) % 1, d = ((k * 37) % 100) / 50 - 1, p = bi === 0 ? 0.35 : bi === 1 ? 1 : 0.4; R(kx + d * (62 + q * 46), sea - Math.sin(q * 3.14) * 58 * p, 3, 4, k % 3 ? "#8ac4ff" : "#ffffff"); }
+        for (let x = -78; x < 78; x += 6) R(kx + x, sea - 3 + Math.sin(t * 8 + x) * 3, 7, 7, "#d8ecff");
+        ctx.restore(); if (roar) { for (let k = 0; k < 4; k++) { const q = (bt * 1.4 + k / 4) % 1; ctx.strokeStyle = `rgba(160,200,255,${1 - q})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(192, 110, 30 + q * 190, 0, 7); ctx.stroke(); } if (bt < 0.25) R(0, 0, W, H, `rgba(255,255,255,${1 - bt * 4})`); }
+        return { king: [78, 60, false] };
+      },
+      // まん中に いすわる キングメテオ2
+      after() {
+        fn.isles(t, 1); clouds(1);
+        for (let k = 0; k < 3; k++) { const q = (t * 0.5 + k / 3) % 1; ctx.strokeStyle = `rgba(200,235,255,${(1 - q) * 0.7})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(CX, CY + 6, 34 + q * 50, 11 + q * 20, 0, 0, 7); ctx.stroke(); }
+        const roar = beat().end; king(CX + (roar ? Math.sin(t * 40) * 2 : 0), CY + 14 + Math.sin(t * 2) * 1.5, 2, roar, true);
+        for (let x = -40; x < 40; x += 5) R(CX + x, CY + 10 + Math.sin(t * 7 + x) * 2, 6, 5, "#d8ecff");
+        const hop = talking("popo") ? Math.abs(Math.sin(t * 9)) * 8 : 0, hero = A.popoFrame(hop > 3 ? "jump" : "idle", "normal", null); ctx.drawImage(hero, 26, Math.round(142 - hop), 64, 64);
+        if (roar && bt > 0.4) A.drawText(ctx, "THE FINAL BATTLE!", W / 2, 24, "#ffe14a", { align: "center", outline: O, scale: 2 });
+        return { popo: [60, 112, false] };
+      },
       report() {
         secret(0, true);
         const inn = Math.min(1, st / 1.2), wx = W + 40 - 200 * inn, wy = 66 + Math.sin(t * 5) * 4 + (talking("wiz") ? Math.sin(t * 40) * 1.5 : 0);
