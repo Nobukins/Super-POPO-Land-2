@@ -215,7 +215,7 @@
       ctx.drawImage(im, Math.round(78 - cw / 2), Math.round(177 - ch + (talking("crane") ? Math.round(Math.sin(t * 24)) : 0)), Math.round(cw), Math.round(ch));
     }
 
-    // キングメテオ2 (z ばい。base = 足もと)。roar = 口を あける、mad = 目が 赤く 光る
+    // キングメテオ2 (z ばい。base = 足もと)。roar = 口を あける、mad = おこった かお
     function king(x, base, z, roar, mad) {
       const im = window.PopoChars.img("meteo2", 0), w = im.width * z, h = im.height * z, X = Math.round(x - w / 2), Y = Math.round(base - h), P = (a, b, c, d, col) => R(X + a * z, Y + b * z, Math.ceil(c * z), Math.ceil(d * z), col);
       for (let k = 0; k < 16; k++) { // あおい ほのおの オーラ
@@ -223,8 +223,13 @@
         R(fx - r / 2, fy - r / 2, r, r, "#2a6aff"); R(fx - r / 4, fy - r / 4, r / 2, r / 2, "#a8e4ff");
       }
       ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, X, Y, Math.round(w), Math.round(h));
-      if (mad) { for (const e of [12, 24]) { P(e, 21, 6, 6, "#ff2a3a"); P(e + 1.5, 22.5, 3, 3, "#fff0b0"); } for (let k = 0; k < 4; k++) { P(10.5 + k * 2, 18 + k * 0.9, 2.2, 2, O); P(29.5 - k * 2, 18 + k * 0.9, 2.2, 2, O); } }
-      if (roar) { P(11, 29, 15, 10, O); P(12, 31, 13, 7, "#c81a3a"); P(14, 35, 9, 3, "#ff8a5a"); for (const k of [12, 16, 20]) P(k + 0.5, 30, 2, 2.5, "#ffffff"); }
+      if (mad) { // ふつうの 目に、つりあがった まゆげ と への字口 (ドットの 大きさは 3)
+        for (const [x, c] of [[12, 15], [24, 24]]) { P(x, 21, 6, 6, "#ffffff"); P(c, 24, 3, 3, O); }
+        for (const [x, y] of [[9, 15], [12, 18], [15, 21], [30, 15], [27, 18], [24, 21]]) P(x, y, 3, 3, O);
+        for (const [x, y] of [[9, 18], [12, 21], [30, 18], [27, 21]]) P(x, y, 3, 1.5, O);
+        if (!roar) { P(9, 30, 18, 3, "#8a4a38"); P(12, 30, 12, 3, O); P(9, 33, 3, 3, O); P(24, 33, 3, 3, O); }
+      }
+      if (roar) { P(12, 30, 12, 9, O); P(15, 33, 6, 3, "#c83a4a"); }
     }
     function clouds(k) { // 空が まっくらに なる
       if (k <= 0) return; R(0, 0, W, H, `rgba(14,10,50,${0.5 * k})`); for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1, x = W / 2 + s * (150 + (i * 23) % 50 + (1 - k) * 230) + Math.sin(t + i) * 4, y = 14 + (i * 41) % 200; if (y > 40 && Math.abs(x - 192) < 190) continue; ctx.fillStyle = "rgba(20,16,44,0.75)"; ctx.beginPath(); ctx.ellipse(x, y, 52, 17, 0, 0, 7); ctx.fill(); }
