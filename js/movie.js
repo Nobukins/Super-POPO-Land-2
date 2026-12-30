@@ -102,10 +102,10 @@
         { dur: 3.2, say: ["popo", "ポポ", "ポ!? いまの 青い 光、", "ポポ諸島の ほうへ とんだポ!"] },
         { dur: 1.6, go: 1, snd: ["wind"] },
       ] },
-      { scene: "isles", music: "beachMap", beats: [
+      { scene: "isles", music: "kichi", beats: [
         { dur: 2 },
-        { dur: 3, say: ["surf", "ポポ諸島の ポポ", "ポポ諸島は きょうも", "いい 天気だポ〜♪"] },
-        { dur: 3, dark: true, hush: true, snd: ["gogogo", "kingRoar"], say: ["surf", "ポポ諸島の ポポ", "ポ!? きゅうに 空が", "まっくらだポ!?"] },
+        { dur: 3, say: ["surf", "ポポ諸島の ポポ", "もう すっかり 夜だポ。", "そろそろ ねるポ〜…"] },
+        { dur: 3, dark: true, hush: true, snd: ["gogogo", "kingRoar"], say: ["surf", "ポポ諸島の ポポ", "ポ!? なんだか 空が", "ゴロゴロ いってるポ…!?"] },
         { dur: 1.8, dark: true, fall: true, snd: ["wind"] },
         { dur: 1.2, dark: true, hit: true, snd: ["explode", "dokkan", "splash"] },
       ] },
@@ -118,8 +118,9 @@
       ] },
       { scene: "after", beats: [
         { dur: 1.6 },
-        { dur: 3.4, say: ["popo", "ポポ", "た、たいへんだポ!!", "ポポ諸島の まん中に…!"] },
-        { dur: 3.4, say: ["popo", "ポポ", "みんなの しまは", "ポポが まもるポ!!"] },
+        { dur: 3.4, say: ["popo", "ポポ", "ハァ、ハァ… ついたポ…", "って、なんだポ あれは〜!?"] },
+        { dur: 3.4, say: ["popo", "ポポ", "「あのお方」って…", "キングメテオだったのかポ!"] },
+        { dur: 3.4, say: ["popo", "ポポ", "ポポ諸島は ぜったいに", "ポポが まもるポ!!"] },
         { dur: 3, end: true, snd: ["kingRoar"] },
       ] },
     ],
@@ -231,8 +232,8 @@
       }
       if (roar) { P(12, 30, 12, 9, O); P(15, 33, 6, 3, "#c83a4a"); }
     }
-    function clouds(k) { // 空が まっくらに なる
-      if (k <= 0) return; R(0, 0, W, H, `rgba(14,10,50,${0.5 * k})`); for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1, x = W / 2 + s * (150 + (i * 23) % 50 + (1 - k) * 230) + Math.sin(t + i) * 4, y = 14 + (i * 41) % 200; if (y > 40 && Math.abs(x - 192) < 190) continue; ctx.fillStyle = "rgba(20,16,44,0.75)"; ctx.beginPath(); ctx.ellipse(x, y, 52, 17, 0, 0, 7); ctx.fill(); }
+    function clouds(k) { // よるの 島 → くろい 雲が ひろがって まっくらに なる
+      R(0, 0, W, H, `rgba(8,6,36,${0.52 + 0.24 * k})`); if (k <= 0) return; for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1, x = W / 2 + s * (150 + (i * 23) % 50 + (1 - k) * 230) + Math.sin(t + i) * 4, y = 14 + (i * 41) % 200; if (y > 40 && Math.abs(x - 192) < 190) continue; ctx.fillStyle = "rgba(20,16,44,0.75)"; ctx.beginPath(); ctx.ellipse(x, y, 52, 17, 0, 0, 7); ctx.fill(); }
       if ((t * 0.8) % 1 < 0.08 && k === 1) R(0, 0, W, H, "rgba(190,205,255,0.4)");
     }
     function bolt(x, y0, y1, seed) { // いなずま
