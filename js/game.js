@@ -318,13 +318,17 @@
       bubble: (lines, x, y) => drawSayBubble(lines, x, y, "#d8408a", false, x),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   window.PEEK_ODORI = odori;
+  // ---- 海の なかま: タコツボ グミ・ウツボ・プロペットン (js/umi.js)
+  const umi = window.PopoUmi.create({ ctx, W, H, A, Snd, get L() { return L; }, get player() { return player; }, fn: {} });
+  window.PEEK_UMI = umi;
+  const hasPot = (e) => e.type === "gumi" && L.potStage && !e.potOff; // 水の中の グミは タコツボ メット
   // ---- 2-5 せんすいかんで 海の 火山へ (js/sensui.js)
-  const sensui = window.PopoSensui.create({ ctx, W, H, A, Input, Snd, get game() { return game; }, get L() { return L; }, get player() { return player; },
-    fn: { die, addScore, tileAt, collectCoins, isSolid: (t) => isSolid(t), GROUND: T.GROUND,
+  const sensui = window.PopoSensui.create({ ctx, W, H, A, Input, Snd, umi, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { die, addScore, tileAt, collectCoins, isSolid: (t) => isSolid(t), GROUND: T.GROUND, gumi: () => enemyArtFor("normal").gumi,
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   window.PEEK_SENSUI = sensui;
   // ---- 2-6 ふしぎな しま (js/fushigi.js)
-  const fushigi = window.PopoFushigi.create({ ctx, W, H, A, Input, Snd, get game() { return game; }, get L() { return L; }, get player() { return player; },
+  const fushigi = window.PopoFushigi.create({ ctx, W, H, A, Input, Snd, umi, get game() { return game; }, get L() { return L; }, get player() { return player; },
     fn: { hurt, tileAt, isSolid: (t) => isSolid(t),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   window.PEEK_METRO = metro;
@@ -572,6 +576,7 @@
     senkan.init(lv); // 2-4 の せんかん (js/senkan.js)
     surf.init(lv); // 2-3 の サーフィン (js/surf.js)
     kouzan.init(lv); // 7-3 の トロッコ (js/kouzan.js)
+    L.potStage = !!(lv.swim || lv.fushi);
     sensui.init(lv); // 2-5 の せんすいかん (js/sensui.js)
     fushigi.init(lv); // 2-6 の 水の 高さ (js/fushigi.js)
     odori.init(lv); // 8-4 の 大通り (js/odori.js)
@@ -3230,7 +3235,8 @@
       if (e.type === "giramid" && e.state !== "walk") continue; // 砂の 中では さわれない
       if (stomping && e.type !== "toge" && e.type !== "hovertoge" && e.type !== "saboru") {
         p.y = e.y - p.h;
-        if (e.type === "gumi") {
+        if (hasPot(e)) { e.potOff = true; umi.potBreak(e.x + 7, e.y); }
+        else if (e.type === "gumi") {
           e.state = "flat";
           e.t = 0;
         } else if (e.type === "kara") {
@@ -4965,6 +4971,7 @@
         ctx.restore();
       } else {
         ctx.drawImage(img, x, y);
+        if (hasPot(e) && e.state === "walk") umi.pot(x, y + step);
       }
     }
   }

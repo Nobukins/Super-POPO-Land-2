@@ -1664,7 +1664,10 @@
     b.coins(20, 18, 5); b.coins(30, 22, 5); b.coins(38, 33, 3); b.coins(50, 43, 5); b.coins(64, 40, 5); b.coins(89, 32, 5); b.coins(112, 47, 5); for (const [x, y] of [[144, 42], [140, 36], [143, 31], [148, 26], [146, 20]]) b.coins(x, y, 2); for (const [x, y] of [[149, 5], [152, 3], [155, 3]]) b.coins(x, y, 2);
     b.checkpoint(53, 47); b.checkpoint(92, 36); b.checkpoint(121, 53); b.checkpoint(162, 10); b.goalX = 174; b.set(174, 11, T.HARD);
     const rocks = [[45, 38, 46, 46], [98, 30, 99, 39]]; for (const [x0, y0, x1, y1] of rocks) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!b.tiles[y * 188 + x]) b.set(x, y, T.HARD);
-    b.sensui = { dock: 15.6, rocks, mines: [[27, 19], [36, 24], [57, 41], [60, 46], [69, 44], [76, 38], [106, 43], [111, 50], [116, 46]], vents: [[80, 42, 13], [143, 48, 9], [147, 32, 10]], fish: [[66, 43, 3], [90, 33, 3], [110, 47, 3]], hearts: [[72, 46], [104, 41]], chamber: [128, 40, 60], shaft: 15.4, land: [160, 12] };
+    // 天井を さがして ドカンを さげる (ウツボ)・ゆかを さがして タコツボ グミを おく
+    const at = (x, y) => b.tiles[y * 188 + x] || 0, eels = [[62, 41], [87, 33], [113, 47], [126, 48]].map(([x, y]) => { while (at(x, y - 1) !== T.GROUND && at(x + 1, y - 1) !== T.GROUND) y--; for (let k = 0; k < 2; k++) { b.set(x, y + k, T.PIPE_L); b.set(x + 1, y + k, T.PIPE_R); } for (const q of [x, x + 1]) for (let r = y - 1; at(q, r) !== T.GROUND; r--) b.set(q, r, T.GROUND); return [x, y + 2]; });
+    const gumis = [[24, 24], [31, 26], [65, 43], [92, 34], [119, 50], [130, 50]].map(([x, y]) => { while (at(x, y) !== T.GROUND) y++; return [x, y]; });
+    b.sensui = { eels, gumis, props: [[21, 38, 4.2], [55, 67, 5], [84, 94, 5], [104, 120, 5]], dock: 15.6, rocks, mines: [[27, 19], [36, 24], [57, 41], [60, 46], [69, 44], [76, 38], [106, 43], [116, 46]], vents: [[80, 42, 13], [143, 48, 9], [147, 32, 10]], fish: [[66, 43, 3], [90, 33, 3], [110, 47, 3]], hearts: [[72, 46], [104, 41]], chamber: [128, 40, 60], shaft: 15.4, land: [160, 12] };
   }
 
   // 2-6: ふしぎな しま (js/fushigi.js)
@@ -1672,15 +1675,15 @@
     const G = (x0, x1, top) => b.fill(x0, top, x1, 47, T.GROUND);
     b.start = { x: 3, y: 31 }; b.goalRows = 14;
     G(0, 14, 33); b.tip(7, 31, ["この しまは 水が ふえたり", "へったり するんだポ!"]); b.row(10, 29, "?B?");
-    G(15, 46, 45); G(24, 26, 42); G(35, 38, 40); b.coins(18, 43, 5); b.coins(29, 43, 5); b.coins(24, 37, 3); b.coins(35, 36, 4); b.enemy("kara", 32, 44); b.row(41, 41, "?");
+    G(15, 46, 45); G(24, 26, 42); G(35, 38, 40); b.coins(18, 43, 5); b.coins(29, 43, 5); b.coins(24, 37, 3); b.coins(35, 36, 4); b.enemy("gumi", 32, 44); b.row(41, 41, "?");
     G(47, 54, 33); b.checkpoint(48, 31); b.tip(51, 31, ["まん中の すきまは、水が", "ひくい ときに とおるポ!"]);
-    G(55, 98, 45); b.fill(71, 22, 77, 41, T.GROUND); b.coins(58, 43, 5); b.coins(71, 43, 7); b.row(63, 41, "P"); b.enemy("gumi", 68, 44); b.coins(82, 40, 4); b.coins(88, 36, 4); G(91, 94, 41);
+    G(55, 98, 45); b.fill(71, 22, 77, 41, T.GROUND); b.coins(58, 43, 5); b.coins(71, 43, 7); b.row(63, 41, "P"); b.enemy("gumi", 68, 44); b.coins(82, 40, 4); b.coins(84, 33, 5); b.fill(83, 35, 89, 36, T.GROUND); for (let k = 37; k < 39; k++) { b.set(85, k, T.PIPE_L); b.set(86, k, T.PIPE_R); } G(91, 94, 41);
     G(99, 106, 33); b.checkpoint(100, 31); b.tip(103, 31, ["ここからは あつい 水!", "いかだに のって わたるポ!"]);
     G(107, 136, 45); b.coins(108, 30, 4); b.coins(115, 29, 4); b.coins(122, 29, 4); b.coins(129, 30, 4); b.row(119, 41, "?");
     G(137, 146, 33); b.checkpoint(138, 31); b.row(141, 29, "?P?");
     for (let i = 0; i < 7; i++) { const x = 147 + i * 6, y = 30 - i * 3; G(x, i === 6 ? 211 : x + 5, y); b.coins(x + 1, y - 2, 3); }
     b.goalX = 192; b.set(192, 11, T.HARD);
-    b.fushi = { low: 45.6, high: 34, floor: 45, hot: 106.9, gaps: [[70, 78, 42]], rafts: [[108, 4, 33.4], [115, 4, 33.4], [122, 4, 33.4], [129, 5, 33.4]], climb: { x: 145, y0: 33, top: 12 } };
+    b.fushi = { eels: [[85, 39]], low: 45.6, high: 34, floor: 45, hot: 106.9, gaps: [[70, 78, 42]], rafts: [[108, 4, 33.4], [115, 4, 33.4], [122, 4, 33.4], [129, 5, 33.4]], climb: { x: 145, y0: 33, top: 12 } };
   }
 
   // 7-6: トゲキングの しろと ドラゴン (js/toge.js)。前半は いかだ・間けつせん・じゅうりょくの おさらい
