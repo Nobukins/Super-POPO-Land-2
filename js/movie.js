@@ -64,7 +64,7 @@
       ] },
       { scene: "shadow", beats: [
         { dur: 1.8, rumble: true },
-        { dur: 3.6, say: ["crane", "クレイン", "フフフ… もうすぐだ。", "もうすぐ 「あいつ」が…!"] },
+        { dur: 3.6, say: ["crane", "クレイン", "フフフ… もうすぐだ。", "もうすぐ あのお方が…!"] },
         { dur: 2.6, eyes: true },
       ] },
     ],
@@ -73,20 +73,23 @@
       { scene: "roof", music: "kessen", beats: [ // クレインが ポポに たおされた ところから
         { dur: 0.7 },
         { dur: 1.7, hush: true, snd: ["kingStomp", "explode"] },
-        { dur: 3, snd: ["explode"], say: ["crane", "クレイン", "バ、バカな〜!!", "この クレインさまが〜!!"] },
-        { dur: 3.2, say: ["crane", "クレイン", "おぼえていろ ポポ!", "まだ おわりでは ないぞ〜!!"] },
-        { dur: 2.4, snd: ["dokkan", "ufo"] },
-        { dur: 3.4, snd: ["clear"], say: ["popo", "ポポ", "やったポ!!", "ポポシティを とりかえしたポ〜!"] },
+        { dur: 4, say: ["crane", "クレイン", "お前が 勝ったと 思っているなら", "大まちがいだ!"] },
+        { dur: 4, say: ["crane", "クレイン", "オレが 倒れても、あのお方が", "もうすぐ 復活する!"] },
+        { dur: 4, say: ["crane", "クレイン", "せいぜい がんばるが いい!", "ナハハ…"] },
+        { dur: 1.7, snd: ["wind"] },
+        { dur: 3.8, snd: ["ufo"], say: ["wiz", "マジロボ", "クレインさまー!", "覚えとけよ ポポー!"] },
+        { dur: 2, snd: ["appear", "ufo"] },
+        { dur: 3.2, snd: ["clear"], say: ["popo", "ポポ", "やったポ!!", "ポポシティを とりかえしたポ〜!"] },
+        { dur: 3.2, say: ["popo", "ポポ", "でも… 「あのお方」って", "いったい だれだポ…?"] },
       ] },
-      { scene: "lair", music: "kichi", beats: [
+      { scene: "lair", music: "kichi", beats: [ // たおれた クレインの かわりに、マジロボが まほうを かける
         { dur: 1.6 },
-        { dur: 3.2, say: ["wiz", "マジロボ", "ク、クレインさま〜!", "ビルを とられました〜!"] },
-        { dur: 3.2, say: ["crane", "クレイン", "ぬぬぬ… おのれ ポポ!", "だが もう おそいわ!"] },
-        { dur: 3.6, say: ["crane", "クレイン", "王かん! パーツ! タマゴ!", "3つを 合わせる ときだ!!"] },
+        { dur: 3.4, say: ["wiz", "マジロボ", "クレインさまの かたきだ!", "あのお方を 復活させるぞ!"] },
+        { dur: 3.6, say: ["wiz", "マジロボ", "王かん! パーツ! タマゴ!", "3つよ、1つに なれ〜!!"] },
       ] },
       { scene: "fuse", beats: [
         { dur: 3, snd: ["appear", "ufo"] },
-        { dur: 3.4, snd: ["gogogo"], say: ["crane", "クレイン", "よみがえれ!!", "キングメテオ2〜!!!"] },
+        { dur: 3.4, snd: ["gogogo"], say: ["wiz", "マジロボ", "よみがえれ!!", "キングメテオ2さま〜!!!"] },
         { dur: 2, beam: true, snd: ["explode", "laser"] },
       ] },
       { scene: "isles", music: "beachMap", beats: [
@@ -131,14 +134,14 @@
   function create(env) {
     const { ctx, W, H, A, Input, Snd, fn } = env; // fn.isles = ポポ諸島の けしき
     const O = A.OUTLINE;
-    let scenes = null, si = 0, bi = 0, bt = 0, st = 0, t = 0, end = -1, cam = 0;
+    let scenes = null, si = 0, bi = 0, bt = 0, st = 0, t = 0, end = -1, cam = 0, thud = false;
     const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
     const beat = () => scenes[si].beats[bi];
     const music = () => { const m = scenes[si].music; if (m) { Snd.stopMusic(); Snd.playMusic(m); } };
 
     function play(name) {
       scenes = MOVIES[name];
-      si = bi = bt = st = t = 0; end = -1;
+      si = bi = bt = st = t = 0; end = -1; thud = false;
       music();
     }
     function next() {
@@ -223,35 +226,43 @@
     const CX = 208, CY = 140; // ポポ諸島の まん中の 海
 
     const SCENE = {
-      // クレインビルの 屋上: さいごの ひとふみ → クレインは 空へ にげる
+      // クレインビルの 屋上: さいごの ひとふみ → クレインが たおれて、マジロボが つれて にげる
       roof() {
-        const F = 176, X = 268, j = bi === 1 ? Math.round(Math.sin(t * 60) * 4 * Math.max(0, 1 - bt)) : 0, bi0 = fn.biru(); ctx.save(); ctx.translate(j, 0); fn.background("city", 0);
+        const F = 176, X = 236, j = bi === 1 ? Math.round(Math.sin(t * 60) * 4 * Math.max(0, 1 - bt)) : bi === 5 && bt > 0.55 && bt < 0.9 ? Math.round(Math.sin(t * 60) * 4) : 0, bi0 = fn.biru(), im = window.PopoChars.img("crane", 0); ctx.save(); ctx.translate(j, 0); fn.background("city", 0);
         ctx.save(); ctx.translate(0, F - 192); bi0.fence(0); ctx.restore(); R(-8, F, W + 16, H - F, "#3a3458"); R(-8, F, W + 16, 3, O); R(-8, F + 1, W + 16, 2, "#c8ccd8"); for (let k = 0; k < 13; k++) R(k * 32, F + 8, 16, 4, "#ffc82a");
-        const hit = bi > 0, fly = bi === 4 ? bt : bi > 4 ? 9 : 0, sq = bi === 1 ? Math.max(0, 0.25 - bt) * 0.7 : 0;
-        if (fly < 2) { const z = 1 - Math.min(0.75, fly * 0.42), cx = X + fly * 34 + (hit && !fly ? Math.sin(t * 40) * 1.5 : 0), cy = F - fly * fly * 48; ctx.save(); ctx.translate(cx, cy); ctx.scale(z, z * (1 - sq)); ctx.translate(-cx, -cy); bi0.crane({ st: fly ? "fly" : "" }, { x: cx, y: cy, side: 1, st: hit ? "lose" : "", sw: { x: cx - 74, y: cy - (hit ? 18 : 70) } }, 0, t); ctx.restore(); }
-        else if (fly < 2.4) { const q = Math.round(7 * Math.sin((fly - 2) * 7.8)); R(336 - q, 30, q * 2 + 1, 1, "#ffffff"); R(336, 30 - q, 1, q * 2 + 1, "#ffffff"); R(334, 28, 5, 5, "#fff6a0"); }
-        if (hit && fly < 1.4) for (let k = 0; k < 7; k++) { const q = (t * 1.1 + k / 7) % 1, r = (bi === 1 ? 13 : 6) * (0.4 + q), ex = X + fly * 34 + ((k * 47) % 60) - 30, ey = F - fly * fly * 48 - ((k * 31) % 90) - q * 14; ctx.globalAlpha = 1 - q; ctx.fillStyle = bi === 1 || fly ? "#ff8a2a" : "#6a6a80"; ctx.beginPath(); ctx.arc(ex, ey, r, 0, 7); ctx.fill(); if (bi === 1) { ctx.fillStyle = "#ffe14a"; ctx.beginPath(); ctx.arc(ex, ey, r * 0.6, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
-        let px = X - 16, py = -34 + 92 * Math.pow(Math.min(1, bt / 0.7), 2), pose = "jump"; if (hit) { const q = bi > 1 ? 1 : Math.min(1, bt / 0.9); px = X - 16 - 168 * q; py = 58 + 86 * q - Math.sin(q * 3.14) * 46; if (q >= 1) pose = "idle"; } if (bi === 5) { const h = Math.abs(Math.sin(t * 8)) * 16; py -= h; pose = h > 3 ? "jump" : "idle"; }
+        const hit = bi > 0, up = bi === 7 ? bt * bt * 62 : bi > 7 ? 999 : 0, lean = bi < 2 ? 0 : bi < 5 ? [0.05, 0.13, 0.24][bi - 2] + Math.sin(t * 5) * 0.03 + (talking("crane") ? Math.sin(t * 26) * 0.012 : 0) : bi === 5 ? (bt < 0.55 ? 0.24 + (Math.PI / 2 - 0.24) * Math.pow(bt / 0.55, 2) : Math.PI / 2 - Math.max(0, Math.sin((bt - 0.55) * 9)) * 0.1 * Math.max(0, 1 - (bt - 0.55) * 2.6)) : Math.PI / 2;
+        if (up < 300) { // からだは 右うしろへ たおれる。鉄球は くさりが 切れて ゆかに ころがる
+          const cx = X, cy = F - up + (bi === 7 ? Math.sin(t * 9) * 2 : 0); ctx.save(); ctx.translate(cx + 23, cy); ctx.rotate(lean); if (bi === 1 && bt < 0.25) ctx.scale(1, 0.83 + bt * 0.68); ctx.translate(-cx - 23, -cy);
+          bi0.crane({ st: "" }, { x: cx, y: cy, side: 1, st: bi === 1 ? "lose" : "", tip: hit ? cy - 128 : undefined, sw: { x: cx - (hit ? 52 : 74), y: cy - 70 } }, 0, t); ctx.restore();
+          if (hit) { const q = bi === 1 ? Math.min(1, bt / 0.4) : 1; ctx.drawImage(im, 0, 34, 17, 17, X - 74 - 17, F - 87 + 53 * q * q - up, 34, 34); }
+        }
+        if (hit && bi < 7) for (let k = 0; k < 7; k++) { const q = (t * 1.1 + k / 7) % 1, r = (bi === 1 ? 13 : 5) * (0.4 + q), lie = bi > 5 ? 60 : 0; ctx.globalAlpha = 1 - q; ctx.fillStyle = bi === 1 ? "#ff8a2a" : "#6a6a80"; ctx.beginPath(); const ex = X + lie + ((k * 47) % 60) - 30, ey = F - (lie ? 40 : (k * 31) % 90) - q * 24; ctx.arc(ex, ey, r, 0, 7); ctx.fill(); if (bi === 1) { ctx.fillStyle = "#ffe14a"; ctx.beginPath(); ctx.arc(ex, ey, r * 0.6, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+        if (bi === 6 || bi === 7) { // マジロボが とんできて、まほうで はこぶ
+          const q = bi === 7 ? 1 : Math.min(1, bt / 0.7), wx = 440 - 126 * q * (2 - q), wy = 92 - (bi === 7 ? up : 0) + Math.sin(t * 6) * 3 + (talking("wiz") ? Math.sin(t * 40) * 1.5 : 0); if (bi === 7) for (let k = 0; k < 26; k++) { const a = (t * 1.5 + k / 26) % 1; R(X + 20 + (k * 41) % 124, F - 56 * a - up, 3, 3, k % 2 ? "#c08aff" : "#ffe14a"); } fn.drawMajirobo(Math.round(wx), Math.round(wy), false, bi === 7);
+        }
+        const LX = 60; let px = X - 16, py = -34 + 92 * Math.pow(Math.min(1, bt / 0.7), 2), pose = "jump"; if (hit) { const q = bi > 1 ? 1 : Math.min(1, bt / 0.9); px = X - 16 - (X - 16 - LX) * q; py = 58 + 86 * q - Math.sin(q * 3.14) * 46; if (q >= 1) pose = "idle"; } if (bi === 8) { const h = Math.abs(Math.sin(t * 8)) * 16; py -= h; pose = h > 3 ? "jump" : "idle"; }
         popo(pose, px, py); ctx.restore(); if (bi === 1 && bt < 0.25) R(0, 0, W, H, `rgba(255,255,255,${1 - bt * 4})`);
-        if (bi === 5) { for (let k = 0; k < 40; k++) R((k * 53 + Math.sin(t * 2 + k) * 8) % W, (k * 37 + t * 60) % 176, 3, 4, ["#ff69b4", "#ffe14a", "#5affc8", "#6ab8ff"][k % 4]); A.drawText(ctx, "WORLD 8 CLEAR!", W / 2, 40, "#ffe14a", { align: "center", outline: O, scale: 2 }); }
-        return { crane: [X - 20, 56, false], popo: [100, 104, false] };
+        if (bi === 5 && bt > 0.55) { if (!thud) { thud = true; Snd.play("dokkan"); } }
+        if (bi === 8) { for (let k = 0; k < 40; k++) R((k * 53 + Math.sin(t * 2 + k) * 8) % W, (k * 37 + t * 60) % 176, 3, 4, ["#ff69b4", "#ffe14a", "#5affc8", "#6ab8ff"][k % 4]); A.drawText(ctx, "WORLD 8 CLEAR!", W / 2, 40, "#ffe14a", { align: "center", outline: O, scale: 2 }); }
+        if (bi === 9) A.drawText(ctx, "?", LX + 38, 146 + Math.sin(t * 4) * 2, "#ffe14a", { outline: O, scale: 2 });
+        return { crane: [X - 10, 54, false], popo: [LX + 16, 104, false], wiz: [180, 62, false] };
       },
       lair() {
-        secret(3, true);
-        const inn = Math.min(1, st / 1.2), wx = W + 40 - 200 * inn, wy = 66 + Math.sin(t * 5) * 4 + (talking("wiz") ? Math.sin(t * 40) * 1.5 : 0);
-        fn.drawMajirobo(Math.round(wx), Math.round(wy), true, false);
-        return { crane: [104, 58, false], wiz: [wx - 10, 104, true] };
+        secret(3, false);
+        const inn = Math.min(1, st / 1.2), wx = -40 + 140 * inn, wy = 116 + Math.sin(t * 5) * 4 + (talking("wiz") ? Math.sin(t * 40) * 1.5 : 0);
+        fn.drawMajirobo(Math.round(wx), Math.round(wy), false, bi === 2);
+        return { wiz: [wx + 10, 46, false] };
       },
       // 3つが ぐるぐる まわって、1つの 光に なる
       fuse() {
-        const beam = beat().beam, j = bi > 0 ? Math.round(Math.sin(t * 50) * (beam ? 3 : 1.5)) : 0; ctx.save(); ctx.translate(j, 0); secret(3, true, true);
+        const beam = beat().beam, j = bi > 0 ? Math.round(Math.sin(t * 50) * (beam ? 3 : 1.5)) : 0; ctx.save(); ctx.translate(j, 0); secret(3, false, true); fn.drawMajirobo(100, Math.round(116 + Math.sin(t * 5) * 4), false, true);
         const u = Math.min(1, st / 1.4), v = Math.min(1, Math.max(0, (st - 3) / 3.2)), rad = 44 * (1 - v), gx = 262, gy = 86;
         for (let k = 4; k > 0; k--) { ctx.fillStyle = "rgba(110,150,255,0.17)"; ctx.beginPath(); ctx.arc(gx, gy, Math.max(0, (10 + v * 34) * (k / 3) * u + Math.sin(t * 9 + k) * 2), 0, Math.PI * 2); ctx.fill(); }
         if (!beam) for (let i = 0; i < 3; i++) { const a = st * (1.5 + v * 5) * u + (i - 1) * 2.09 - Math.PI / 2, tx = gx + Math.cos(a) * rad, ty = gy + Math.sin(a) * rad * 0.75, sx = 200 + i * 62; thing(i, sx + (tx - sx) * u, 128 + (ty - 128) * u, true); }
         for (let k = 0; k < 20; k++) { const q = 1 - (t * 1.3 + k / 20) % 1, a = k * 2.4 + t; R(gx + Math.cos(a) * q * 90 * u, gy + Math.sin(a) * q * 60 * u, 2, 2, k % 2 ? "#a8d8ff" : "#fff6a0"); }
         if (beam) { const w = 14 + Math.min(1, bt * 3) * 26 + Math.sin(t * 40) * 3; R(gx - w, 0, Math.round(w * 2), 176, "rgba(90,130,255,0.6)"); R(gx - w * 0.6, 0, Math.round(w * 1.2), 176, "#a8d8ff"); R(gx - w * 0.3, 0, Math.round(w * 0.6), 176, "#ffffff"); }
         ctx.restore(); if (beam && bt < 0.3 || bt > 1.5 && beam) R(0, 0, W, H, `rgba(255,255,255,${bt < 0.3 ? 1 - bt / 0.3 : Math.min(1, (bt - 1.5) * 2.2)})`);
-        return { crane: [104, 58, false] };
+        return { wiz: [110, 46, false] };
       },
       // ポポ諸島を 上から: へいわ → 空が くらくなって、あおい 光が まん中に おちる
       isles() {
