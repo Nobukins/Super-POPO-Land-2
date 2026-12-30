@@ -518,6 +518,12 @@
         "F2 . F3 F2 . F2 F3 . A#2 . A#3 A#2 . A#2 A#3 . G2 . G3 . A2 . A3 . D2 . D3 D2 D2 . . .",
       drums: "k . . k s . h . k k . h s . k h",
     },
+    kasei: { // 9-1: 赤い 大地と 機械の 門。ズンズン すすむ
+      bpm: 156,
+      lead: "E4 . E4 . G4 . E4 A#4 - A4 G4 . E4 . . . E4 . E4 . G4 . B4 D5 - C#5 B4 . G4 . . . C5 . C5 . B4 . A4 C5 - B4 A4 . F#4 . . . B4 . A#4 . B4 . D#5 F#5 - E5 D#5 . B4 . D#4 .",
+      bass: "E2 E2 E3 . E2 E2 E3 . E2 E2 E3 . D2 . D#2 . E2 E2 E3 . E2 E2 E3 . G2 G2 G3 . D2 . D#2 . A1 A1 A2 . A1 A1 A2 . D2 D2 D3 . D2 . D3 . B1 B1 B2 . B1 B1 B2 . B1 B1 B2 . D#2 . F#2 .",
+      drums: "k h s h k k s h",
+    },
     // キングメテオワールドの マップ (ワールド 9): 凶悪な 機械の きち。ズンズン ひくい 曲
     meteoMap: {
       bpm: 138,

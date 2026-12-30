@@ -162,6 +162,16 @@
       pipe: "#f0a040", pipeDark: "#8a4a1a", pipeLight: "#ffdc90",
       lift: "#c0c0c8", liftDark: "#5a5a68",
     },
+    mars: { // 9-1: 火星みたいな 赤い 大地 (ようがんは 青い)
+      bands: ["#12070f", "#241016", "#3a151a", "#54201e", "#702c22"],
+      ground: "#a04a30", groundDark: "#5a2420", groundLight: "#cc7248",
+      top: "#d8784a", topDark: "#7a3022", topLight: "#ffb07a",
+      brick: "#7a3a4a", brickDark: "#3a1826", brickLight: "#b86a7a",
+      hard: "#4a4456", hardDark: "#1e1a26", hardLight: "#8a849a",
+      pipe: "#8ad808", pipeDark: "#3a5a08", pipeLight: "#e0ff8a",
+      lift: "#8a849a", liftDark: "#3a3546",
+      liquid: { base: "#1a3ad8", spot: "#4a8aff", fill: "#5aa8ff", crest: "#dcf4ff" },
+    },
     kojo: { // 8-5: クラッシュテスト こうじょう
       bands: ["#26304a", "#2a3650", "#2e3c58", "#324260", "#364868"],
       ground: "#5a6484", groundDark: "#323a56", groundLight: "#8a94b4",

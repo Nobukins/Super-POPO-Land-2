@@ -337,6 +337,10 @@
     fn: { hurt, addScore, berry: (x, y) => spawnItem("berry", x, y), craneEnd: () => { game.checkpoint = null; const k = worldLocal(8, game.levelIndex); maps2[8].clear(k); startBiruEnd(); }, bossTalk: (...a) => bossTalk(...a), majirobo: (...a) => drawMajirobo(...a),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   window.PEEK_BIRU = biru;
+  // ---- 9-1 赤い 大地と 機械の 門 (js/kasei.js)
+  const kasei = window.PopoKasei.create({ ctx, W, H, A, Snd, T, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, addScore, stompBounce, tileAt, isSolid: (t) => isSolid(t) } });
+  window.PEEK_KASEI = kasei;
   // ---- 海の なかま: タコツボ グミ・ウツボ・プロペットン (js/umi.js)
   const umi = window.PopoUmi.create({ ctx, W, H, A, Snd, get L() { return L; }, get player() { return player; }, fn: { solid: (x, y) => isSolid(tileAt(Math.floor(x / TILE), Math.floor(y / TILE))) } });
   window.PEEK_UMI = umi;
@@ -599,6 +603,7 @@
     sensui.init(lv); // 2-5 の せんすいかん (js/sensui.js)
     fushigi.init(lv); // 2-6 の 水の 高さ (js/fushigi.js)
     kojo.init(lv); // 8-5 の こうじょう (js/kojo.js)
+    kasei.init(lv); // 9-1 の 赤い 大地 (js/kasei.js)
     biru.init(lv); // 8-6 の クレインビル (js/biru.js)
     odori.init(lv); // 8-4 の 大通り (js/odori.js)
     okujo.init(lv); // 8-3 の 屋上と タワー (js/okujo.js)
@@ -4027,6 +4032,7 @@
           if (L.odori) odori.update(dt);
           if (L.kojo) kojo.update(dt);
           if (L.biru) biru.update(dt);
+          if (L.kasei) kasei.update(dt);
           if (L.sensui) sensui.update(dt);
           if (L.onsen) onsen.update(dt);
           if (L.kichi) kichi.update(dt);
@@ -5098,6 +5104,7 @@
     if (L.odori) odori.hud();
     if (L.kojo) kojo.hud();
     if (L.biru) biru.hud();
+    if (L.kasei) kasei.hud();
     if (L.sensui) sensui.hud();
     if (L.fushi) fushigi.hud();
     if (L.ride) goro.drawHud();
@@ -5137,6 +5144,7 @@
     if (L.odori) odori.back();
     if (L.kojo) kojo.back();
     if (L.biru) biru.back();
+    if (L.kasei) kasei.back();
     if (L.sensui) sensui.back();
     ctx.save();
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
@@ -5173,6 +5181,7 @@
     if (L.odori) odori.draw();
     if (L.kojo) kojo.draw();
     if (L.biru) biru.draw();
+    if (L.kasei) kasei.draw();
     if (L.sensui) sensui.draw();
     if (L.fushi) fushigi.draw();
     if (L.onsen) onsen.draw();
@@ -5208,6 +5217,7 @@
     if (L.sakasa) sakasa.front();
     if (L.toge) toge.front();
     if (L.okujo) okujo.front();
+    if (L.kasei) kasei.front();
     if (L.sensui) sensui.front();
     if (L.fushi) fushigi.front();
     if (L.onsen) onsen.front();

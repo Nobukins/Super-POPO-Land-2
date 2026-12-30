@@ -136,6 +136,7 @@ const ROOT = path.join(__dirname, "..");
     C("トゲキング", "togeking");
     S("これから ゲームに 出てくる キャラ", "#ffd23a");
     C("キングメテオ2", "meteo2");
+    { lev("9-1"); D("見はりメカ", () => window.PEEK_KASEI.drawMecha(190, 110, { st: "fly" }, 0)); }
 
     // ---------------------------------------------------------------- 村の みんな
     const still = (n) => ({ ...n, cx: 190, range: 0, face: -1, lying: false });

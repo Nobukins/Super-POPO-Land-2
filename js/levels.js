@@ -1689,6 +1689,30 @@
     b.checkpoint(40, 10); b.fill(68, 0, 68, 11, T.HARD); b.goal(78); b.coins(70, 9, 5); b.biru = { x0: 44, gate: 68 };
   }
 
+  // 9-1: 赤い 大地と 機械の 門 (js/kasei.js)
+  function levelKasei(b) {
+    b.start = { x: 3, y: 10 }; b.ground(0, 259); const pit = (x0, x1) => b.lava(x0, x1);
+    // 1. 赤い 大地: ふきだす 青い マグマ
+    b.tip(6, 10, ["ここが キングメテオワールド…", "まっかで ぶきみだポ!"], "!"); b.coins(10, 9, 3); b.enemy("gumi", 15, 11); b.row(18, 8, "?P?"); pit(23, 25); b.coins(23, 8, 3);
+    b.tip(29, 10, ["青い マグマが ブシューッ!", "とまった ときに とおるポ!"]); b.coins(34, 10, 3); b.enemy("kara", 48, 11); b.coins(47, 8, 2);
+    pit(52, 63); for (const x of [54, 59]) { b.fill(x, 11, x + 2, 13, T.HARD); b.coins(x, 8, 3); }
+    // 2. サーチライトと 見はりメカ
+    b.checkpoint(68, 10); b.tip(71, 10, ["黄緑の ライトに あたると", "見はりメカが とんでくるポ!", "鉄の 屋根の 下は あんぜんポ!"]);
+    for (const [x0, x1] of [[79, 83], [91, 95], [103, 108]]) { b.fill(x0, 7, x1, 7, T.HARD); b.coins(x0 + 1, 10, 3); } b.row(86, 8, "?B?"); b.enemy("gumi", 98, 11); b.enemy("gumi", 114, 11); b.coins(91, 5, 5);
+    // 3. 小さい 門
+    b.checkpoint(118, 10); b.row(120, 8, "P"); b.tip(122, 10, ["スイッチを ふむと 門が ひらくポ!", "ガシャン! と しまる 前に", "はしりぬけるポ!"]);
+    b.fill(133, 11, 133, 11, T.HARD); b.coins(136, 9, 3);
+    // 4. 青い マグマの 大きな 川
+    b.checkpoint(149, 10); b.row(151, 8, "?B?"); pit(156, 183); b.lift(157, 10, 4, "x", 4, 38); b.fill(166, 11, 168, 13, T.HARD); b.lift(170, 10, 3, "y", 4, 38); b.fill(175, 10, 176, 13, T.HARD); b.lift(178, 10, 3, "x", 3, 38); b.coins(159, 7, 4); b.coins(170, 5, 3); b.coins(178, 7, 4);
+    // 5. キバの 門へ ダッシュ!
+    b.checkpoint(187, 10); b.row(189, 8, "?S?"); b.tip(192, 10, ["あれが 大きな キバの 門!", "B で ダッシュして", "とびこむポ!"], "!");
+    b.fill(204, 11, 204, 11, T.HARD); pit(209, 211); b.coins(209, 8, 3); b.fill(217, 10, 218, 11, T.HARD); b.enemy("gumi", 222, 11); pit(228, 230); b.coins(228, 8, 3); b.coins(234, 10, 4);
+    b.goal(248);
+    b.kasei = { jets: [[33, 1, 0, 104], [38, 1, 1.4, 104], [41, 1, 0.4, 104], [57, 2, 0, 96], [62, 2, 1.45, 96], [169, 1, 0.6, 110], [213, 1, 1.9, 104, 1], [225, 1, 0.75, 104, 1]],
+      lights: [[86, 6, 0.95, 0], [99, 6, 1.1, 2], [111, 5, 1.2, 4]], mechas: [[46, 51, 84], [98, 108, 78], [147, 153, 76], [234, 238, 74]],
+      gates: [{ sw: 126, x: 143, time: 5 }, { sw: 196, x: 240, time: 8, big: true }] };
+  }
+
   // 2-5: せんすいかんで 海の 火山へ (js/sensui.js)
   function levelSensui(b) {
     b.start = { x: 3, y: 10 }; b.goalRows = 14; b.ground(0, 13); b.tip(7, 10, ["ジャングルの つぎは 海の そこ!", "せんすいかんに のるポ!"]); b.coins(9, 8, 3);
@@ -2018,6 +2042,7 @@
     { name: "8-4", title: "NEON AVENUE", jp: "大通りを とりかえせ!", theme: "city", width: 272, time: 500, music: "odori", world: 8, build: levelOdori },
     { name: "8-5", title: "CRASH TEST LAB", jp: "クラッシュテスト こうじょう", theme: "kojo", width: 294, time: 500, music: "kojo", world: 8, build: levelKojo },
     { name: "8-6", title: "KRAIN TOWER", jp: "クレインビルの けっせん", theme: "city", width: 92, time: 900, music: "biru", world: 8, build: levelBiru },
+    { name: "9-1", title: "RED PLANET GATE", jp: "赤い 大地と 機械の 門", theme: "mars", width: 260, time: 400, music: "kasei", world: 9, build: levelKasei },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -2080,6 +2105,7 @@
       sensui: b.sensui || null, // 2-5 の せんすいかん
       fushi: b.fushi || null, // 2-6 の 水の 高さ
       kojo: b.kojo || null, // 8-5 の こうじょう
+      kasei: b.kasei || null, // 9-1 の 赤い 大地
       biru: b.biru || null, // 8-6 の クレインビル
       odori: b.odori || null, // 8-4 の 大通り
       okujo: b.okujo || null, // 8-3 の 屋上と タワー

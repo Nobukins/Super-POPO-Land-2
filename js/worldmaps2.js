@@ -559,6 +559,10 @@
         if (h > 1) { R(ctx, x - 4, y - 4 - h, 9, h, "#4ac0d8"); R(ctx, x - 2, y - 4 - h, 4, h, "#b8f4f8"); for (let k = -1; k < 2; k++) ell(ctx, x + k * 5, y - 4 - h, 4, 3, "#ffffff"); }
         else for (let k = 0; k < 3; k++) ell(ctx, x - 4 + k * 4, y - 6 - ((t * 14 + k * 3) % 7), 1, 1, "#c8f8f8");
       }
+      else if (world === 9 && i === 0) { // 9-1: ガシャンと しまる キバの 門
+        const u = (t * 0.5) % 1, d = u < 0.7 ? 0 : u < 0.76 ? (u - 0.7) / 0.06 : u < 0.9 ? 1 : (1 - u) * 10; R(ctx, x - 15, y - 33, 31, 31, O); R(ctx, x - 14, y - 32, 29, 29, "#4a4456"); R(ctx, x - 14, y - 32, 4, 29, "#8a849a"); R(ctx, x - 9, y - 21, 19, 18, "#142204"); R(ctx, x - 5, y - 12, 11, 9, "#7ac808");
+        for (const s of [-1, 1]) for (let q = 0; q < 6; q++) R(ctx, x + s * (3 + q), y - 26 - q * 0.6, 1, 3, "#c8ff1a"); for (let k = 0; k < 3; k++) for (let q = 0; q < 6; q++) { R(ctx, x - 9 + k * 6 + q * 0.5, y - 21 + q + d * 5, 6 - q, 1, "#e8e4f0"); R(ctx, x - 9 + k * 6 + q * 0.5, y - 4 - q - d * 4, 6 - q, 1, "#c8c4d4"); }
+      }
       else if (world === 8 && i === 5) { // 8-6: クレインビル (てっぺんで 鉄球が ゆれる)
         R(ctx, x - 14, y - 50, 28, 48, O); R(ctx, x - 13, y - 49, 26, 46, "#3a3458"); R(ctx, x - 13, y - 49, 5, 46, "#5a5284"); for (let k = 0; k < 7; k++) for (let q = 0; q < 3; q++) R(ctx, x - 6 + q * 6, y - 45 + k * 5, 4, 3, (k + q + Math.floor(t * 1.5)) % 4 ? "#ffb04a" : "#241c38"); R(ctx, x - 6, y - 10, 12, 8, "#c8364a"); R(ctx, x - 1, y - 10, 2, 8, O);
         line(ctx, x - 6, y - 52, x + 14, y - 66, 5, O); line(ctx, x - 6, y - 52, x + 14, y - 66, 3, "#ffc82a"); const a = Math.sin(t * 2) * 4; line(ctx, x + 14, y - 65, x + 15 + a, y - 55, 1, "#c8ccd8"); ell(ctx, x + 15 + a, y - 52, 5, 5, O); ell(ctx, x + 15 + a, y - 52, 4, 4, "#3a3a50"); R(ctx, x + 12 + a, y - 53, 2, 2, "#ffffff"); R(ctx, x + 16 + a, y - 53, 2, 2, "#ffffff");
