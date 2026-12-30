@@ -1,6 +1,7 @@
 // 海の なかま (湊の アイデア)
 //   タコツボ グミ: 水の中の グミは タコツボの メットを かぶっている。1回目で ツボが われて、2回目で たおせる
 //   ウツボ: 水の中の 天井の ドカンから ニュッと のびてくる (あわが 出たら 合図)
+//   ウニボン: 近づくと 赤く ふくらんで「ボン!」と トゲを とばす。そのあと しばらく つるつる (この ときは こわくない)
 //   プロペットン: ロケットンの なかま。うしろの プロペラで すすむ
 // つかう ところ: js/game.js (グミの メット)・js/sensui.js (2-5)・js/fushigi.js (2-6)
 (() => {
@@ -60,6 +61,35 @@
       R(x + 3, y - 26, 4, 3, "#e8f0d8"); R(x - 2, y - 19, 3, 2, "#e8f0d8"); // フジツボ
     }
 
+    // ---- ウニボン。x = まん中、y = ゆか
+    const uni = (x, y) => ({ x, y, st: "idle", t: 0, a: x, sp: [], dead: false });
+    function uniUpdate(u, dt, px, py) { // さわると いたい まる [x, y, r] を かえす
+      u.a += dt; u.t += dt; const go = (s) => { u.st = s; u.t = 0; }, cy = u.y - 9;
+      for (const s of u.sp) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; if (s.t > 0.55 || fn.solid(s.x, s.y)) s.dead = true; } u.sp = u.sp.filter((s) => !s.dead);
+      if (!u.dead) {
+        if (u.st === "idle" && Math.hypot(px - u.x, py - cy) < 78) { go("warn"); Snd.play("select"); }
+        else if (u.st === "warn") { if (Math.floor(u.t * 5) !== Math.floor((u.t - dt) * 5)) Snd.play("select"); if (u.t > 0.95) { go("bald"); Snd.play("explode"); for (let k = 0; k < 7; k++) { const a = -Math.PI * k / 6; u.sp.push({ x: u.x + Math.cos(a) * 10, y: cy + Math.sin(a) * 10, vx: Math.cos(a) * 125, vy: Math.sin(a) * 125, a, t: 0 }); } for (let k = 0; k < 8; k++) env.L.particles.push({ x: u.x, y: cy, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 90, g: -30, t: 0, life: 0.6, color: k % 2 ? "#ffffff" : "#c08aff", size: 3 }); env.L.popups.push({ x: u.x - 14, y: cy - 22, text: "BON!", t: 0 }); } }
+        else if (u.st === "bald" && u.t > 3.6) go("idle");
+      }
+      const h = u.sp.map((s) => [s.x, s.y, 3]); if (!u.dead && u.st !== "bald") h.push([u.x, cy, 11]); return h;
+    }
+    function uniDraw(u, cam) {
+      const x = u.x - cam; if (x < -120 || x > env.W + 120) return;
+      for (const s of u.sp) for (let k = -5; k < 6; k++) { const q = k > 2 ? 1 : 2; R(s.x - cam + Math.cos(s.a) * k - 1, s.y + Math.sin(s.a) * k - 1, q + 1, q + 1, k > 1 ? "#ffd8ff" : "#5a2a8a"); }
+      if (u.dead) return; const w = u.st === "warn", bald = u.st === "bald", hot = w && Math.floor(u.t * 12) % 2, grow = bald ? Math.max(0, (u.t - 2.8) / 0.8) : 1, r = w ? 8 + u.t * 3 : 8, X = x + (w ? Math.sin(u.t * 60) : 0), Y = u.y - 9 - (w ? u.t * 2 : 0);
+      if (grow > 0) for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2 + Math.sin(u.a * 2 + k) * 0.08, l = r + (k % 2 ? 6 : 8) * grow; for (let q = r - 1; q < l; q++) { const m = q > l - 3; R(X + Math.cos(a) * q - (m ? 0 : 1), Y + Math.sin(a) * q - (m ? 0 : 1), m ? 1 : 3, m ? 1 : 3, m ? "#c8a0ff" : hot ? "#c82a4a" : "#3a1a5a"); } }
+      ell(X, Y, r + 1, r + 1, O); ell(X, Y, r, r, bald ? "#d8a8e8" : hot ? "#ff5a5a" : "#6a3aa8"); ell(X - 3, Y - 4, 3, 2, bald ? "#f8e0ff" : hot ? "#ffb0a0" : "#a070e0");
+      if (bald) { for (const s of [-1, 1]) { for (let k = 0; k < 3; k++) { R(X + s * (4 - k), Y - 2 + k, 1, 1, O); R(X + s * (4 - k), Y + 2 - k, 1, 1, O); } R(X + s * 5 - 1, Y + 3, 3, 1, "#ff7aa8"); } R(X - 1, Y + 4, 3, 1, O); }
+      else { for (const s of [-1, 1]) { R(X + s * 3 - 1, Y - 3, 3, 5, "#ffffff"); R(X + s * 3 - (s > 0 ? 1 : 0), Y - 2, 2, 4, O); } if (w) ell(X, Y + 5, 2, 1, O); else R(X - 2, Y + 4, 5, 1, O); }
+    }
+
+    // ---- ピカイカ (ピンク ⇄ 青 に ひかる)。x, y = まん中
+    let sea = null;
+    function ika(x, y, t, a = 1) {
+      sea = sea || A.seaFrames(); const k = (Math.sin(t * 2.2) + 1) / 2, f = Math.floor(t * 4) % 2; for (const [r, q] of [[24, 0.12], [16, 0.2]]) { ctx.globalAlpha = q * a; ell(x, y, r + Math.sin(t * 4) * 2, r + Math.sin(t * 4) * 2, k < 0.5 ? "#ff8ad8" : "#7ad0ff"); }
+      ctx.globalAlpha = a; ctx.drawImage(sea.ikaPink[f], Math.round(x - 9), Math.round(y - 13)); ctx.globalAlpha = k * a; ctx.drawImage(sea.ikaBlue[f], Math.round(x - 9), Math.round(y - 13)); ctx.globalAlpha = 1;
+    }
+
     // ---- プロペットン (左むき)。ロケットンの 絵の ほのおを とって、青く ぬりかえて プロペラを つける
     let body = null;
     function bodyImg() {
@@ -74,7 +104,7 @@
       R(px + 2, y - h - 1, 5, h * 2 + 3, O); R(px + 3, y - h, 3, h * 2 + 1, "#e8a030"); R(px + 3, y - h, 1, h * 2 + 1, "#ffe08a"); ell(px + 5, y, 2, 2, O); R(px + 4, y - 1, 3, 3, "#ffe04a"); // くるくる
       ctx.globalAlpha = 0.45; R(px + 4, y - 11, 1, 23, "#ffffff"); ctx.globalAlpha = 1;
     }
-    return { pot, potBreak, eel, eelUpdate, eelOuch, eelDraw, prop };
+    return { pot, potBreak, eel, eelUpdate, eelOuch, eelDraw, prop, uni, uniUpdate, uniDraw, ika };
   }
   window.PopoUmi = { create };
 })();

@@ -319,7 +319,7 @@
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   window.PEEK_ODORI = odori;
   // ---- 海の なかま: タコツボ グミ・ウツボ・プロペットン (js/umi.js)
-  const umi = window.PopoUmi.create({ ctx, W, H, A, Snd, get L() { return L; }, get player() { return player; }, fn: {} });
+  const umi = window.PopoUmi.create({ ctx, W, H, A, Snd, get L() { return L; }, get player() { return player; }, fn: { solid: (x, y) => isSolid(tileAt(Math.floor(x / TILE), Math.floor(y / TILE))) } });
   window.PEEK_UMI = umi;
   const hasPot = (e) => e.type === "gumi" && L.potStage && !e.potOff; // 水の中の グミは タコツボ メット
   // ---- 2-5 せんすいかんで 海の 火山へ (js/sensui.js)
@@ -329,7 +329,7 @@
   window.PEEK_SENSUI = sensui;
   // ---- 2-6 ふしぎな しま (js/fushigi.js)
   const fushigi = window.PopoFushigi.create({ ctx, W, H, A, Input, Snd, umi, get game() { return game; }, get L() { return L; }, get player() { return player; },
-    fn: { hurt, tileAt, isSolid: (t) => isSolid(t),
+    fn: { hurt, addScore, tileAt, isSolid: (t) => isSolid(t),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   window.PEEK_METRO = metro;
   window.PEEK_RACE = race; // マップと 図かんでも 同じ 絵を つかう
@@ -1255,6 +1255,7 @@
         f.x += f.vx * dt;
         f.x += (f.hx - f.x) * Math.min(1, dt * 0.25);
         f.y = f.hy + Math.sin(f.t * 1.6) * 22;
+        if (L.fushi) f.y = fushigi.fishY(f); // 2-6: 水が へると ゆかで ぴちぴち
       } else {
         // ゴーグルン: 左右に いったり きたり
         f.x += f.vx * dt;
@@ -1277,7 +1278,7 @@
   function drawFishes() {
     for (const f of L.fishes) {
       const x = Math.round(f.x - L.cam), y = Math.round(f.y);
-      if (x < -24 || x > W + 4 || y > H) continue;
+      if (x < -24 || x > W + 4 || y > L.camY + H) continue;
       const step = Math.floor(f.t * 4) % 2;
       if (f.type === "ika") {
         // ピンク ⇄ 青 に ひかる (まわりも ぼんやり ひかる)

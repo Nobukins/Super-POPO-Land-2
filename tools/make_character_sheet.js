@@ -86,7 +86,7 @@ const ROOT = path.join(__dirname, "..");
     lev("2-4"); { const S = G.level.senkan, sk = window.PEEK.senkan; G.level.cam = 0; D("ハナビー", () => sk("drawHanabi")(190, 118, 0, "ok")); D("スパーク (黄色)", () => sk("drawSpark")(190, 100, 0, "yellow")); D("スパーク (緑)", () => sk("drawSpark")(190, 100, 0, "green")); D("小ほうだい", () => sk("drawFoe")({ type: "gun", t: 0, fy: 118, st: "ok" }, 190)); D("ドッカーン たいしょう", () => { const B = { ...S.boss, x: 200, fy: 130, st: "wait" }; sk("drawBoss")(S, B, 0); }); }
     lev("2-5"); D("ポポ せんすいかん", () => window.PEEK_SENSUI.submarine(190, 100, 1, 0));
     D("アンコウ", () => window.PEEK_SENSUI.angler(190, 100, -1, 0)); D("ウツボ", () => { const e = window.PEEK_UMI.eel(190, 66, 1); e.st = "bite"; e.out = 50; window.PEEK_UMI.eelDraw(e, 0); });
-    D("タコツボ グミ", () => { ctx.drawImage(A.buildEnemies(undefined).gumi[0].l, 182, 96); window.PEEK_UMI.pot(182, 96); }); D("プロペットン", () => window.PEEK_UMI.prop(190, 100, 0)); D("クレイン軍の きらい", () => window.PEEK_SENSUI.mine(190, 100, 0));
+    D("ウニボン", () => window.PEEK_UMI.uniDraw(window.PEEK_UMI.uni(190, 112), 0)); D("ウニボン (つるつる)", () => { const u = window.PEEK_UMI.uni(190, 112); u.st = "bald"; window.PEEK_UMI.uniDraw(u, 0); }); D("タコツボ グミ", () => { ctx.drawImage(A.buildEnemies(undefined).gumi[0].l, 182, 96); window.PEEK_UMI.pot(182, 96); }); D("プロペットン", () => window.PEEK_UMI.prop(190, 100, 0)); D("クレイン軍の きらい", () => window.PEEK_SENSUI.mine(190, 100, 0));
     S("ワールド3 ポポゆきやま", "#a8d8ff");
     { const e = A.buildEnemies("snow"); D("ユキグミ", im(e.gumi[0].l)); D("ユキカラ", im(e.kara[0].l)); D("コオリトゲ", im(e.toge[0].l)); D("ユキパタ", im(e.pata[0].l)); }
     C("カラツリー", "karatree"); C("グミウィール\nキャタピラー", "gumicat"); C("ホバートゲ", "hovertoge");
