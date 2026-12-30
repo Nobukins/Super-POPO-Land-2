@@ -113,8 +113,15 @@
         { dur: 1.8, snd: ["gogogo"] },
         { dur: 3.6, up: true, snd: ["splash", "gogogo"] },
         { dur: 2, roar: true, snd: ["kingRoar", "explode"] },
-        { dur: 3.6, music: "kessen", say: ["king", "キングメテオ2", "グオオオオ!! われこそは", "キングメテオ2!!!"] },
-        { dur: 3.8, say: ["king", "キングメテオ2", "あおい ほのおで ポポランドを", "もやしつくしてやる!!"] },
+        { dur: 3.6, music: "kessen", say: ["king", "キングメテオ", "グオオオオ!!", "我こそ キングメテオ!!!"] },
+        { dur: 4, say: ["king", "キングメテオ", "ここに オレさまの", "巨大ワールドを 作ってやる!!"] },
+      ] },
+      { scene: "world", beats: [ // 海から 巨大な ワールドが せり上がる
+        { dur: 1.4, snd: ["gogogo"] },
+        { dur: 2.2, snd: ["gogogo", "splash"] },
+        { dur: 2.2, snd: ["gogogo", "explode"] },
+        { dur: 2, land: true, snd: ["dokkan", "kingRoar"] },
+        { dur: 4, say: ["king", "キングメテオ", "これが キングメテオ", "ワールドだ! グワハハハ!!"] },
       ] },
       { scene: "after", beats: [
         { dur: 1.6 },
@@ -322,14 +329,29 @@
         ctx.restore(); if (roar) { for (let k = 0; k < 4; k++) { const q = (bt * 1.4 + k / 4) % 1; ctx.strokeStyle = `rgba(160,200,255,${1 - q})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(192, 110, 30 + q * 190, 0, 7); ctx.stroke(); } if (bt < 0.25) R(0, 0, W, H, `rgba(255,255,255,${1 - bt * 4})`); }
         return { king: [78, 60, false] };
       },
-      // まん中に いすわる キングメテオ2
+      // ゴゴゴゴ… 島よりも 大きな ワールドが 海から 出てくる
+      world() {
+        const g = Math.min(1, Math.max(0, (st - 1.4) / 4.4)), e = g * g * (3 - 2 * g), sea = 178, land = beat().land, j = bi < 3 ? Math.round(Math.sin(t * 50) * (1 + e * 3)) : land ? Math.round(Math.sin(t * 60) * 5 * Math.max(0, 1 - bt)) : 0;
+        ["#08081a", "#0c0c26", "#141436", "#1c1c48", "#26265a", "#32326c"].forEach((c, i) => R(0, i * 30, W, 30, c));
+        const fl = (t * 1.1) % 1; if (fl < 0.12) { R(0, 0, W, sea, "rgba(140,160,255,0.3)"); bolt([36, 350, 90][Math.floor(t * 1.1) % 3], 0, 170, Math.floor(t * 1.1)); }
+        for (let k = 0; k < 9; k++) for (const [c, d] of [["#121226", 0], ["#22223e", -4]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(((k * 61 + t * 14) % (W + 120)) - 60, 14 + (k % 3) * 8 + d, 44, 12, 0, 0, 7); ctx.fill(); }
+        ctx.save(); ctx.translate(j, 0); window.PopoMeteoWorld.draw(ctx, 192, sea, 156, 118, t, e);
+        for (const [x, w] of [[14, 30], [372, 26]]) { for (let d = 0; d < 8; d++) { const q = Math.round(w * Math.sqrt(d / 8)); R(x - q, sea - 8 + d, q * 2, 1, "#5a5a48"); } fn.palm(x, sea - 5, x < 99 ? -1 : 1, t * 4); } // 島と くらべると こんなに 大きい
+        R(-10, sea, W + 20, H - sea, "#0e1e46"); for (let k = 0; k < 6; k++) for (let x = -20; x < W + 20; x += 24) R(x + ((k * 11 + t * (20 + k * 6)) % 24), sea + 3 + k * 7, 12, 2, k % 2 ? "#1e3a78" : "#4a78c0");
+        if (e < 1) for (let k = 0; k < 90; k++) { const q = (t * 1.2 + k * 0.137) % 1, d = ((k * 37) % 100) / 50 - 1; R(192 + d * (150 + q * 40), sea - Math.sin(q * 3.14) * (18 + e * 34), 3, 4, k % 3 ? "#8ac4ff" : "#ffffff"); }
+        for (let x = -164; x < 164; x += 6) R(192 + x, sea - 3 + Math.sin(t * 8 + x) * 3, 7, 6, "#d8ecff");
+        const talk = talking("king"); if (bi >= 3) { const q = land ? Math.min(1, bt / 0.35) : 1; king(192 + (talk ? Math.sin(t * 30) : 0), -30 + 107 * q * q, 1, land || talk && Math.floor(t * 7) % 2 === 0, true); }
+        ctx.restore(); if (land && bt > 0.35 && bt < 0.6) R(0, 0, W, H, `rgba(255,255,255,${1 - (bt - 0.35) * 4})`);
+        return { king: [80, 44, false] };
+      },
+      // まん中に そびえる 巨大ワールドと キングメテオ
       after() {
         fn.isles(t, 1); clouds(1);
         for (let k = 0; k < 3; k++) { const q = (t * 0.5 + k / 3) % 1; ctx.strokeStyle = `rgba(200,235,255,${(1 - q) * 0.7})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(CX, CY + 6, 34 + q * 50, 11 + q * 20, 0, 0, 7); ctx.stroke(); }
-        const roar = beat().end; king(CX + (roar ? Math.sin(t * 40) * 2 : 0), CY + 14 + Math.sin(t * 2) * 1.5, 2, roar, true);
-        for (let x = -40; x < 40; x += 5) R(CX + x, CY + 10 + Math.sin(t * 7 + x) * 2, 6, 5, "#d8ecff");
+        const roar = beat().end; R(CX - 70, CY + 22, 170, 8, "#0c1c44"); window.PopoMeteoWorld.draw(ctx, CX + 18, CY + 28, 88, 106, t, 1); king(CX + 18 + (roar ? Math.sin(t * 40) * 2 : 0), CY + 28 - 91, 1, roar, true);
+        for (let x = -92; x < 92; x += 5) R(CX + 18 + x, CY + 25 + Math.sin(t * 7 + x) * 2, 6, 4, "#d8ecff");
         const hop = talking("popo") ? Math.abs(Math.sin(t * 9)) * 8 : 0, hero = A.popoFrame(hop > 3 ? "jump" : "idle", "normal", null); ctx.drawImage(hero, 26, Math.round(142 - hop), 64, 64);
-        if (roar && bt > 0.4) A.drawText(ctx, "THE FINAL BATTLE!", W / 2, 24, "#ffe14a", { align: "center", outline: O, scale: 2 });
+        if (roar && bt > 0.4) A.drawText(ctx, "THE FINAL BATTLE!", W / 2 + 34, 186, "#ffe14a", { align: "center", outline: O, scale: 2 });
         return { popo: [60, 112, false] };
       },
       report() {

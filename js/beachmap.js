@@ -993,6 +993,7 @@
       A.drawText(ctx, label, n.x, n.y + 6, open ? "#ffffff" : "#d8d0c0", { align: "center", outline: "#1a1030" });
     }
 
+    const meteoWorld = () => { try { return Number(localStorage.getItem("popo2.w8done")) >= 6; } catch (e) { return false; } };
     function draw() {
       if (!ground) ground = buildGround();
       const t = st.t;
@@ -1038,6 +1039,11 @@
         kamakura(246, 166);
         snowman(182, 172, t);
         snowman(366, 124, t + 1);
+      }
+      // 8-6 の あと: まん中に キングメテオの 巨大ワールド
+      if (kind === "beach" && meteoWorld()) {
+        ctx.fillStyle = "rgba(20,14,60,0.35)"; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "#0e2450"; ctx.beginPath(); ctx.ellipse(207, 156, 38, 12, 0, 0, 7); ctx.fill();
+        window.PopoMeteoWorld.draw(ctx, 209, 160, 26, 118, t); ctx.fillStyle = "#c8e4ff"; for (let k = -32; k < 32; k += 6) ctx.fillRect(207 + k, Math.round(158 + Math.sin(t * 5 + k)), 5, 2);
       }
       // 道
       drawPath(-1, 1, false);
