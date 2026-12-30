@@ -68,6 +68,19 @@
         { dur: 2.6, eyes: true },
       ] },
     ],
+    // 8-6 の あと: ひみつの へやへ にげた クレイン (「あいつ」の 名前は まだ 言わない)
+    biruEnd: [
+      { scene: "report", music: "kichi", beats: [
+        { dur: 1.6 },
+        { dur: 3.4, say: ["wiz", "マジロボ", "ク、クレインさま〜!", "ビルを とられました〜!"] },
+        { dur: 3.4, say: ["crane", "クレイン", "ぬぬぬ… おのれ ポポ!", "だが まだ おわりでは ない!"] },
+      ] },
+      { scene: "shadow", beats: [
+        { dur: 1.8, rumble: true },
+        { dur: 3.6, say: ["crane", "クレイン", "「あいつ」さえ 目を さませば…", "フフフ… ハーッハッハ!!"] },
+        { dur: 2.6, eyes: true },
+      ] },
+    ],
     // 4-6 の あと: ピラミッドから 水が ふき出して、すなまちに 水が もどる
     giraEnd: [
       { scene: "gush", music: "beachMap", beats: [

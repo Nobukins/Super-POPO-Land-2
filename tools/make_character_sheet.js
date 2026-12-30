@@ -120,6 +120,7 @@ const ROOT = path.join(__dirname, "..");
     lev("8-1"); { const rc = window.PEEK_RACE; D("ポポの 車", () => rc.car(190, 118, 0, 0, {})); D("クレインの\nコントロールカー", () => rc.car(190, 118, 0, 1, {})); D("タクシー", () => rc.car(190, 118, 0, 2, {})); D("あばれ電車", () => { ctx.save(); ctx.translate(190, 118); ctx.beginPath(); ctx.rect(-42, -80, 84, 90); ctx.clip(); ctx.translate(40, -190); window.PEEK_METRO.madTrain(0); ctx.restore(); }); }
     lev("8-3"); D("光る ドローン", () => window.PEEK_OKUJO.drone({ x: 190, y: 74, tx: 190, roof: 118, lit: false }, 0, { hide: false }));
     lev("8-4"); D("ポポバス", () => { ctx.save(); ctx.translate(190, 118); ctx.scale(0.8, 0.8); ctx.translate(-52, -192); window.PEEK_ODORI.vehicle("bus", 0, 0, { pax: true }); ctx.restore(); });
+    { const bi = window.PEEK_BIRU; lev("8-6"); D("カラキング", () => bi.karaKing(190, 118, -1, "walk", 0)); D("ジャンケンハンド", () => { bi.hand(165, 90, "gu", -1, 0, ""); bi.hand(218, 90, "choki", -1, 0, ""); }); D("マグマドン", () => bi.magma(190, 118, "live", 0, 1)); }
     lev("8-5"); D("ビッグクラッシャー", () => window.PEEK_KOJO.bigCar(140, 70, { dir: -1, st: "talk", t: 0, hp: 3 }));
 
 

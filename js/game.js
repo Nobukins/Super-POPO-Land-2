@@ -265,6 +265,13 @@
     game.movieNext = () => { openWorld(6, k); maps2[6].advance(); };
     movie.play("obakeEnd");
   }
+  // クレインを たおした あと: ひみつの へやへ にげた クレイン → ポポシティの マップ
+  function startBiruEnd(k) {
+    game.mode = "movie";
+    game.modeTime = 0;
+    game.movieNext = () => { openWorld(8, k); };
+    movie.play("biruEnd");
+  }
   // ---- アラビアンな お城 (js/shiro.js)。4-4 の ひみつの はたで 道が ひらく
   const shiro = window.PopoShiro.create({ ctx, W, H, A, Input, Snd, senya: () => senya, gift: () => { game.lives += 3; saveHi(); } });
   function openShiro() {
@@ -323,6 +330,11 @@
     fn: { hurt, addScore, tileAt, collectCoins, isSolid: (t) => isSolid(t), bossTalk: (...a) => bossTalk(...a), car: (...a) => race.car(...a),
       say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
   window.PEEK_KOJO = kojo;
+  // ---- 8-6 クレインビルの けっせん (js/biru.js)
+  const biru = window.PopoBiru.create({ ctx, W, H, A, Snd, get game() { return game; }, get L() { return L; }, get player() { return player; },
+    fn: { hurt, addScore, berry: (x, y) => spawnItem("berry", x, y), bossTalk: (...a) => bossTalk(...a), majirobo: (...a) => drawMajirobo(...a),
+      say: (s, x, y) => { ctx.font = PRO_FONT; ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = A.OUTLINE; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(s, x + a, y + b); ctx.fillStyle = "#ffe86a"; ctx.fillText(s, x, y); ctx.textAlign = "left"; } } });
+  window.PEEK_BIRU = biru;
   // ---- 海の なかま: タコツボ グミ・ウツボ・プロペットン (js/umi.js)
   const umi = window.PopoUmi.create({ ctx, W, H, A, Snd, get L() { return L; }, get player() { return player; }, fn: { solid: (x, y) => isSolid(tileAt(Math.floor(x / TILE), Math.floor(y / TILE))) } });
   window.PEEK_UMI = umi;
@@ -585,6 +597,7 @@
     sensui.init(lv); // 2-5 の せんすいかん (js/sensui.js)
     fushigi.init(lv); // 2-6 の 水の 高さ (js/fushigi.js)
     kojo.init(lv); // 8-5 の こうじょう (js/kojo.js)
+    biru.init(lv); // 8-6 の クレインビル (js/biru.js)
     odori.init(lv); // 8-4 の 大通り (js/odori.js)
     okujo.init(lv); // 8-3 の 屋上と タワー (js/okujo.js)
     metro.init(lv); // 8-2 の 地下鉄 (js/metro.js)
@@ -1610,6 +1623,12 @@
     odoriTank: { name: "タンカー", col: "#4a6a2a", up: 24, pages: [["また おまえで ありますか!", "きちでの うらみ、わすれないで あります!"], ["この 大通りは クレインさまの もの!", "車 1だい とおさないで あります!!"]] },
     kojoBig: { name: "ビッグクラッシャー", col: "#c83a3a", up: 24, pages: [["ピー… ガガガ… テスト カイシ。", "ターゲット: ポポ。"], ["クレインサマノ メイレイデ", "オマエヲ ペッチャンコニ スル。ドカーン!"]] },
     kojoBigEnd: { name: "ビッグクラッシャー", col: "#c83a3a", up: 40, pages: [["ピー… テスト シッパイ…", "クラッシュ シタノハ… ワタシ… デシタ…"]] },
+    rushKara: { name: "カラキング", col: "#d8701a", up: 20, pages: [["カ〜ラカラカラ! ここは", "カラの 王さま、カラキングの 1かいカラ!"], ["ワシの こうらは カッチカチ!", "ひきつぶして やるカラ〜!!"]] },
+    rushHand: { name: "ジャンケンハンド", col: "#5a6478", up: 20, pages: [["ゴゴゴ… よく きたな…", "ジャンケンで しょうぶだ…"], ["グーは ドスン、チョキは ビューン、", "パーは ペッチャンコだ…!"]] },
+    rushMagma: { name: "マグマドン", col: "#c83a14", up: 20, pages: [["アッチッチ! オレさまは", "火山から きた マグマドンだマグ!"], ["ふめるものなら ふんでみろ!", "み、水だけは やめろマグ…"]] },
+    rushWiz: { name: "マジロボ", col: "#8a3ad8", up: 20, pages: [["ケケケ! ポポめ、", "とうとう ここまで 来たか!"], ["ひっさつ! ぶんしんの 術!", "本物が わかるかな〜?"]] },
+    rushCrane: { name: "クレイン", col: "#c82a2a", up: 20, pages: [["ポポめ… よくぞ ここまで", "のぼってきたな!"], ["ポポランドは ぜんぶ", "この クレインさまの ものだ!!"], ["わが 鉄球で", "ペッチャンコに してくれる!!"]] },
+    rushCraneEnd: { name: "クレイン", col: "#c82a2a", up: 20, pages: [["バ、バカな〜!", "この クレインさまが〜!!"], ["おぼえていろ ポポ!", "まだ 「あいつ」が いるのだ〜!!"]] },
     odoriTankEnd: { name: "タンカー", col: "#4a6a2a", up: 40, pages: [["バ、バスは つよいで あります〜…"], ["しんごうは まもるで あります…", "大通りは かえすで あります〜!"]] },
     tankerEnd: { name: "タンカー", col: "#4a6a2a", up: 40, pages: [["じ、じぶんの たまに", "やられたで あります〜…"], ["こうさん! こうさんで あります!", "門を あけるで あります…"]] },
     djEnd: { name: "DJ", col: "#d83a3a", up: 20, pages: [["ま、まいったゼ…", "おまえ、いい リズム してるゼ!"], ["きに いった! 駅まで", "オレさまが のせてやるゼ!"]] },
@@ -3617,6 +3636,7 @@
       if (lf.axis === "rocketter") { dog.moveLong(lf, dt); continue; }
       if (lf.axis === "fushi") { fushigi.move(lf); continue; }
       if (lf.axis === "kojo") { kojo.move(lf, dt); continue; }
+      if (lf.axis === "biru") continue; // いちは biru.update が きめる
       if (lf.axis === "odori") { odori.move(lf, dt); continue; }
       if (lf.axis === "okujo") { okujo.move(lf, dt); continue; }
       if (lf.axis === "metro") { metro.move(lf, dt); continue; }
@@ -3861,6 +3881,7 @@
           const k = worldLocal(L.world, game.levelIndex);
           maps2[L.world].clear(k);
           if (L.obake) startObakeEnd(k);
+          else if (L.biru) startBiruEnd(k);
           else {
             openWorld(L.world, k);
             maps2[L.world].advance(); // つぎの 点へ あるいていく
@@ -3999,6 +4020,7 @@
           if (L.okujo) okujo.update(dt);
           if (L.odori) odori.update(dt);
           if (L.kojo) kojo.update(dt);
+          if (L.biru) biru.update(dt);
           if (L.sensui) sensui.update(dt);
           if (L.onsen) onsen.update(dt);
           if (L.kichi) kichi.update(dt);
@@ -5067,6 +5089,7 @@
     if (L.okujo) okujo.hud();
     if (L.odori) odori.hud();
     if (L.kojo) kojo.hud();
+    if (L.biru) biru.hud();
     if (L.sensui) sensui.hud();
     if (L.fushi) fushigi.hud();
     if (L.ride) goro.drawHud();
@@ -5105,6 +5128,7 @@
     if (L.toge) toge.back();
     if (L.odori) odori.back();
     if (L.kojo) kojo.back();
+    if (L.biru) biru.back();
     if (L.sensui) sensui.back();
     ctx.save();
     if (L.shake > 0) ctx.translate(0, Math.round(Math.sin(game.frame * 2.3) * 2)); // ドシーン! の ゆれ
@@ -5140,6 +5164,7 @@
     if (L.okujo) okujo.draw();
     if (L.odori) odori.draw();
     if (L.kojo) kojo.draw();
+    if (L.biru) biru.draw();
     if (L.sensui) sensui.draw();
     if (L.fushi) fushigi.draw();
     if (L.onsen) onsen.draw();

@@ -1682,6 +1682,13 @@
       lanes: [{ x0: 58, wall: 89 }], hang: { x0: 100, x1: 126, y: 160 }, remotes: [{ at: 134, x0: 138, elec: [[143, 146], [155, 157]], wall: 168 }, { at: 208, x0: 212, elec: [[222, 224], [230, 232]], wall: 240 }], boss: { x0: 248, gate: 271 } };
   }
 
+  // 8-6: クレインビルの けっせん (js/biru.js)。みじかい 道 → エレベーターで ボスラッシュ → 屋上で クレイン
+  function levelBiru(b) {
+    b.start = { x: 3, y: 10 }; b.ground(0, 91); b.tip(6, 10, ["あれが クレインの ビルだポ!", "ボスが 4たいも まってるらしいポ…"], "!");
+    b.coins(9, 9, 3); b.enemy("kara", 15, 11); b.fill(19, 9, 22, 9, T.HARD); b.coins(19, 7, 4); b.enemy("gumi", 24, 11); b.row(27, 8, "B?P?B"); b.enemy("toge", 31, 11); b.coins(35, 9, 3);
+    b.checkpoint(40, 10); b.fill(68, 0, 68, 11, T.HARD); b.goal(78); b.coins(70, 9, 5); b.biru = { x0: 44, gate: 68 };
+  }
+
   // 2-5: せんすいかんで 海の 火山へ (js/sensui.js)
   function levelSensui(b) {
     b.start = { x: 3, y: 10 }; b.goalRows = 14; b.ground(0, 13); b.tip(7, 10, ["ジャングルの つぎは 海の そこ!", "せんすいかんに のるポ!"]); b.coins(9, 8, 3);
@@ -2010,6 +2017,7 @@
     { name: "8-3", title: "SUNSET ROOFTOPS", jp: "屋上 ダッシュ! ポポタワー", theme: "city", width: 303, rows: 64, time: 500, music: "okujo", world: 8, build: levelOkujo },
     { name: "8-4", title: "NEON AVENUE", jp: "大通りを とりかえせ!", theme: "city", width: 272, time: 500, music: "odori", world: 8, build: levelOdori },
     { name: "8-5", title: "CRASH TEST LAB", jp: "クラッシュテスト こうじょう", theme: "kojo", width: 294, time: 500, music: "kojo", world: 8, build: levelKojo },
+    { name: "8-6", title: "KRAIN TOWER", jp: "クレインビルの けっせん", theme: "city", width: 92, time: 900, music: "biru", world: 8, build: levelBiru },
     { name: "2-?", title: "SECRET REEF", theme: "pond", width: 110, time: 200, music: "pond", swim: true, secret: true, world: 2, build: levelReef },
     { name: "1-?", title: "SECRET POND", theme: "pond", width: 130, time: 300, music: "pond", swim: true, secret: true, build: levelPond },
   ];
@@ -2072,6 +2080,7 @@
       sensui: b.sensui || null, // 2-5 の せんすいかん
       fushi: b.fushi || null, // 2-6 の 水の 高さ
       kojo: b.kojo || null, // 8-5 の こうじょう
+      biru: b.biru || null, // 8-6 の クレインビル
       odori: b.odori || null, // 8-4 の 大通り
       okujo: b.okujo || null, // 8-3 の 屋上と タワー
       metro: b.metro || null, // 8-2 の 地下鉄

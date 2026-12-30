@@ -799,6 +799,18 @@
       bass: "D3 . A2 . D3 . A2 . G2 . D3 . D3 . A2 . D3 . A2 . D3 . A2 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . D3 . A2 . B2 . F#3 . A2 . E3 . D3 . A2 .",
       drums: "k h . h s h k .",
     },
+    biru: { // 8-6: クレインビルの エレベーター
+      bpm: 132,
+      lead: "A3 . C4 E4 . A4 . G4 E4 - . . D4 E4 . - A3 . C4 E4 . A4 . B4 C5 - B4 . G4 - . . F4 . A4 C5 . F5 . E5 C5 - . . A4 C5 . - E4 . G#4 B4 . E5 . D5 B4 - G#4 . E4 - . .",
+      bass: "A1 . A2 . A1 . A2 . A1 . A2 . G1 . G2 . A1 . A2 . A1 . A2 . A1 . A2 . G1 . G2 . F1 . F2 . F1 . F2 . F1 . F2 . D2 . F2 . E2 . E3 . E2 . E3 . E2 . E3 . E2 . G#2 .",
+      drums: "k h h h s h h k",
+    },
+    kessen: { // 8-6: クレインとの けっせん
+      bpm: 176,
+      lead: "D5 . D5 A4 D5 . F5 - E5 D5 C5 . D5 - . . D5 . D5 A4 D5 . G5 - F5 E5 F5 . A5 - . . A#5 . A5 G5 F5 . D5 - A#4 D5 F5 . G5 - . . A5 . G5 E5 C#5 . A4 - C#5 E5 A5 . G5 F5 E5 .",
+      bass: "D2 D3 D2 D3 D2 D3 D2 D3 D2 D3 D2 D3 C2 C3 C2 C3 D2 D3 D2 D3 D2 D3 D2 D3 F2 F3 F2 F3 C2 C3 C2 C3 A#1 A#2 A#1 A#2 A#1 A#2 A#1 A#2 G2 G3 G2 G3 G2 G3 G2 G3 A1 A2 A1 A2 A1 A2 A1 A2 A1 A2 A1 A2 A1 B1 C#2 E2",
+      drums: "k h s h k k s h",
+    },
     kojo: { // 8-5: ガッシャン ガッシャン こうじょう
       bpm: 144,
       lead: "E4 . E4 G4 . E4 A4 - G4 . E4 D4 . E4 - . E4 . E4 G4 . A4 B4 - D5 B4 A4 G4 . E4 - . C5 . C5 B4 . A4 G4 - A4 . B4 C5 . B4 - . F#4 . A4 D5 . C5 B4 - A4 F#4 G4 A4 B4 . B4 .",
