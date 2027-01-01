@@ -83,7 +83,7 @@ const { chromium } = require("playwright");
       maps.push({ name: L.name, title: L.title, c });
     }
     await document.fonts.load('bold 28px "IPAGothic"');
-    const JP = { "1-1": "ポポの丘" };
+    const JP = { "1-1": "ポポの丘", "1-2": "ポチッと はしれ!", "1-3": "かべキックの とう", "1-4": "ポポUFO そらの たび", "1-5": "グミキング" };
     const files = {};
     for (const m of maps) files[`stage_${m.name}.png`] = m.c.toDataURL();
     // 一覧
