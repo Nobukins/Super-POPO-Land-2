@@ -40,6 +40,7 @@ const { chromium } = require("playwright");
       G.loadLevel(i, false);
       G.game.paused = true;
       const L = G.level;
+      if (!/^1-/.test(L.name)) continue; // ワールド 1 (1-1〜1-5) だけ
       if (L.kind === "shooter") {
         // UFO ステージは画面 1 枚。WAVE 1 の隊列とボス戦を横に並べる
         const [c, g] = mk(W * 2 + 8, H);
@@ -82,7 +83,7 @@ const { chromium } = require("playwright");
       maps.push({ name: L.name, title: L.title, c });
     }
     await document.fonts.load('bold 28px "IPAGothic"');
-    const JP = { "1-1": "ポポの丘", "1-2": "クリスタル洞窟", "1-3": "くものうえ", "1-4": "毒沼", "1-5": "溶岩城", "1-6": "UFO アタック" };
+    const JP = { "1-1": "ポポの丘" };
     const files = {};
     for (const m of maps) files[`stage_${m.name}.png`] = m.c.toDataURL();
     // 一覧
@@ -92,11 +93,11 @@ const { chromium } = require("playwright");
     const [s, g] = mk(allW, allH);
     g.fillStyle = "#1a1430"; g.fillRect(0, 0, allW, allH);
     g.font = 'bold 34px "IPAGothic"'; g.fillStyle = "#ff69b4"; g.textBaseline = "middle";
-    g.fillText("スーパーポポランド 全ステージマップ", pad, 38);
+    g.fillText("スーパーポポランドII ワールド 1 ステージマップ", pad, 38);
     let y = 60 + pad;
     for (const m of maps) {
       g.font = 'bold 26px "IPAGothic"'; g.fillStyle = "#ffd23a";
-      g.fillText(`${m.name}  ${m.title}  (${JP[m.name]})`, pad, y + head / 2);
+      g.fillText(`${m.name}  ${m.title}` + (JP[m.name] ? `  (${JP[m.name]})` : ""), pad, y + head / 2);
       y += head;
       g.fillStyle = "#000"; g.fillRect(pad - 2, y - 2, m.c.width + 4, m.c.height + 4);
       g.drawImage(m.c, pad, y);

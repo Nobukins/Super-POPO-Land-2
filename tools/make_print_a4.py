@@ -3,11 +3,11 @@
 横長のステージ全景 (assets/stage_maps/stage_*.png) を何段かに折り返して A4 に並べる。
   python3 tools/make_print_a4.py
 出力: assets/print/
-  stage_maps_A4.pdf     … 印刷用 PDF (A4 横・300dpi, 7 ページ)
-  page_1.png 〜 page_7.png … 各ページの画像
-    1 ページ目: 全ステージ一覧 / 2〜7 ページ目: 1 ステージ 1 ページの拡大版
+  stage_maps_A4.pdf     … 印刷用 PDF (A4 横・300dpi, 6 ページ)
+  page_1.png 〜 page_6.png … 各ページの画像
+    1 ページ目: 全ステージ一覧 / 2〜6 ページ目: 1 ステージ 1 ページの拡大版
 
-先に `node tools/export_stage_maps.js` (と、7 ページ目のキャラ一覧用に
+先に `node tools/export_stage_maps.js` (と、キャラ一覧用に
 `node tools/export_characters.js`) で画像を作っておくこと。
 """
 import math
@@ -27,11 +27,10 @@ OVERLAP = 16  # 折り返しの継ぎ目で 1 マス分重ねて、つながり�
 
 STAGES = [
     ("1-1", "POPO HILLS", "ポポの丘", (90, 200, 90)),
-    ("1-2", "CRYSTAL CAVE", "クリスタル洞窟", (140, 110, 220)),
-    ("1-3", "CLOUD WALK", "くものうえ", (80, 170, 240)),
-    ("1-4", "POISON SWAMP", "毒沼", (110, 160, 60)),
-    ("1-5", "LAVA CASTLE", "溶岩城", (220, 80, 40)),
-    ("1-6", "UFO ATTACK", "UFO アタック", (120, 90, 200)),
+    ("1-2", "POCHI RUN", "", (140, 110, 220)),
+    ("1-3", "KABE KICK TOWER", "", (80, 170, 240)),
+    ("1-4", "POPO UFO SKY TRIP", "", (110, 160, 60)),
+    ("1-5", "GUMI KING", "", (220, 80, 40)),
 ]
 INK = (40, 30, 60)
 PINK = (230, 70, 150)
@@ -102,7 +101,7 @@ def strip_marks(d, x, y, w, h, i, n, size):
 def detail_page(img, st, rows, page_no, total):
     page = Image.new("RGB", (PAGE_W, PAGE_H), "white")
     d = ImageDraw.Draw(page)
-    top = header(page, "スーパーポポランド  ステージマップ", f"{page_no} / {total}")
+    top = header(page, "スーパーポポランドII  ステージマップ", f"{page_no} / {total}")
     stage_label(d, MARGIN, top, st, 54)
     top += 110
     avail_w = PAGE_W - MARGIN * 2
@@ -140,7 +139,7 @@ def detail_page(img, st, rows, page_no, total):
 def overview_page(imgs, total):
     page = Image.new("RGB", (PAGE_W, PAGE_H), "white")
     d = ImageDraw.Draw(page)
-    top = header(page, "スーパーポポランド  全ステージマップ", f"1 / {total}")
+    top = header(page, "スーパーポポランドII  ワールド 1 ステージマップ", f"1 / {total}")
     avail_w = PAGE_W - MARGIN * 2
     label_h, gap = 58, 26
     # 全部が 1 ページに収まる一番大きい倍率を探す

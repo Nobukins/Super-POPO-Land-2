@@ -46,7 +46,7 @@ const ROOT = path.resolve(__dirname, "..");
     return mk(W, H, (g) => {
       g.fillStyle = "#1a1430"; g.fillRect(0, 0, W, H);
       g.font = 'bold 34px "IPAGothic"'; g.fillStyle = "#ff69b4"; g.textAlign = "center";
-      g.fillText("スーパーポポランド キャラクター大集合", W / 2, 56);
+      g.fillText("スーパーポポランドII キャラクター大集合", W / 2, 56);
       for (const it of placed) {
         if (it.title) {
           g.textAlign = "left"; g.font = 'bold 20px "IPAGothic"'; g.fillStyle = "#ffd23a";
