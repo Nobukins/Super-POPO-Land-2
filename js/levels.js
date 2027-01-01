@@ -128,66 +128,6 @@
     ]);
   }
 
-  // ------------------------------------------------------------ 1 作目の 1-1 (いまは使っていない。もどすときは DEFS で build: level1Classic)
-  function level1Classic(b) {
-    b.start = { x: 3, y: 10 };
-    b.ground(0, 69);
-    b.row(16, 8, "?");
-    b.row(20, 8, "B?BPB");
-    b.row(22, 4, "?");
-    b.enemy("gumi", 24);
-    b.pipe(29, 10);
-    b.coins(32, 7, 3);
-    b.pipe(38, 9);
-    b.enemy("gumi", 42);
-    b.pipe(47, 8);
-    b.enemy("gumi", 51);
-    b.enemy("gumi", 53);
-    b.pipe(57, 8);
-    b.row(63, 8, "?");
-    // 穴 70-71
-    b.ground(72, 86);
-    b.row(76, 8, "BPB");
-    b.row(79, 4, "BBBBBBBB");
-    b.enemy("gumi", 80, 3);
-    b.enemy("gumi", 82, 3);
-    // 穴 87-89
-    b.ground(90, 152);
-    b.row(91, 4, "BBB?");
-    b.row(94, 8, "b");
-    b.checkpoint(97);
-    b.enemy("kara", 101);
-    b.row(103, 8, "BS");
-    b.row(108, 8, "?");
-    b.row(111, 8, "?");
-    b.row(111, 4, "P");
-    b.row(114, 8, "?");
-    b.enemy("gumi", 110);
-    b.enemy("gumi", 112);
-    b.row(120, 8, "B");
-    b.row(123, 4, "BBB");
-    b.enemy("gumi", 117);
-    b.enemy("gumi", 119);
-    b.row(128, 4, "B??B");
-    b.row(129, 8, "BB");
-    b.enemy("kara", 131);
-    b.stairs(135, 4, 1);
-    b.stairs(141, 4, -1);
-    b.stairs(147, 4, 1);
-    b.fill(151, 8, 152, 11, b.T_HARD);
-    // 穴 153-154
-    b.ground(155, 214);
-    b.stairs(155, 4, -1);
-    b.pipe(164, 10);
-    b.row(169, 8, "BB?B");
-    b.enemy("gumi", 173);
-    b.enemy("gumi", 175);
-    b.pipe(180, 10);
-    b.stairs(183, 8, 1);
-    b.fill(191, 4, 191, 11, b.T_HARD);
-    b.goal(200);
-  }
-
   // ------------------------------------------------------------ 1-2 クリスタル洞窟
   function level2(b) {
     b.start = { x: 2, y: 10 };
